@@ -178,8 +178,6 @@ begin
 end;
 $$;
 
-grant execute on function public.replace_card_details(uuid, jsonb, jsonb) to authenticated;
-
 -- Отвязать Telegram от своего профиля.
 create function public.unlink_telegram()
 returns void
@@ -189,8 +187,6 @@ set search_path = ''
 as $$
   update public.profiles set telegram_chat_id = null where id = (select auth.uid());
 $$;
-
-grant execute on function public.unlink_telegram() to authenticated;
 
 -- Лимит попыток ввода ПИН: не более p_max за p_window на карточку.
 -- Возвращает true, если попытка разрешена (и записывает её).
@@ -230,8 +226,6 @@ begin
 end;
 $$;
 
-grant execute on function public.try_pin_attempt(uuid, integer, interval) to service_role;
-
 -- Антидребезг уведомлений: true, если прошло больше p_seconds с прошлого
 -- уведомления по этой карточке (и отметка обновлена).
 create function public.claim_scan_notification(
@@ -254,4 +248,15 @@ as $$
   select exists (select 1 from claimed);
 $$;
 
+-- ---------------------------------------------------------------------------
+-- 6. Права на функции
+-- ---------------------------------------------------------------------------
+-- Supabase выдаёт EXECUTE на новые функции через собственные default
+-- privileges, поэтому ещё раз забираем права ПОСЛЕ создания функций
+-- и выдаём точечно. Каждая новая функция в будущих миграциях — так же.
+revoke execute on all functions in schema public from public, anon, authenticated;
+
+grant execute on function public.replace_card_details(uuid, jsonb, jsonb) to authenticated;
+grant execute on function public.unlink_telegram() to authenticated;
+grant execute on function public.try_pin_attempt(uuid, integer, interval) to service_role;
 grant execute on function public.claim_scan_notification(uuid, integer) to service_role;
