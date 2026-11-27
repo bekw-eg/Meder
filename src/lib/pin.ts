@@ -1,0 +1,74 @@
+import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+
+/**
+ * ПИН-код медика. Храним только хэш scrypt с солью.
+ * Формат: scrypt$N$r$p$<соль base64url>$<хэш base64url>
+ */
+
+const N = 16384;
+const R = 8;
+const P = 1;
+const KEY_LEN = 32;
+const SALT_LEN = 16;
+
+export const PIN_PATTERN = /^[0-9]{4,8}$/;
+
+export function isValidPin(pin: string): boolean {
+  return PIN_PATTERN.test(pin);
+}
+
+function scrypt(
+  password: string,
+  salt: Buffer,
+  keyLen: number,
+  opts: { N: number; r: number; p: number },
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scryptCb(password, salt, keyLen, { ...opts, maxmem: 64 * 1024 * 1024 }, (err, key) =>
+      err ? reject(err) : resolve(key),
+    );
+  });
+}
+
+export async function hashPin(pin: string): Promise<string> {
+  if (!isValidPin(pin)) {
+    throw new Error("ПИН должен состоять из 4–8 цифр");
+  }
+  const salt = randomBytes(SALT_LEN);
+  const key = await scrypt(pin, salt, KEY_LEN, { N, r: R, p: P });
+  return ["scrypt", N, R, P, salt.toString("base64url"), key.toString("base64url")].join("$");
+}
+
+/** Пустышка, чтобы проверка без сохранённого ПИН занимала столько же времени. */
+const DUMMY_HASH =
+  "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+/**
+ * Сравнение в постоянное время. Если хэша нет (ПИН не задан),
+ * всё равно считаем scrypt и возвращаем false — по времени ответа
+ * нельзя понять, задан ли ПИН.
+ */
+export async function verifyPin(pin: string, stored: string | null | undefined): Promise<boolean> {
+  const hasStored = typeof stored === "string" && stored.length > 0;
+  const parts = (hasStored ? stored : DUMMY_HASH).split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt") {
+    return false;
+  }
+  const [, nStr, rStr, pStr, saltB64, keyB64] = parts;
+  const n = Number(nStr);
+  const r = Number(rStr);
+  const p = Number(pStr);
+  if (![n, r, p].every(Number.isInteger) || n > 1 << 20 || r > 32 || p > 16) {
+    return false;
+  }
+  const salt = Buffer.from(saltB64, "base64url");
+  const expected = Buffer.from(keyB64, "base64url");
+  if (expected.length === 0) {
+    return false;
+  }
+  // Неправильный формат ПИН тоже прогоняем через scrypt, чтобы не было разницы во времени.
+  const candidate = isValidPin(pin) ? pin : `invalid:${pin.slice(0, 16)}`;
+  const actual = await scrypt(candidate, salt, expected.length, { N: n, r, p });
+  const equal = timingSafeEqual(actual, expected);
+  return hasStored && isValidPin(pin) && equal;
+}
