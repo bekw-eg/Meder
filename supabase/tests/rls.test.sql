@@ -4,6 +4,11 @@ begin;
 
 select plan(26);
 
+-- Тест не должен зависеть от ручных проверок на локальном стенде
+-- (всё внутри транзакции и откатывается в конце).
+delete from public.pin_attempts where card_id = '22222222-2222-4222-8222-222222222222';
+update public.cards set last_notified_at = null where id = '22222222-2222-4222-8222-222222222222';
+
 -- ---------------------------------------------------------------- общие права
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

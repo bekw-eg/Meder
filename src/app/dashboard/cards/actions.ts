@@ -1,0 +1,112 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { generatePublicCode } from "@/lib/codes";
+import { hashPin } from "@/lib/pin";
+import type { Json, TablesUpdate } from "@/lib/supabase/database.types";
+import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/validation/card";
+
+export type CardFormState = { errors?: FieldErrors };
+
+const GENERIC_ERROR = "Не удалось сохранить карточку. Попробуйте ещё раз.";
+
+function cardColumns(d: CardFormValues) {
+  return {
+    person_name: d.personName,
+    birth_year: d.birthYear,
+    summary: d.summary,
+    do_list: d.doList,
+    dont_list: d.dontList,
+    public_fields: { birth_year: d.showBirthYear, photo: false },
+    // Согласие подтверждается при каждом сохранении.
+    consent_at: new Date().toISOString(),
+  };
+}
+
+export async function createCard(_prev: CardFormState, formData: FormData): Promise<CardFormState> {
+  const { supabase, user } = await requireUser();
+  const parsed = parseCardForm(formData);
+  if (!parsed.success) return { errors: parsed.errors };
+  const d = parsed.data;
+
+  const pinHash = d.pin ? await hashPin(d.pin) : null;
+
+  let cardId: string | null = null;
+  // Коллизия 16-символьного случайного кода практически невозможна, но обрабатываем её.
+  for (let attempt = 0; attempt < 3 && !cardId; attempt++) {
+    const { data, error } = await supabase
+      .from("cards")
+      .insert({ ...cardColumns(d), public_code: generatePublicCode(), owner_id: user.id, pin_hash: pinHash })
+      .select("id")
+      .single();
+    if (data) cardId = data.id;
+    else if (error?.code !== "23505") {
+      console.error("[cards] insert failed", error?.message);
+      return { errors: { form: GENERIC_ERROR } };
+    }
+  }
+  if (!cardId) return { errors: { form: GENERIC_ERROR } };
+
+  const { error: detailsError } = await supabase.rpc("replace_card_details", {
+    p_card_id: cardId,
+    p_flags: d.flags as unknown as Json,
+    p_contacts: d.contacts as unknown as Json,
+  });
+  if (detailsError) {
+    console.error("[cards] details failed", detailsError.message);
+    await supabase.from("cards").delete().eq("id", cardId);
+    return { errors: { form: GENERIC_ERROR } };
+  }
+
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/cards/${cardId}/edit?saved=created`);
+}
+
+export async function updateCard(
+  cardId: string,
+  _prev: CardFormState,
+  formData: FormData,
+): Promise<CardFormState> {
+  const { supabase } = await requireUser();
+  const parsed = parseCardForm(formData);
+  if (!parsed.success) return { errors: parsed.errors };
+  const d = parsed.data;
+
+  const patch: TablesUpdate<"cards"> = cardColumns(d);
+  if (d.removePin) patch.pin_hash = null;
+  else if (d.pin) patch.pin_hash = await hashPin(d.pin);
+
+  // RLS гарантирует, что обновится только своя карточка.
+  const { data, error } = await supabase.from("cards").update(patch).eq("id", cardId).select("id").maybeSingle();
+  if (error || !data) {
+    console.error("[cards] update failed", error?.message);
+    return { errors: { form: GENERIC_ERROR } };
+  }
+
+  const { error: detailsError } = await supabase.rpc("replace_card_details", {
+    p_card_id: cardId,
+    p_flags: d.flags as unknown as Json,
+    p_contacts: d.contacts as unknown as Json,
+  });
+  if (detailsError) {
+    console.error("[cards] details failed", detailsError.message);
+    return { errors: { form: GENERIC_ERROR } };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath(`/dashboard/cards/${cardId}/edit`);
+  redirect(`/dashboard/cards/${cardId}/edit?saved=updated`);
+}
+
+export async function deleteCard(cardId: string): Promise<void> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("cards").delete().eq("id", cardId);
+  if (error) {
+    console.error("[cards] delete failed", error.message);
+    throw new Error("Не удалось удалить карточку");
+  }
+  revalidatePath("/dashboard");
+  redirect("/dashboard?deleted=1");
+}
