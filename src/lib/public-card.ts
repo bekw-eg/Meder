@@ -1,0 +1,87 @@
+import "server-only";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidPublicCode } from "@/lib/codes";
+import type { AccessLevel, CardRecord, ContactRecord, FlagRecord } from "@/lib/card-view";
+
+/**
+ * Загрузка карточки для сканирующего. Работает через service_role,
+ * поэтому всё, что уходит наружу, обязательно проходит через buildCardView().
+ */
+export interface LoadedCard {
+  card: CardRecord;
+  ownerId: string;
+  pinHash: string | null;
+  flags: FlagRecord[];
+  contacts: ContactRecord[];
+}
+
+export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
+  if (!isValidPublicCode(code)) return null;
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("cards")
+    .select(
+      "id, owner_id, person_name, birth_year, photo_url, summary, do_list, dont_list, public_fields, pin_hash, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+    )
+    .eq("public_code", code)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[public-card] load failed", error.message);
+    throw new Error("Не удалось загрузить карточку");
+  }
+  // Отозванная и несуществующая карточка выглядят одинаково.
+  if (!data || !data.is_active) return null;
+
+  return {
+    card: {
+      id: data.id,
+      person_name: data.person_name,
+      birth_year: data.birth_year,
+      photo_url: data.photo_url,
+      summary: data.summary,
+      do_list: data.do_list,
+      dont_list: data.dont_list,
+      public_fields: data.public_fields,
+    },
+    ownerId: data.owner_id,
+    pinHash: data.pin_hash,
+    flags: data.medical_flags,
+    contacts: data.contacts,
+  };
+}
+
+/** Запись в журнал. Ошибка журнала не должна мешать показать карточку. */
+export async function logScan(
+  cardId: string,
+  level: AccessLevel,
+  userAgentShort: string | null,
+): Promise<string | null> {
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("scan_log")
+      .insert({ card_id: cardId, access_level: level, user_agent_short: userAgentShort })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  } catch (err) {
+    console.error("[public-card] scan log failed", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** Атомарная проверка лимита: не более 5 попыток ПИН за 15 минут на карточку. */
+export async function registerPinAttempt(cardId: string): Promise<"allowed" | "limited" | "error"> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("try_pin_attempt", { p_card_id: cardId });
+  if (error) {
+    console.error("[public-card] pin attempt failed", error.message);
+    // Если не можем проверить лимит — не пускаем (fail closed).
+    return "error";
+  }
+  return data === true ? "allowed" : "limited";
+}
