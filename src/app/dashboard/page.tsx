@@ -61,6 +61,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary" className="min-h-11">
                     Изменить и журнал
                   </ButtonLink>
+                  <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11">
+                    QR и печать
+                  </ButtonLink>
                   {card.is_active ? (
                     <ButtonLink href={`/c/${card.public_code}`} variant="ghost" className="min-h-11" target="_blank">
                       Как видят по QR ↗
