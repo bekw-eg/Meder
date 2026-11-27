@@ -1,0 +1,52 @@
+import { formatAstana } from "@/lib/time";
+
+/** Тексты сообщений бота (parse_mode: HTML). Чистые функции — покрыты тестами. */
+
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+export function mapUrl(lat: number, lng: number): string {
+  return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+}
+
+export function scanMessage(personName: string, at: Date, level: "public" | "medic"): string {
+  const who = escapeHtml(personName);
+  const when = formatAstana(at);
+  if (level === "medic") {
+    return `🩺 Карточку <b>${who}</b> открыли с ПИН-кодом медика — ${when} (Астана).`;
+  }
+  return (
+    `Карточку <b>${who}</b> открыли — ${when} (Астана).\n` +
+    `Если человек рядом нажмёт «Отправить местоположение», координаты придут сюда.`
+  );
+}
+
+export function locationMessage(
+  personName: string,
+  at: Date,
+  lat: number,
+  lng: number,
+  accuracyM: number | null,
+): string {
+  const accuracy = accuracyM ? ` (точность ±${Math.round(accuracyM)} м)` : "";
+  return (
+    `📍 Человек, открывший карточку <b>${escapeHtml(personName)}</b>, отправил своё местоположение — ` +
+    `${formatAstana(at)} (Астана)${accuracy}:\n${mapUrl(lat, lng)}`
+  );
+}
+
+export const BOT_TEXT = {
+  linked:
+    "Готово! Telegram привязан к вашему кабинету Meder. Сюда будут приходить сообщения, когда кто-то откроет вашу карточку.",
+  badCode:
+    "Код не подошёл или устарел. Откройте в кабинете Meder раздел «Telegram» и получите новый код (он действует 15 минут).",
+  help:
+    "Это бот Meder. Он присылает уведомления, когда кто-то открывает QR-карточку.\n\n" +
+    "Чтобы подключить уведомления, откройте в кабинете Meder раздел «Telegram» и нажмите ссылку оттуда.\n" +
+    "Отключить уведомления: /stop",
+  stopped: "Уведомления отключены. Подключить снова можно в кабинете Meder.",
+  notLinked: "Этот чат не привязан ни к одному кабинету Meder.",
+  privateOnly: "Подключать уведомления можно только в личном чате с ботом.",
+  test: "Тестовое сообщение Meder: уведомления работают.",
+} as const;
