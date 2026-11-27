@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { parseCardForm } from "@/lib/validation/card";
+
+function form(overrides: Record<string, string> = {}) {
+  const fd = new FormData();
+  const values: Record<string, string> = {
+    personName: "Арман",
+    birthYear: "2017",
+    summary: "У меня аутизм",
+    doList: "Говорите спокойно\n\n  Отведите в тихое место  \n",
+    dontList: "Не кричите",
+    flags: JSON.stringify([{ type: "autism", note: "", visible_level: "public" }]),
+    contacts: JSON.stringify([{ name: "Айгерим", relation: "мама", phone: "+7 700 000 00 01" }]),
+    pin: "",
+    consent: "on",
+    ...overrides,
+  };
+  for (const [k, v] of Object.entries(values)) fd.set(k, v);
+  return fd;
+}
+
+describe("валидация формы карточки", () => {
+  it("принимает корректную форму и чистит списки", () => {
+    const res = parseCardForm(form());
+    expect(res.success).toBe(true);
+    if (!res.success) return;
+    expect(res.data.doList).toEqual(["Говорите спокойно", "Отведите в тихое место"]);
+    expect(res.data.birthYear).toBe(2017);
+    expect(res.data.showBirthYear).toBe(false);
+    expect(res.data.pin).toBe("");
+  });
+
+  it("требует согласие владельца", () => {
+    const fd = form();
+    fd.delete("consent");
+    const res = parseCardForm(fd);
+    expect(res.success).toBe(false);
+    if (res.success) return;
+    expect(res.errors.consent).toBeDefined();
+  });
+
+  it("требует хотя бы один контакт", () => {
+    const res = parseCardForm(form({ contacts: "[]" }));
+    expect(res.success).toBe(false);
+    if (res.success) return;
+    expect(res.errors.contacts).toBeDefined();
+  });
+
+  it("проверяет телефон и показывает путь к полю", () => {
+    const res = parseCardForm(
+      form({ contacts: JSON.stringify([{ name: "Мама", relation: "", phone: "позвоните" }]) }),
+    );
+    expect(res.success).toBe(false);
+    if (res.success) return;
+    expect(res.errors["contacts.0.phone"]).toBeDefined();
+  });
+
+  it("ПИН — только 4–8 цифр", () => {
+    expect(parseCardForm(form({ pin: "12" })).success).toBe(false);
+    expect(parseCardForm(form({ pin: "abcd" })).success).toBe(false);
+    expect(parseCardForm(form({ pin: "2468" })).success).toBe(true);
+  });
+
+  it("не принимает год из будущего и неизвестный тип метки", () => {
+    expect(parseCardForm(form({ birthYear: "2999" })).success).toBe(false);
+    expect(
+      parseCardForm(form({ flags: JSON.stringify([{ type: "x", note: "", visible_level: "public" }]) })).success,
+    ).toBe(false);
+  });
+
+  it("не падает на испорченном JSON", () => {
+    expect(parseCardForm(form({ contacts: "{oops" })).success).toBe(false);
+  });
+
+  it("ограничивает число пунктов", () => {
+    const many = Array.from({ length: 11 }, (_, i) => `Пункт ${i}`).join("\n");
+    expect(parseCardForm(form({ doList: many })).success).toBe(false);
+  });
+
+  it("требует «Главное» или «Что делать»", () => {
+    const res = parseCardForm(form({ summary: "", doList: "" }));
+    expect(res.success).toBe(false);
+  });
+});
