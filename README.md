@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meder — QR-карточка экстренной помощи
 
-## Getting Started
+**Meder** — QR-наклейка или браслет для человека с инвалидностью или особыми
+потребностями: ребёнка с аутизмом или ДЦП, человека с эпилепсией,
+кардиостимулятором и т. д. Любой, кто наведёт камеру телефона на QR
+(охранник ТРЦ, прохожий, медик), **без установки приложения** увидит, что
+делать и кому позвонить. Владелец карточки (родитель) получает сообщение в
+Telegram при каждом открытии карточки.
 
-First, run the development server:
+Постоянной слежки нет — это осознанный выбор ради приватности.
+
+Проект делается для Smart Nomad Startup Battle 2026, трек 2 «Inclusion &
+Accessibility».
+
+> Статус: MVP в разработке. Ниже — честный список того, что уже работает, а что
+> только планируется. Этот раздел обновляется на каждом этапе.
+
+## Что реализовано / что запланировано
+
+| Возможность | Статус |
+| --- | --- |
+| Каркас приложения (Next.js, TypeScript, Tailwind), лендинг | ✅ готово |
+| База данных Supabase с RLS, журнал сканирований | ⏳ этап 2 |
+| Публичная страница карточки `/c/[code]`, ПИН для медика | ⏳ этап 3 |
+| Кабинет владельца: вход, создание и редактирование карточек | ⏳ этап 4 |
+| Генерация QR, печать, перевыпуск и отзыв | ⏳ этап 5 |
+| Уведомления в Telegram, отправка геопозиции по кнопке | ⏳ этап 6 |
+| Интерфейс на казахском и английском | ⏳ этап 7 |
+| Деплой на Vercel, сквозной тест | ⏳ этап 8 |
+
+**Не входит в MVP (только дорожная карта):** постоянное отслеживание
+геолокации, мобильное приложение, интеграции с медицинскими системами,
+AI-функции. В MVP нет никакой модели машинного обучения.
+
+## Стек
+
+- Next.js 16 (App Router) + TypeScript
+- Supabase: Postgres, Auth, Row Level Security
+- Tailwind CSS 4, интерфейс в первую очередь для телефона
+- Zod — валидация, Vitest — юнит-тесты
+- Telegram Bot API через webhook-роут Next.js
+- Деплой: Vercel
+
+## Запуск локально
+
+Нужен Node.js 20+.
 
 ```bash
+npm install
+cp .env.example .env.local   # заполните значения
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Переменные окружения
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Переменная | Где используется | Секрет? |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | адрес сайта для ссылок в QR и Telegram | нет |
+| `NEXT_PUBLIC_SUPABASE_URL` | адрес проекта Supabase | нет |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable-ключ, доступ ограничен RLS | нет |
+| `SUPABASE_SERVICE_ROLE_KEY` | только сервер: публичный просмотр карточки, журнал | **да** |
+| `TELEGRAM_BOT_TOKEN` | только сервер: отправка сообщений ботом | **да** |
+| `TELEGRAM_BOT_USERNAME` | ссылка `t.me/<бот>` для привязки | нет |
+| `TELEGRAM_WEBHOOK_SECRET` | проверка запросов от Telegram | **да** |
 
-## Learn More
+`.env.local` в репозиторий не попадает. Ключ `service_role` используется только
+в серверном коде и никогда не получает префикс `NEXT_PUBLIC_`.
 
-To learn more about Next.js, take a look at the following resources:
+## Проверка
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Исследование с пользователями
 
-## Deploy on Vercel
+Заметки интервью с родителями, медиками и охранниками — в
+[`docs/research/`](docs/research/).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Команда
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Команда из трёх школьников/студентов. Репозиторий:
+https://github.com/bekw-eg/Meder
