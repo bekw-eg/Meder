@@ -1,0 +1,140 @@
+-- Тесты прав доступа. Запуск: npx supabase test db
+-- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
+begin;
+
+select plan(26);
+
+-- ---------------------------------------------------------------- общие права
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'v', 'm')
+       and (has_table_privilege('anon', c.oid, 'select')
+         or has_table_privilege('anon', c.oid, 'insert')
+         or has_table_privilege('anon', c.oid, 'update')
+         or has_table_privilege('anon', c.oid, 'delete')) $$,
+  'anon не имеет прав ни на одну таблицу public'
+);
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
+  'anon не может выполнять ни одну функцию public'
+);
+
+-- Второй пользователь, у которого нет карточек.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', '33333333-3333-4333-8333-333333333333',
+  'authenticated', 'authenticated', 'other@meder.test', '',
+  '{}', '{}', now(), now());
+
+select ok(
+  exists (select 1 from public.profiles where id = '33333333-3333-4333-8333-333333333333'),
+  'профиль создаётся триггером при регистрации'
+);
+
+-- ---------------------------------------------------------------- anon
+set local role anon;
+
+select throws_ok($$ select * from public.cards $$, '42501', null, 'anon: нет доступа к cards');
+select throws_ok($$ select * from public.contacts $$, '42501', null, 'anon: нет доступа к contacts');
+select throws_ok($$ select * from public.medical_flags $$, '42501', null, 'anon: нет доступа к medical_flags');
+select throws_ok($$ select * from public.scan_log $$, '42501', null, 'anon: нет доступа к scan_log');
+select throws_ok($$ select * from public.profiles $$, '42501', null, 'anon: нет доступа к profiles');
+select throws_ok(
+  $$ select public.try_pin_attempt('22222222-2222-4222-8222-222222222222') $$,
+  '42501', null, 'anon: не может вызывать try_pin_attempt'
+);
+
+reset role;
+
+-- ---------------------------------------------------------------- владелец
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}', true);
+
+select is((select count(*)::int from public.cards), 1, 'владелец видит свою карточку');
+select is((select count(*)::int from public.contacts), 2, 'владелец видит свои контакты');
+
+select throws_ok(
+  $$ insert into public.scan_log (card_id) values ('22222222-2222-4222-8222-222222222222') $$,
+  '42501', null, 'владелец не может писать в scan_log'
+);
+select throws_ok(
+  $$ update public.profiles set telegram_chat_id = 42 $$,
+  '42501', null, 'владелец не может сам подставить telegram_chat_id'
+);
+select throws_ok(
+  $$ update public.cards set owner_id = '33333333-3333-4333-8333-333333333333' $$,
+  '42501', null, 'владелец не может передать карточку другому'
+);
+select throws_ok(
+  $$ insert into public.cards (public_code, owner_id, person_name)
+     values ('no-consent-code-1', '11111111-1111-4111-8111-111111111111', 'Без согласия') $$,
+  '42501', null, 'карточку нельзя создать без согласия (consent_at)'
+);
+select throws_ok(
+  $$ select * from public.pin_attempts $$,
+  '42501', null, 'владелец не видит pin_attempts'
+);
+select throws_ok(
+  $$ select public.try_pin_attempt('22222222-2222-4222-8222-222222222222') $$,
+  '42501', null, 'владелец не может сам вызывать проверку ПИН'
+);
+select throws_ok(
+  $$ select public.claim_scan_notification('22222222-2222-4222-8222-222222222222') $$,
+  '42501', null, 'владелец не может трогать антидребезг уведомлений'
+);
+
+select lives_ok(
+  $$ select public.replace_card_details(
+       '22222222-2222-4222-8222-222222222222',
+       '[{"type": "autism", "note": "", "visible_level": "public"}]',
+       '[{"name": "Айгерим", "relation": "мама", "phone": "+7 700 000 00 01"}]') $$,
+  'владелец заменяет метки и контакты одной функцией'
+);
+select is((select count(*)::int from public.contacts), 1, 'после замены остался один контакт');
+
+reset role;
+
+-- ---------------------------------------------------------------- чужой пользователь
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub": "33333333-3333-4333-8333-333333333333", "role": "authenticated"}', true);
+
+select is((select count(*)::int from public.cards), 0, 'чужой пользователь не видит карточку');
+select is_empty(
+  $$ update public.cards set summary = 'взлом' where id = '22222222-2222-4222-8222-222222222222' returning id $$,
+  'чужой пользователь не может изменить карточку'
+);
+select throws_ok(
+  $$ select public.replace_card_details('22222222-2222-4222-8222-222222222222', '[]', '[]') $$,
+  'P0002', null, 'чужой пользователь не может заменить контакты'
+);
+
+reset role;
+
+-- ---------------------------------------------------------------- сервер (service_role)
+set local role service_role;
+
+select is(
+  (select array_agg(public.try_pin_attempt('22222222-2222-4222-8222-222222222222'))
+   from generate_series(1, 6)),
+  array[true, true, true, true, true, false],
+  'ПИН: 5 попыток разрешено, 6-я заблокирована'
+);
+
+select is(
+  public.claim_scan_notification('22222222-2222-4222-8222-222222222222'),
+  true,
+  'первое уведомление о сканировании отправляется'
+);
+select is(
+  public.claim_scan_notification('22222222-2222-4222-8222-222222222222'),
+  false,
+  'повтор в течение 60 секунд подавляется'
+);
+
+reset role;
+
+select * from finish();
+rollback;

@@ -1,0 +1,281 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "cards": {
+                  Row: {
+                    "birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"owner_id": string,"person_name": string,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id": string,"person_name": string,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cards_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"contacts": {
+                  Row: {
+                    "card_id": string,"id": string,"name": string,"phone": string,"priority": number,"relation": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"id"?: string,"name": string,"phone": string,"priority"?: number,"relation"?: string
+                  }
+                  Update: {
+                    "card_id"?: string,"id"?: string,"name"?: string,"phone"?: string,"priority"?: number,"relation"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contacts_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"medical_flags": {
+                  Row: {
+                    "card_id": string,"id": string,"note": string,"position": number,"type": Database["public"]['Enums']["medical_flag_type"],"visible_level": Database["public"]['Enums']["visibility_level"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"id"?: string,"note"?: string,"position"?: number,"type": Database["public"]['Enums']["medical_flag_type"],"visible_level"?: Database["public"]['Enums']["visibility_level"]
+                  }
+                  Update: {
+                    "card_id"?: string,"id"?: string,"note"?: string,"position"?: number,"type"?: Database["public"]['Enums']["medical_flag_type"],"visible_level"?: Database["public"]['Enums']["visibility_level"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "medical_flags_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pin_attempts": {
+                  Row: {
+                    "attempted_at": string,"card_id": string,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempted_at"?: string,"card_id": string,"id"?: never
+                  }
+                  Update: {
+                    "attempted_at"?: string,"card_id"?: string,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pin_attempts_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"display_name": string | null,"id": string,"telegram_chat_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"telegram_chat_id"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"telegram_chat_id"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"scan_log": {
+                  Row: {
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"user_agent_short": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                  }
+                  Update: {
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scan_log_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_link_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"expires_at": string,"owner_id": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"expires_at": string,"owner_id": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_link_codes_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "claim_scan_notification":
+{ Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
+                           },
+"replace_card_details":
+{ Args: { "p_card_id": string,"p_contacts": Json,"p_flags": Json }; Returns: undefined
+                           },
+"try_pin_attempt":
+{ Args: { "p_card_id": string,"p_max"?: number,"p_window"?: string }; Returns: boolean
+                           },
+"unlink_telegram":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           }
+          }
+          Enums: {
+            "access_level": "public"|"medic","medical_flag_type": "pacemaker"|"epilepsy"|"autism"|"cerebral_palsy"|"diabetes"|"allergy"|"other","visibility_level": "public"|"medic"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "access_level": ["public", "medic"],"medical_flag_type": ["pacemaker", "epilepsy", "autism", "cerebral_palsy", "diabetes", "allergy", "other"],"visibility_level": ["public", "medic"]
+          }
+        }
+} as const
