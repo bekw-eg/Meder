@@ -1,69 +1,112 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const steps = [
+  {
+    title: "Родитель заполняет карточку",
+    text: "Главное о человеке в 1–2 фразах, что делать и чего не делать, кому звонить. Медицинские детали можно скрыть за ПИН-кодом для медика.",
+  },
+  {
+    title: "Печатает QR",
+    text: "Наклейка на рюкзак, бирка на одежду или браслет. Код можно перевыпустить или отключить, если его потеряли.",
+  },
+  {
+    title: "Любой может помочь",
+    text: "Охранник, прохожий или медик наводит камеру телефона на QR — и без установки приложения видит инструкцию и кнопку звонка.",
+  },
+  {
+    title: "Родитель узнаёт сразу",
+    text: "При каждом открытии карточки приходит сообщение в Telegram. Геопозиция — только если сканирующий сам нажмёт кнопку и разрешит её.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+          <span className="text-xl font-bold tracking-tight text-brand-strong">
+            Meder
+          </span>
+          <Link
+            href="/login"
+            className="rounded-lg px-3 py-2 font-semibold text-brand-strong underline-offset-4 hover:underline"
+          >
+            Войти
+          </Link>
+        </div>
+      </header>
+
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+          QR-карточка, которая говорит за человека, когда он не может
+        </h1>
+        <p className="mt-4 text-lg text-muted">
+          Для детей и взрослых с аутизмом, ДЦП, эпилепсией, кардиостимулятором и
+          другими особыми потребностями. Если человек потерялся или ему стало
+          плохо, любой рядом узнает, как помочь и кому позвонить.
+        </p>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Link
+            href="/login"
+            className="inline-flex min-h-14 items-center justify-center rounded-xl bg-brand px-6 text-lg font-semibold text-white hover:bg-brand-strong"
+          >
+            Создать карточку
+          </Link>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-14 items-center justify-center rounded-xl border-2 border-brand px-6 text-lg font-semibold text-brand-strong hover:bg-brand-soft"
+          >
+            Как мы храним данные
+          </Link>
+        </div>
+
+        <section aria-labelledby="how" className="mt-12">
+          <h2 id="how" className="text-2xl font-bold">
+            Как это работает
+          </h2>
+          <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+            {steps.map((step, i) => (
+              <li
+                key={step.title}
+                className="rounded-2xl border border-line bg-surface p-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-9 items-center justify-center rounded-full bg-brand text-lg font-bold text-white"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
+                <p className="mt-1 text-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          aria-labelledby="privacy"
+          className="mt-12 rounded-2xl bg-brand-soft p-5"
+        >
+          <h2 id="privacy" className="text-xl font-bold">
+            Без постоянной слежки
+          </h2>
+          <p className="mt-2">
+            Meder не отслеживает человека. Родитель получает сигнал только в
+            момент, когда кто-то открыл карточку. Это осознанный выбор ради
+            приватности.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        </section>
       </main>
-    </div>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-3xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
+          <span>Meder — MVP для Smart Nomad Startup Battle 2026</span>
+          <Link href="/privacy" className="underline underline-offset-4">
+            Политика конфиденциальности
+          </Link>
+        </div>
+      </footer>
+    </>
   );
 }
