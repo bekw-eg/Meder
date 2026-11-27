@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { notifyScan } from "@/lib/notify";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
@@ -44,6 +45,14 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic"
   const isOwner = (await currentUserIdIfSignedIn()) === loaded.ownerId;
   if (!isOwner) {
     await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")));
+    after(() =>
+      notifyScan({
+        cardId: loaded.card.id,
+        ownerId: loaded.ownerId,
+        personName: loaded.card.person_name,
+        level: "medic",
+      }),
+    );
   }
 
   const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "medic");

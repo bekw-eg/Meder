@@ -21,6 +21,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             <Link href="/dashboard" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
               Карточки
             </Link>
+            <Link href="/dashboard/telegram" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
+              Telegram
+            </Link>
             <Link href="/dashboard/account" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
               Аккаунт
             </Link>
