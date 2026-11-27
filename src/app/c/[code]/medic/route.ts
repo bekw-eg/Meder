@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { buildCardView } from "@/lib/card-view";
+import { verifyPin } from "@/lib/pin";
+import { loadActiveCard, logScan, registerPinAttempt } from "@/lib/public-card";
+import { shortUserAgent } from "@/lib/user-agent";
+
+export const dynamic = "force-dynamic";
+
+const bodySchema = z.object({ pin: z.string().max(16) });
+
+function json(body: unknown, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+/**
+ * POST /c/[code]/medic { pin } -> данные уровня «медик».
+ *
+ * - лимит 5 попыток на карточку за 15 минут (считается в БД атомарно);
+ * - ПИН сравнивается в постоянное время;
+ * - если ПИН не задан, ответ такой же, как при неверном ПИН.
+ */
+export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic">) {
+  const { code } = await ctx.params;
+
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+
+  const loaded = await loadActiveCard(code);
+  if (!loaded) return json({ error: "not_found" }, 404);
+
+  const attempt = await registerPinAttempt(loaded.card.id);
+  if (attempt === "limited") return json({ error: "too_many_attempts" }, 429);
+  if (attempt === "error") return json({ error: "unavailable" }, 503);
+
+  const ok = await verifyPin(parsed.data.pin, loaded.pinHash);
+  if (!ok) return json({ error: "wrong_pin" }, 401);
+
+  await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")));
+
+  const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "medic");
+  return json({ view });
+}
