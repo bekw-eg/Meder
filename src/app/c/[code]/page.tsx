@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { loadActiveCard, logScan } from "@/lib/public-card";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
@@ -20,11 +21,14 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
   const loaded = await loadActiveCard(code);
   if (!loaded) notFound();
 
+  // Владелец смотрит свою карточку — это предпросмотр, не сканирование.
+  const isOwnerPreview = (await currentUserIdIfSignedIn()) === loaded.ownerId;
+
   const ua = (await headers()).get("user-agent");
-  if (!isLikelyBot(ua)) {
+  if (!isOwnerPreview && !isLikelyBot(ua)) {
     await logScan(loaded.card.id, "public", shortUserAgent(ua));
   }
 
   const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "public");
-  return <CardScreen code={code} view={view} />;
+  return <CardScreen code={code} view={view} ownerPreview={isOwnerPreview} />;
 }

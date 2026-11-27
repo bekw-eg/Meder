@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { verifyPin } from "@/lib/pin";
 import { loadActiveCard, logScan, registerPinAttempt } from "@/lib/public-card";
@@ -39,7 +40,11 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic"
   const ok = await verifyPin(parsed.data.pin, loaded.pinHash);
   if (!ok) return json({ error: "wrong_pin" }, 401);
 
-  await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")));
+  // Владелец, проверяющий свой ПИН, — не сканирование.
+  const isOwner = (await currentUserIdIfSignedIn()) === loaded.ownerId;
+  if (!isOwner) {
+    await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")));
+  }
 
   const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "medic");
   return json({ view });

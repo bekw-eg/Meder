@@ -18,12 +18,25 @@ function pluralYears(n: number): string {
   return "лет";
 }
 
-export function CardScreen({ code, view }: { code: string; view: CardView }) {
+export function CardScreen({
+  code,
+  view,
+  ownerPreview = false,
+}: {
+  code: string;
+  view: CardView;
+  ownerPreview?: boolean;
+}) {
   const primary = view.contacts[0];
   const age = ageText(view.birthYear);
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
+      {ownerPreview ? (
+        <p role="status" className="mb-4 rounded-xl border-2 border-brand bg-brand-soft p-3 font-semibold text-brand-strong">
+          Предпросмотр: вы владелец карточки. Это открытие не записано в журнал.
+        </p>
+      ) : null}
       <p className="inline-flex rounded-full bg-danger-soft px-3 py-1 text-sm font-semibold text-danger-strong">
         Экстренная карточка · Meder
       </p>
