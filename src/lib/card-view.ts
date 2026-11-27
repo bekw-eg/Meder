@@ -1,0 +1,116 @@
+/**
+ * Фильтрация данных карточки по уровню доступа.
+ *
+ * Это единственное место, где решается, что видит посторонний.
+ * Функция чистая (без БД), поэтому покрыта юнит-тестами.
+ *
+ *  public — любой по QR: имя, главное, «делай / не делай», ОДИН главный
+ *           контакт, метки уровня public, поля, разрешённые в public_fields.
+ *  medic  — после ПИН-кода: плюс все метки, все контакты, год рождения и фото.
+ */
+
+export type AccessLevel = "public" | "medic";
+
+export type MedicalFlagType =
+  | "pacemaker"
+  | "epilepsy"
+  | "autism"
+  | "cerebral_palsy"
+  | "diabetes"
+  | "allergy"
+  | "other";
+
+export interface CardRecord {
+  id: string;
+  person_name: string;
+  birth_year: number | null;
+  photo_url: string | null;
+  summary: string;
+  do_list: string[];
+  dont_list: string[];
+  public_fields: unknown;
+}
+
+export interface FlagRecord {
+  type: MedicalFlagType;
+  note: string;
+  visible_level: "public" | "medic";
+  position: number;
+}
+
+export interface ContactRecord {
+  name: string;
+  relation: string;
+  phone: string;
+  priority: number;
+}
+
+export interface CardView {
+  level: AccessLevel;
+  personName: string;
+  summary: string;
+  doList: string[];
+  dontList: string[];
+  birthYear: number | null;
+  photoUrl: string | null;
+  flags: { type: MedicalFlagType; note: string }[];
+  contacts: { name: string; relation: string; phone: string }[];
+}
+
+/** Необязательные поля, которые владелец может открыть для всех. */
+export const OPTIONAL_PUBLIC_FIELDS = ["birth_year", "photo"] as const;
+export type OptionalPublicField = (typeof OPTIONAL_PUBLIC_FIELDS)[number];
+
+export function parsePublicFields(value: unknown): Record<OptionalPublicField, boolean> {
+  const obj = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return {
+    birth_year: obj.birth_year === true,
+    photo: obj.photo === true,
+  };
+}
+
+export function buildCardView(
+  card: CardRecord,
+  flags: FlagRecord[],
+  contacts: ContactRecord[],
+  level: AccessLevel,
+): CardView {
+  const isMedic = level === "medic";
+  const publicFields = parsePublicFields(card.public_fields);
+
+  const sortedContacts = [...contacts].sort((a, b) => a.priority - b.priority);
+  const visibleContacts = isMedic ? sortedContacts : sortedContacts.slice(0, 1);
+
+  const visibleFlags = [...flags]
+    .sort((a, b) => a.position - b.position)
+    .filter((f) => isMedic || f.visible_level === "public");
+
+  return {
+    level,
+    personName: card.person_name,
+    summary: card.summary,
+    doList: [...card.do_list],
+    dontList: [...card.dont_list],
+    birthYear: isMedic || publicFields.birth_year ? card.birth_year : null,
+    photoUrl: isMedic || publicFields.photo ? card.photo_url : null,
+    // Только нужные поля — без id, card_id, visible_level и т. п.
+    flags: visibleFlags.map((f) => ({ type: f.type, note: f.note })),
+    contacts: visibleContacts.map((c) => ({ name: c.name, relation: c.relation, phone: c.phone })),
+  };
+}
+
+export const FLAG_LABELS: Record<MedicalFlagType, string> = {
+  pacemaker: "Кардиостимулятор",
+  epilepsy: "Эпилепсия",
+  autism: "Аутизм (РАС)",
+  cerebral_palsy: "ДЦП",
+  diabetes: "Диабет",
+  allergy: "Аллергия",
+  other: "Другое",
+};
+
+/** Номер для ссылки tel: — только цифры и ведущий плюс. */
+export function telHref(phone: string): string {
+  const cleaned = phone.replace(/[^0-9+]/g, "").replace(/(?!^)\+/g, "");
+  return `tel:${cleaned}`;
+}
