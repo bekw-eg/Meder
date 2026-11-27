@@ -1,6 +1,7 @@
 import type { CardView } from "@/lib/card-view";
 import { FLAG_LABELS, telHref } from "@/lib/card-view";
 import { EmergencyNumbers } from "./emergency-numbers";
+import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 import { PhoneIcon } from "./icons";
 
@@ -21,10 +22,12 @@ function pluralYears(n: number): string {
 export function CardScreen({
   code,
   view,
+  scanId = null,
   ownerPreview = false,
 }: {
   code: string;
   view: CardView;
+  scanId?: string | null;
   ownerPreview?: boolean;
 }) {
   const primary = view.contacts[0];
@@ -34,7 +37,8 @@ export function CardScreen({
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
       {ownerPreview ? (
         <p role="status" className="mb-4 rounded-xl border-2 border-brand bg-brand-soft p-3 font-semibold text-brand-strong">
-          Предпросмотр: вы владелец карточки. Это открытие не записано в журнал.
+          Предпросмотр: вы владелец карточки. Это открытие не записано в журнал и не
+          отправлено в Telegram, поэтому кнопка «Отправить местоположение» скрыта.
         </p>
       ) : null}
       <p className="inline-flex rounded-full bg-danger-soft px-3 py-1 text-sm font-semibold text-danger-strong">
@@ -79,6 +83,8 @@ export function CardScreen({
             Контакт для связи не указан. Звоните 112.
           </p>
         )}
+
+        <LocationButton code={code} scanId={scanId} />
 
         <MedicPanel code={code} />
       </div>
@@ -139,7 +145,9 @@ export function CardScreen({
 
       <p className="mt-8 text-sm text-muted">
         Эту карточку заполнил родитель или близкий человек. Медицинские данные
-        скрыты и доступны медику по коду.
+        скрыты и доступны медику по коду. Если родитель подключил Telegram, он
+        получает сообщение об открытии карточки. Ваше местоположение без вашего
+        нажатия и разрешения не передаётся.
       </p>
     </main>
   );
