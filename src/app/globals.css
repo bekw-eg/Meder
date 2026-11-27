@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/*
+ * Meder: высокий контраст и крупные элементы — карточку открывают
+ * с телефона на улице, в спешке, иногда при ярком солнце.
+ * Системные шрифты: без сетевых запросов и с поддержкой кириллицы
+ * и казахских букв.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    Arial, sans-serif;
+
+  --color-ink: #0b1220;
+  --color-muted: #3d4757;
+  --color-line: #c9d0db;
+  --color-paper: #ffffff;
+  --color-surface: #f2f5f9;
+
+  --color-brand: #0b5d4b;
+  --color-brand-strong: #07463a;
+  --color-brand-soft: #e3f2ee;
+
+  --color-danger: #b3121f;
+  --color-danger-strong: #8a0d17;
+  --color-danger-soft: #fdeced;
+
+  --color-warn-soft: #fff4d6;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+/* Видимый фокус для клавиатуры и switch-устройств */
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

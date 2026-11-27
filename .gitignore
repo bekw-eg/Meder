@@ -1,0 +1,36 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+/test-results
+/playwright-report
+
+# next.js
+/.next/
+/out/
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+
+# env files: в репозитории только .env.example
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# supabase local
+/supabase/.temp
+/supabase/.branches
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
