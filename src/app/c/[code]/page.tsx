@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
+import { notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan } from "@/lib/public-card";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
 import { CardScreen } from "./card-screen";
@@ -25,10 +27,20 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
   const isOwnerPreview = (await currentUserIdIfSignedIn()) === loaded.ownerId;
 
   const ua = (await headers()).get("user-agent");
+  let scanId: string | null = null;
   if (!isOwnerPreview && !isLikelyBot(ua)) {
-    await logScan(loaded.card.id, "public", shortUserAgent(ua));
+    scanId = await logScan(loaded.card.id, "public", shortUserAgent(ua));
+    // Уведомление уходит уже после ответа: карточка открывается без ожидания Telegram.
+    after(() =>
+      notifyScan({
+        cardId: loaded.card.id,
+        ownerId: loaded.ownerId,
+        personName: loaded.card.person_name,
+        level: "public",
+      }),
+    );
   }
 
   const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "public");
-  return <CardScreen code={code} view={view} ownerPreview={isOwnerPreview} />;
+  return <CardScreen code={code} view={view} scanId={scanId} ownerPreview={isOwnerPreview} />;
 }
