@@ -61,7 +61,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   }
 
   revalidatePath("/dashboard");
-  redirect(`/dashboard/cards/${cardId}/edit?saved=created`);
+  redirect(`/dashboard/cards/${cardId}/qr?done=created`);
 }
 
 export async function updateCard(
@@ -98,6 +98,48 @@ export async function updateCard(
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/cards/${cardId}/edit`);
   redirect(`/dashboard/cards/${cardId}/edit?saved=updated`);
+}
+
+/**
+ * Перевыпуск QR: новый случайный код. Старая наклейка сразу перестаёт
+ * открывать карточку (по старому коду — «карточка не найдена»).
+ */
+export async function reissueCode(cardId: string): Promise<void> {
+  const { supabase } = await requireUser();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await supabase
+      .from("cards")
+      .update({ public_code: generatePublicCode() })
+      .eq("id", cardId)
+      .select("id")
+      .maybeSingle();
+    if (data) {
+      revalidatePath("/dashboard");
+      redirect(`/dashboard/cards/${cardId}/qr?done=reissued`);
+    }
+    if (error?.code !== "23505") {
+      console.error("[cards] reissue failed", error?.message);
+      break;
+    }
+  }
+  throw new Error("Не удалось перевыпустить код");
+}
+
+/** Отключить или снова включить QR, не меняя код. */
+export async function setCardActive(cardId: string, active: boolean): Promise<void> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("cards")
+    .update({ is_active: active })
+    .eq("id", cardId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[cards] set active failed", error?.message);
+    throw new Error("Не удалось изменить статус QR");
+  }
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/cards/${cardId}/qr?done=${active ? "activated" : "revoked"}`);
 }
 
 export async function deleteCard(cardId: string): Promise<void> {

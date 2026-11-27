@@ -65,7 +65,13 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
           ← Мои карточки
         </Link>
         <h1 className="mt-4 text-2xl font-bold">{card.person_name}</h1>
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+          <Link
+            href={`/dashboard/cards/${card.id}/qr`}
+            className="font-semibold text-brand-strong underline underline-offset-4"
+          >
+            QR, печать, перевыпуск
+          </Link>
           {card.is_active ? (
             <Link
               href={`/c/${card.public_code}`}
