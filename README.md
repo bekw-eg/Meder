@@ -160,6 +160,23 @@ Telegram доставляет вебхук только на публичный 
 заголовком). Для тестов адрес Bot API переопределяется переменной
 `TELEGRAM_API_BASE` (например, на локальный mock-сервер).
 
+## Письмо подтверждения почты
+
+Шаблон письма — [`supabase/templates/confirmation.html`](supabase/templates/confirmation.html).
+Ссылка в нём ведёт на наш `/auth/confirm?token_hash=...&type=email`, поэтому
+подтверждение работает и в другом браузере, не только в том, где человек
+регистрировался.
+
+Подключение в облачном проекте Supabase (автоматически не применяется):
+
+1. Authentication → Email Templates → **Confirm signup**.
+2. Subject: `Подтвердите почту в Meder`.
+3. Message body: содержимое файла шаблона целиком.
+4. Authentication → URL Configuration: **Site URL** — точный адрес сайта без `/`
+   в конце, потому что шаблон использует `{{ .SiteURL }}`.
+
+Отправителя письма (имя и адрес) настраивают в Authentication → SMTP Settings.
+
 ## Проверка
 
 ```bash
