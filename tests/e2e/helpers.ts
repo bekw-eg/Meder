@@ -1,0 +1,34 @@
+import { assertLocal, getLocalSupabase } from "../../scripts/local-supabase.mjs";
+
+/** Данные из supabase/seed.sql (все выдуманные). */
+export const DEMO = {
+  code: "demo-arman-7Kq2xP9m",
+  cardId: "22222222-2222-4222-8222-222222222222",
+  pin: "2468",
+  ownerEmail: "demo@meder.test",
+  ownerPassword: "meder-demo-2026",
+} as const;
+
+/**
+ * Возвращает демо-карточку в исходное состояние: сбрасывает счётчик попыток ПИН,
+ * журнал и антидребезг. Работает только с локальным Supabase.
+ */
+export async function resetDemoState(): Promise<void> {
+  const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
+  assertLocal(url);
+
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
+  const card = `card_id=eq.${DEMO.cardId}`;
+
+  for (const table of ["pin_attempts", "scan_log"]) {
+    const res = await fetch(`${url}/rest/v1/${table}?${card}`, { method: "DELETE", headers });
+    if (!res.ok) throw new Error(`reset ${table}: ${res.status} ${await res.text()}`);
+  }
+
+  const res = await fetch(`${url}/rest/v1/cards?id=eq.${DEMO.cardId}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ last_notified_at: null, is_active: true, public_code: DEMO.code }),
+  });
+  if (!res.ok) throw new Error(`reset card: ${res.status} ${await res.text()}`);
+}
