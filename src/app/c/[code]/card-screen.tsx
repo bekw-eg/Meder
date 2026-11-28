@@ -1,25 +1,15 @@
+import { LanguageSwitcher } from "@/components/language-switcher";
 import type { CardView } from "@/lib/card-view";
-import { FLAG_LABELS, telHref } from "@/lib/card-view";
+import { telHref } from "@/lib/card-view";
+import { fmt } from "@/lib/i18n";
+import { ageLine } from "@/lib/i18n/format";
+import { getDict } from "@/lib/i18n/server";
 import { EmergencyNumbers } from "./emergency-numbers";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 import { PhoneIcon } from "./icons";
 
-export function ageText(birthYear: number | null): string | null {
-  if (!birthYear) return null;
-  const age = new Date().getFullYear() - birthYear;
-  if (age < 0 || age > 130) return `${birthYear} г. р.`;
-  return `${birthYear} г. р. (около ${age} ${pluralYears(age)})`;
-}
-
-function pluralYears(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return "года";
-  return "лет";
-}
-
-export function CardScreen({
+export async function CardScreen({
   code,
   view,
   scanId = null,
@@ -30,38 +20,43 @@ export function CardScreen({
   scanId?: string | null;
   ownerPreview?: boolean;
 }) {
+  const { dict } = await getDict();
+  const t = dict.card;
   const primary = view.contacts[0];
-  const age = ageText(view.birthYear);
+  const age = ageLine(t, view.birthYear);
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
       {ownerPreview ? (
         <p role="status" className="mb-4 rounded-xl border-2 border-brand bg-brand-soft p-3 font-semibold text-brand-strong">
-          Предпросмотр: вы владелец карточки. Это открытие не записано в журнал и не
-          отправлено в Telegram, поэтому кнопка «Отправить местоположение» скрыта.
+          {t.previewBanner}
         </p>
       ) : null}
-      <p className="inline-flex rounded-full bg-danger-soft px-3 py-1 text-sm font-semibold text-danger-strong">
-        Экстренная карточка · Meder
-      </p>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="inline-flex rounded-full bg-danger-soft px-3 py-1 text-sm font-semibold text-danger-strong">
+          {t.badge}
+        </p>
+        <LanguageSwitcher />
+      </div>
 
       <div className="mt-4 flex items-start gap-4">
         {view.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- внешний адрес, без оптимизации
           <img
             src={view.photoUrl}
-            alt={`Фото: ${view.personName}`}
+            alt={fmt(t.photoAlt, { name: view.personName })}
             className="size-20 shrink-0 rounded-2xl border border-line object-cover"
           />
         ) : null}
-        <div>
-          <h1 className="text-3xl font-bold leading-tight">{view.personName}</h1>
+        <div className="min-w-0">
+          <h1 className="break-words text-3xl font-bold leading-tight">{view.personName}</h1>
           {age ? <p className="mt-1 text-muted">{age}</p> : null}
         </div>
       </div>
 
       {view.summary ? (
-        <p className="mt-4 rounded-2xl bg-warn-soft p-4 text-xl font-semibold leading-snug">
+        <p className="mt-4 break-words rounded-2xl bg-warn-soft p-4 text-xl font-semibold leading-snug">
           {view.summary}
         </p>
       ) : null}
@@ -70,29 +65,27 @@ export function CardScreen({
         {primary ? (
           <a
             href={telHref(primary.phone)}
-            className="flex min-h-16 items-center justify-center gap-3 rounded-2xl bg-danger px-5 text-xl font-bold text-white shadow-sm hover:bg-danger-strong"
+            className="flex min-h-16 items-center justify-center gap-3 rounded-2xl bg-danger px-5 py-2 text-xl font-bold text-white shadow-sm hover:bg-danger-strong"
           >
-            <PhoneIcon />
+            <PhoneIcon className="size-6 shrink-0" />
             <span>
-              Позвонить: {primary.name}
+              {fmt(t.call, { name: primary.name })}
               {primary.relation ? ` (${primary.relation})` : ""}
             </span>
           </a>
         ) : (
-          <p className="rounded-2xl border-2 border-danger p-4 font-semibold">
-            Контакт для связи не указан. Звоните 112.
-          </p>
+          <p className="rounded-2xl border-2 border-danger p-4 font-semibold">{t.noContact}</p>
         )}
 
-        <LocationButton code={code} scanId={scanId} />
+        <LocationButton code={code} scanId={scanId} labels={dict.location} />
 
-        <MedicPanel code={code} />
+        <MedicPanel code={code} labels={dict.medic} flagLabels={dict.flags} />
       </div>
 
       {view.doList.length > 0 ? (
         <section aria-labelledby="do" className="mt-8">
           <h2 id="do" className="text-xl font-bold text-brand-strong">
-            Что делать
+            {t.doTitle}
           </h2>
           <ul className="mt-3 space-y-2">
             {view.doList.map((item) => (
@@ -100,7 +93,7 @@ export function CardScreen({
                 <span aria-hidden="true" className="font-bold text-brand-strong">
                   ✓
                 </span>
-                <span>{item}</span>
+                <span className="min-w-0 break-words">{item}</span>
               </li>
             ))}
           </ul>
@@ -110,7 +103,7 @@ export function CardScreen({
       {view.dontList.length > 0 ? (
         <section aria-labelledby="dont" className="mt-6">
           <h2 id="dont" className="text-xl font-bold text-danger-strong">
-            Чего не делать
+            {t.dontTitle}
           </h2>
           <ul className="mt-3 space-y-2">
             {view.dontList.map((item) => (
@@ -118,7 +111,7 @@ export function CardScreen({
                 <span aria-hidden="true" className="font-bold text-danger-strong">
                   ✕
                 </span>
-                <span>{item}</span>
+                <span className="min-w-0 break-words">{item}</span>
               </li>
             ))}
           </ul>
@@ -128,13 +121,13 @@ export function CardScreen({
       {view.flags.length > 0 ? (
         <section aria-labelledby="flags" className="mt-6">
           <h2 id="flags" className="text-xl font-bold">
-            Важно знать
+            {t.flagsTitle}
           </h2>
           <ul className="mt-3 space-y-2">
             {view.flags.map((flag, i) => (
               <li key={`${flag.type}-${i}`} className="rounded-xl border border-line p-3">
-                <p className="font-semibold">{FLAG_LABELS[flag.type]}</p>
-                {flag.note ? <p className="text-muted">{flag.note}</p> : null}
+                <p className="font-semibold">{dict.flags[flag.type]}</p>
+                {flag.note ? <p className="break-words text-muted">{flag.note}</p> : null}
               </li>
             ))}
           </ul>
@@ -143,12 +136,7 @@ export function CardScreen({
 
       <EmergencyNumbers />
 
-      <p className="mt-8 text-sm text-muted">
-        Эту карточку заполнил родитель или близкий человек. Медицинские данные
-        скрыты и доступны медику по коду. Если родитель подключил Telegram, он
-        получает сообщение об открытии карточки. Ваше местоположение без вашего
-        нажатия и разрешения не передаётся.
-      </p>
+      <p className="mt-8 text-sm text-muted">{t.footerNote}</p>
     </main>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import type { CardView } from "@/lib/card-view";
-import { FLAG_LABELS, telHref } from "@/lib/card-view";
+import type { CardView, MedicalFlagType } from "@/lib/card-view";
+import { telHref } from "@/lib/card-view";
+import { fmt } from "@/lib/i18n";
+import type { MedicLabels } from "@/lib/i18n/dictionaries";
 import { PhoneIcon, ShieldIcon } from "./icons";
 
 type State =
@@ -11,14 +13,17 @@ type State =
   | { status: "loading" }
   | { status: "unlocked"; view: CardView };
 
-const ERRORS: Record<string, string> = {
-  wrong_pin: "Код не подошёл. Проверьте цифры и попробуйте ещё раз.",
-  too_many_attempts: "Слишком много попыток. Повторите через 15 минут.",
-  not_found: "Карточка больше не действует.",
-  bad_request: "Введите код из 4–8 цифр.",
-};
+type FlagLabels = Record<MedicalFlagType, string>;
 
-export function MedicPanel({ code }: { code: string }) {
+export function MedicPanel({
+  code,
+  labels,
+  flagLabels,
+}: {
+  code: string;
+  labels: MedicLabels;
+  flagLabels: FlagLabels;
+}) {
   const [state, setState] = useState<State>({ status: "closed" });
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -27,7 +32,7 @@ export function MedicPanel({ code }: { code: string }) {
   async function submit(formData: FormData) {
     const pin = String(formData.get("pin") ?? "").trim();
     if (!/^[0-9]{4,8}$/.test(pin)) {
-      setState({ status: "open", error: ERRORS.bad_request });
+      setState({ status: "open", error: labels.errors.bad_request });
       return;
     }
     setState({ status: "loading" });
@@ -45,16 +50,16 @@ export function MedicPanel({ code }: { code: string }) {
       }
       setState({
         status: "open",
-        error: ERRORS[body.error ?? ""] ?? "Не удалось проверить код. Попробуйте ещё раз.",
+        error: errorText(labels, body.error),
       });
     } catch {
-      setState({ status: "open", error: "Нет соединения. Попробуйте ещё раз." });
+      setState({ status: "open", error: labels.errors.network });
     }
     requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   if (state.status === "unlocked") {
-    return <MedicDetails view={state.view} />;
+    return <MedicDetails view={state.view} labels={labels} flagLabels={flagLabels} />;
   }
 
   if (state.status === "closed") {
@@ -68,7 +73,7 @@ export function MedicPanel({ code }: { code: string }) {
         className="flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 border-ink px-5 text-xl font-bold hover:bg-surface"
       >
         <ShieldIcon />
-        Я медик — ввести код
+        {labels.open}
       </button>
     );
   }
@@ -79,9 +84,9 @@ export function MedicPanel({ code }: { code: string }) {
   return (
     <form action={submit} className="rounded-2xl border-2 border-ink p-4" noValidate>
       <label htmlFor={inputId} className="block text-lg font-bold">
-        Код медика
+        {labels.label}
       </label>
-      <p className="text-muted">Код сообщает родитель или он указан на браслете.</p>
+      <p className="text-muted">{labels.hint}</p>
       <input
         ref={inputRef}
         id={inputId}
@@ -107,13 +112,21 @@ export function MedicPanel({ code }: { code: string }) {
         disabled={loading}
         className="mt-3 min-h-14 w-full rounded-xl bg-ink px-5 text-lg font-bold text-white disabled:opacity-60"
       >
-        {loading ? "Проверяем…" : "Открыть медицинские данные"}
+        {loading ? labels.loading : labels.submit}
       </button>
     </form>
   );
 }
 
-function MedicDetails({ view }: { view: CardView }) {
+function MedicDetails({
+  view,
+  labels,
+  flagLabels,
+}: {
+  view: CardView;
+  labels: MedicLabels;
+  flagLabels: FlagLabels;
+}) {
   return (
     <section
       aria-labelledby="medic-title"
@@ -122,26 +135,26 @@ function MedicDetails({ view }: { view: CardView }) {
       ref={(el) => el?.focus()}
     >
       <h2 id="medic-title" className="text-xl font-bold text-brand-strong">
-        Данные для медика
+        {labels.resultTitle}
       </h2>
-      {view.birthYear ? <p className="mt-1">Год рождения: {view.birthYear}</p> : null}
+      {view.birthYear ? <p className="mt-1">{fmt(labels.birthYear, { year: view.birthYear })}</p> : null}
 
       {view.flags.length > 0 ? (
         <ul className="mt-3 space-y-2">
           {view.flags.map((flag, i) => (
             <li key={`${flag.type}-${i}`} className="rounded-xl bg-white p-3">
-              <p className="font-semibold">{FLAG_LABELS[flag.type]}</p>
+              <p className="font-semibold">{flagLabels[flag.type]}</p>
               {flag.note ? <p>{flag.note}</p> : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3">Медицинские метки не указаны.</p>
+        <p className="mt-3">{labels.noFlags}</p>
       )}
 
       {view.contacts.length > 0 ? (
         <>
-          <h3 className="mt-4 text-lg font-bold">Все контакты</h3>
+          <h3 className="mt-4 text-lg font-bold">{labels.allContacts}</h3>
           <ul className="mt-2 space-y-2">
             {view.contacts.map((c, i) => (
               <li key={`${c.phone}-${i}`}>
@@ -162,4 +175,10 @@ function MedicDetails({ view }: { view: CardView }) {
       ) : null}
     </section>
   );
+}
+
+/** Текст ошибки по коду ответа сервера; неизвестный код — общая ошибка. */
+function errorText(labels: MedicLabels, code: string | undefined): string {
+  const known = labels.errors as Record<string, string>;
+  return (code && known[code]) || labels.errors.generic;
 }

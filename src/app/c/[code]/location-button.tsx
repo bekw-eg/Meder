@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { LocationLabels } from "@/lib/i18n/dictionaries";
 import { PinIcon } from "./icons";
 
 type Status =
@@ -14,20 +15,19 @@ type Status =
   | "unavailable"
   | "already_sent";
 
-const MESSAGES: Partial<Record<Status, string>> = {
-  delivered: "Готово: ваше местоположение отправлено родителю в Telegram. Пожалуйста, оставайтесь рядом и позвоните.",
-  not_linked: "Родитель не подключил уведомления в Telegram, поэтому координаты не отправлены. Пожалуйста, позвоните по кнопке выше.",
-  failed: "Не получилось отправить. Пожалуйста, позвоните родителю по кнопке выше.",
-  denied: "Вы не разрешили доступ к геолокации — ничего не отправлено. Можно просто позвонить по кнопке выше.",
-  unavailable: "Телефон не смог определить местоположение. Пожалуйста, позвоните родителю по кнопке выше.",
-  already_sent: "Местоположение уже было отправлено с этого открытия карточки.",
-};
-
 /**
  * Геопозиция отправляется только по нажатию и только после разрешения
  * в браузере. Без согласия ничего не уходит.
  */
-export function LocationButton({ code, scanId }: { code: string; scanId: string | null }) {
+export function LocationButton({
+  code,
+  scanId,
+  labels,
+}: {
+  code: string;
+  scanId: string | null;
+  labels: LocationLabels;
+}) {
   const [status, setStatus] = useState<Status>("idle");
 
   if (!scanId) return null;
@@ -66,7 +66,7 @@ export function LocationButton({ code, scanId }: { code: string; scanId: string 
   }
 
   const busy = status === "locating" || status === "sending";
-  const message = MESSAGES[status];
+  const message = (labels.messages as Partial<Record<Status, string>>)[status];
   const done = status === "delivered" || status === "already_sent";
 
   return (
@@ -79,18 +79,13 @@ export function LocationButton({ code, scanId }: { code: string; scanId: string 
           aria-describedby="location-hint"
           className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-brand px-5 text-xl font-bold text-white hover:bg-brand-strong disabled:opacity-70"
         >
-          <PinIcon />
-          {status === "locating"
-            ? "Определяем местоположение…"
-            : status === "sending"
-              ? "Отправляем…"
-              : "Отправить моё местоположение родителю"}
+          <PinIcon className="size-6 shrink-0" />
+          {status === "locating" ? labels.locating : status === "sending" ? labels.sending : labels.button}
         </button>
       ) : null}
       {status === "idle" ? (
         <p id="location-hint" className="mt-1.5 text-sm text-muted">
-          Телефон спросит разрешение. Координаты уйдут родителю один раз; без вашего
-          согласия ничего не отправляется.
+          {labels.hint}
         </p>
       ) : null}
       {message ? (
