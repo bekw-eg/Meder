@@ -15,7 +15,6 @@ export default async function Home() {
             <LanguageSwitcher />
             <Link
               href="/login"
-              lang="ru"
               className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-brand-strong underline-offset-4 hover:underline"
             >
               {dict.common.login}

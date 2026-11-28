@@ -15,7 +15,7 @@ export default async function PrivacyPage() {
   return (
     <main id="main" className="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="text-xl font-bold text-brand-strong">
+        <Link href="/" className="inline-flex min-h-11 items-center text-xl font-bold text-brand-strong">
           Meder
         </Link>
         <LanguageSwitcher />
