@@ -53,6 +53,13 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
   };
 }
 
+/**
+ * Повторное открытие карточки с того же типа устройства за это время считаем
+ * тем же сканированием: так переключение языка или перезагрузка страницы не
+ * плодят записи в журнале, а кнопка геопозиции не теряет свой scanId.
+ */
+const SAME_SCAN_WINDOW_MS = 30_000;
+
 /** Запись в журнал. Ошибка журнала не должна мешать показать карточку. */
 export async function logScan(
   cardId: string,
@@ -61,6 +68,20 @@ export async function logScan(
 ): Promise<string | null> {
   try {
     const admin = createAdminClient();
+
+    if (level === "public") {
+      const base = admin
+        .from("scan_log")
+        .select("id")
+        .eq("card_id", cardId)
+        .eq("access_level", "public")
+        .gte("scanned_at", new Date(Date.now() - SAME_SCAN_WINDOW_MS).toISOString());
+      const filtered =
+        userAgentShort === null ? base.is("user_agent_short", null) : base.eq("user_agent_short", userAgentShort);
+      const { data: existing } = await filtered.order("scanned_at", { ascending: false }).limit(1).maybeSingle();
+      if (existing) return existing.id;
+    }
+
     const { data, error } = await admin
       .from("scan_log")
       .insert({ card_id: cardId, access_level: level, user_agent_short: userAgentShort })
