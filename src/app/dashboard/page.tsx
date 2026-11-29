@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { ScanLog, type ScanRow } from "./scan-log";
@@ -43,22 +42,21 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
         {cards && cards.length > 0 ? (
           <ul className="mt-7 grid gap-6 sm:grid-cols-2">
-            {cards.map((card, i) => (
+            {cards.map((card) => (
               <li
                 key={card.id}
-                style={{ "--tilt": i % 2 === 0 ? "-0.5deg" : "0.5deg", "--i": i } as CSSProperties}
-                className="sticker-card sticker-hover sticker-pop flex flex-col justify-between p-5 sm:p-6"
+                className="sticker-card flex flex-col justify-between p-5 sm:p-6"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <h2 className="font-display text-xl text-ink">{card.person_name}</h2>
                     {card.is_active ? (
-                      <span className="sticker-badge bg-accent-2 text-xs text-ink">QR активен</span>
+                      <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">QR активен</span>
                     ) : (
-                      <span className="sticker-badge bg-danger text-xs text-accent-ink">QR отключён</span>
+                      <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">QR отключён</span>
                     )}
                   </div>
-                  <p className="mt-2 text-sm font-bold text-muted">
+                  <p className="mt-2 text-sm font-semibold text-muted">
                     {card.pin_hash ? "ПИН для медика задан" : "ПИН для медика не задан"}
                   </p>
                 </div>
@@ -85,7 +83,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             ))}
           </ul>
         ) : (
-          <div className="sticker-card sticker-hover mt-7 bg-paper-3 p-6">
+          <div className="sticker-card mt-7 p-6">
             <p className="text-lg font-semibold text-ink">
               Карточек пока нет. Создайте первую — это займёт около 5 минут.
             </p>

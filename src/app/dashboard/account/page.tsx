@@ -12,7 +12,7 @@ export default async function AccountPage() {
 
   return (
     <div className="max-w-2xl space-y-9">
-      <section className="sticker-card sticker-hover p-5 sm:p-6">
+      <section className="sticker-card p-5 sm:p-6">
         <h1 className="font-display text-2xl text-ink sm:text-3xl">Аккаунт</h1>
         <dl className="mt-5 grid gap-3 sm:grid-cols-[11rem_1fr]">
           <dt className="font-extrabold text-ink">Email</dt>
@@ -36,7 +36,7 @@ export default async function AccountPage() {
 
       <section
         aria-labelledby="delete-title"
-        className="sticker-card sticker-hover border-danger bg-danger-soft p-5 shadow-[5px_6px_0_var(--color-danger)] sm:p-6"
+        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 shadow-xs sm:p-6"
       >
         <h2 id="delete-title" className="font-display text-xl text-danger-strong">
           Удалить аккаунт и все данные

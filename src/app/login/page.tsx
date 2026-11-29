@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
-        <div className="sticker-card sticker-hover p-6 sm:p-7">
+        <div className="sticker-card p-6 sm:p-7">
           <h1 className="font-display text-2xl text-ink">Кабинет родителя</h1>
           <p className="mt-2 text-sm font-medium text-muted">
             Здесь вы создаёте карточку, печатаете QR и смотрите, когда карточку

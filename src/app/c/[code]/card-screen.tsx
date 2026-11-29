@@ -1,10 +1,9 @@
-import type { CSSProperties } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { CardView } from "@/lib/card-view";
-import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
 import { ageLine } from "@/lib/i18n/format";
 import { getDict } from "@/lib/i18n/server";
+import { telHref } from "@/lib/card-view";
 import { EmergencyNumbers } from "./emergency-numbers";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
@@ -31,24 +30,21 @@ export async function CardScreen({
       {ownerPreview ? (
         <p
           role="status"
-          className="sticker-card sticker-hover mb-5 bg-accent-2 p-3.5 text-sm font-bold text-ink sm:text-base"
+          className="mb-5 rounded-2xl border-[1.5px] border-success/35 bg-success-soft p-3.5 text-sm font-semibold text-ink sm:text-base"
         >
           {t.previewBanner}
         </p>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p
-          style={{ "--tilt": "-1.5deg" } as CSSProperties}
-          className="sticker-badge sticker-danger border-[3px] border-white px-3.5 py-1.5 text-xs font-extrabold text-accent-ink shadow-[0_0_0_2px_var(--color-ink),3px_4px_0_var(--color-ink)] sm:text-sm"
-        >
+        <p className="sticker-badge border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-bold text-danger-strong sm:text-sm">
           {t.badge}
         </p>
         <LanguageSwitcher />
       </div>
 
       {/* Identity Card */}
-      <div className="sticker-card sticker-hover mt-5 p-5">
+      <div className="sticker-card mt-5 p-5">
         <div className="flex items-center gap-4">
           {view.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- внешний адрес, без оптимизации
@@ -60,16 +56,13 @@ export async function CardScreen({
           ) : null}
           <div className="min-w-0">
             <h1 className="font-display break-words text-2xl text-ink sm:text-3xl">{view.personName}</h1>
-            {age ? <p className="mt-1.5 text-base font-bold text-muted">{age}</p> : null}
+            {age ? <p className="mt-1.5 text-base font-semibold text-muted">{age}</p> : null}
           </div>
         </div>
       </div>
 
       {view.summary ? (
-        <p
-          style={{ "--tilt": "0.5deg" } as CSSProperties}
-          className="sticker-card sticker-hover mt-4 break-words bg-warn-soft p-5 text-lg font-bold leading-snug text-ink sm:text-xl"
-        >
+        <p className="mt-4 break-words rounded-2xl border-[1.5px] border-amber-300/70 bg-warn-soft p-5 text-lg font-semibold leading-snug text-ink shadow-xs sm:text-xl">
           {view.summary}
         </p>
       ) : null}
@@ -78,7 +71,7 @@ export async function CardScreen({
         {primary ? (
           <a
             href={telHref(primary.phone)}
-            className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-extrabold sm:text-xl"
+            className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
           >
             <PhoneIcon className="size-6 shrink-0" />
             <span className="min-w-0 break-words">
@@ -87,7 +80,9 @@ export async function CardScreen({
             </span>
           </a>
         ) : (
-          <p className="sticker-card border-danger bg-danger-soft p-4 font-bold text-danger-strong">{t.noContact}</p>
+          <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-4 font-bold text-danger-strong">
+            {t.noContact}
+          </p>
         )}
 
         <LocationButton code={code} scanId={scanId} labels={dict.location} />
@@ -104,11 +99,11 @@ export async function CardScreen({
             {view.doList.map((item) => (
               <li
                 key={item}
-                className="sticker-card sticker-hover flex items-start gap-3.5 bg-paper-3 p-4 text-base font-semibold text-ink sm:text-lg"
+                className="sticker-card flex items-start gap-3.5 p-4 text-base font-medium text-ink sm:text-lg"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-sm font-black text-ink shadow-[2px_2px_0_var(--color-ink)]"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-sm font-bold text-white"
                 >
                   ✓
                 </span>
@@ -128,11 +123,11 @@ export async function CardScreen({
             {view.dontList.map((item) => (
               <li
                 key={item}
-                className="sticker-card sticker-hover flex items-start gap-3.5 border-danger bg-danger-soft p-4 text-base font-semibold text-ink shadow-[5px_6px_0_var(--color-danger)] sm:text-lg"
+                className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-danger/35 bg-danger-soft p-4 text-base font-medium text-ink shadow-xs sm:text-lg"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-danger text-sm font-black text-accent-ink shadow-[2px_2px_0_var(--color-ink)]"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-danger text-sm font-bold text-white"
                 >
                   ✕
                 </span>
@@ -150,8 +145,8 @@ export async function CardScreen({
           </h2>
           <ul className="mt-3.5 space-y-3">
             {view.flags.map((flag, i) => (
-              <li key={`${flag.type}-${i}`} className="sticker-card sticker-hover p-4">
-                <p className="font-extrabold text-ink">{dict.flags[flag.type]}</p>
+              <li key={`${flag.type}-${i}`} className="sticker-card p-4">
+                <p className="font-bold text-ink">{dict.flags[flag.type]}</p>
                 {flag.note ? <p className="mt-1 break-words text-ink-2">{flag.note}</p> : null}
               </li>
             ))}

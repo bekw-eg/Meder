@@ -133,12 +133,12 @@ function MedicDetails({
   flagLabels: FlagLabels;
 }) {
   return (
-    <section
-      aria-labelledby="medic-title"
-      className="sticker-card bg-accent-2/55 p-5"
-      tabIndex={-1}
-      ref={(el) => el?.focus()}
-    >
+      <section
+        aria-labelledby="medic-title"
+        className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft p-5 shadow-xs"
+        tabIndex={-1}
+        ref={(el) => el?.focus()}
+      >
       <h2 id="medic-title" className="font-display text-xl text-ink">
         {labels.resultTitle}
       </h2>
@@ -147,8 +147,8 @@ function MedicDetails({
       {view.flags.length > 0 ? (
         <ul className="mt-4 space-y-2.5">
           {view.flags.map((flag, i) => (
-            <li key={`${flag.type}-${i}`} className="sticker-card sticker-hover p-3.5">
-              <p className="font-extrabold text-ink">{flagLabels[flag.type]}</p>
+            <li key={`${flag.type}-${i}`} className="sticker-card p-3.5">
+              <p className="font-bold text-ink">{flagLabels[flag.type]}</p>
               {flag.note ? <p className="mt-0.5 text-ink-2">{flag.note}</p> : null}
             </li>
           ))}

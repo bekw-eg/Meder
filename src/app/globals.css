@@ -1,106 +1,49 @@
-/* Hallmark · v2.0.0 · theme: sticker (by request) · sticker: sheet · genre: playful · built: meder · redesign: full · copy: verbatim */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
 @layer components {
-  /* --- Raised Sticker Cards & Die-Cut Surfaces --- */
+  /* --- Tactile Physical Cards (Static, No False Hover) --- */
   .sticker-card {
-    background: var(--color-paper-3);
+    background: var(--color-surface);
     color: var(--color-ink);
-    border: 2.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-rule);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
-    transform: rotate(var(--tilt, 0deg)) translate3d(0, 0, 0);
-    transition:
-      transform var(--dur-micro) var(--ease-spring),
-      box-shadow var(--dur-micro) var(--ease-spring),
-      background-color var(--dur-micro) var(--ease-out);
-  }
-
-  .sticker-diecut {
-    border: 5px solid var(--color-white);
-    border-radius: var(--radius-card);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      6px 7px 0 var(--color-ink);
-    transform: rotate(var(--tilt, 0deg)) translate3d(0, 0, 0);
-    transition:
-      transform var(--dur-micro) var(--ease-spring),
-      box-shadow var(--dur-micro) var(--ease-spring),
-      background-color var(--dur-micro) var(--ease-out);
   }
 
   .sticker-diecut-photo {
-    border: 5px solid var(--color-white);
+    border: 1.5px solid var(--color-rule);
     border-radius: var(--radius-photo);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      5px 6px 0 var(--color-ink);
+    box-shadow: var(--shadow-card-sm);
     overflow: hidden;
     background: var(--color-slot);
-  }
-
-  .sticker-pink {
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-  }
-
-  .sticker-lime {
-    background: var(--color-accent-2);
-    color: var(--color-ink);
   }
 
   .sticker-ink {
     background: var(--color-ink);
     color: var(--color-paper);
+    border-color: var(--color-ink);
   }
 
   .sticker-danger {
     background: var(--color-danger);
     color: var(--color-accent-ink);
+    border-color: var(--color-danger);
   }
 
   .sticker-warn {
     background: var(--color-warn-soft);
     color: var(--color-ink);
+    border-color: oklch(82% 0.08 85);
   }
 
   .sticker-white {
-    background: var(--color-paper-3);
+    background: var(--color-surface);
     color: var(--color-ink);
   }
 
-  /* Tactile Sticker Hover & Active Motion for every card */
-  .sticker-hover:hover {
-    transform: rotate(calc(var(--tilt, 0deg) - 0.8deg)) translate3d(-2px, -3px, 0);
-  }
-
-  .sticker-card.sticker-hover:hover {
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  .sticker-diecut.sticker-hover:hover {
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      9px 11px 0 var(--color-ink);
-  }
-
-  .sticker-hover:active {
-    transform: rotate(var(--tilt, 0deg)) translate3d(3px, 4px, 0);
-  }
-
-  .sticker-card.sticker-hover:active {
-    box-shadow: var(--shadow-press);
-  }
-
-  .sticker-diecut.sticker-hover:active {
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      2px 2px 0 var(--color-ink);
-  }
-
-  /* --- Tactile Sticker Buttons & Action Pills --- */
+  /* --- Interactive Action Buttons & Links --- */
   .sticker-btn {
     display: inline-flex;
     min-height: 3rem;
@@ -108,18 +51,18 @@
     justify-content: center;
     gap: 0.5rem;
     border-radius: var(--radius-pill);
-    padding: 0.55rem 1.35rem;
+    padding: 0.625rem 1.35rem;
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.2;
     cursor: pointer;
     user-select: none;
     text-decoration: none;
-    transform: translate3d(0, 0, 0) rotate(0deg);
     transition:
-      transform var(--dur-micro) var(--ease-spring),
-      box-shadow var(--dur-micro) var(--ease-spring),
+      transform var(--dur-micro) var(--ease-out),
+      box-shadow var(--dur-micro) var(--ease-out),
       background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out),
       color var(--dur-micro) var(--ease-out);
   }
 
@@ -132,162 +75,141 @@
   .sticker-btn-primary {
     background: var(--color-accent);
     color: var(--color-accent-ink);
-    border: 3px solid var(--color-white);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      4px 5px 0 var(--color-ink);
+    border: 1.5px solid var(--color-accent);
+    box-shadow: 0 2px 6px oklch(44% 0.095 224 / 0.24);
   }
 
   .sticker-btn-primary:hover:not(:disabled) {
     background: var(--color-accent-deep);
-    transform: translate3d(-2px, -3px, 0) rotate(-1deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      6px 8px 0 var(--color-ink);
+    border-color: var(--color-accent-deep);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px oklch(44% 0.095 224 / 0.28);
   }
 
   .sticker-btn-primary:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      1px 1px 0 var(--color-ink);
+    transform: translateY(0);
+    box-shadow: var(--shadow-press);
   }
 
   .sticker-btn-secondary {
-    background: var(--color-paper-3);
+    background: var(--color-surface);
     color: var(--color-ink);
-    border: 2.5px solid var(--color-ink);
-    box-shadow: 4px 5px 0 var(--color-ink);
+    border: 1.5px solid var(--color-line);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .sticker-btn-secondary:hover:not(:disabled) {
-    background: var(--color-accent-2);
-    transform: translate3d(-2px, -2px, 0) rotate(0.8deg);
-    box-shadow: 6px 7px 0 var(--color-ink);
+    background: var(--color-paper-2);
+    border-color: var(--color-muted);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
   }
 
   .sticker-btn-secondary:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    transform: translateY(0);
     box-shadow: var(--shadow-press);
   }
 
   .sticker-btn-lime {
-    background: var(--color-accent-2);
+    background: var(--color-success-soft);
     color: var(--color-ink);
-    border: 3px solid var(--color-white);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      4px 5px 0 var(--color-ink);
+    border: 1.5px solid oklch(74% 0.08 162);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .sticker-btn-lime:hover:not(:disabled) {
     background: var(--color-accent-2-deep);
-    transform: translate3d(-2px, -3px, 0) rotate(-0.8deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      6px 8px 0 var(--color-ink);
+    border-color: var(--color-success);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
   }
 
   .sticker-btn-lime:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      1px 1px 0 var(--color-ink);
+    transform: translateY(0);
+    box-shadow: var(--shadow-press);
   }
 
   .sticker-btn-ghost {
-    background: var(--color-paper);
+    background: transparent;
     color: var(--color-ink);
-    border: 2px solid var(--color-ink);
-    box-shadow: 3px 4px 0 var(--color-ink);
+    border: 1.5px solid var(--color-rule);
+    box-shadow: none;
   }
 
   .sticker-btn-ghost:hover:not(:disabled) {
-    background: var(--color-paper-3);
-    transform: translate3d(-2px, -2px, 0) rotate(-0.6deg);
-    box-shadow: 5px 6px 0 var(--color-ink);
+    background: var(--color-paper-2);
+    border-color: var(--color-line);
   }
 
   .sticker-btn-ghost:active:not(:disabled) {
-    transform: translate3d(2px, 3px, 0) rotate(0deg);
-    box-shadow: var(--shadow-press);
+    background: var(--color-paper-2);
   }
 
   .sticker-btn-danger {
     background: var(--color-danger);
     color: var(--color-accent-ink);
-    border: 3px solid var(--color-white);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      4px 5px 0 var(--color-ink);
+    border: 1.5px solid var(--color-danger);
+    box-shadow: 0 3px 10px oklch(50% 0.195 24 / 0.28);
   }
 
   .sticker-btn-danger:hover:not(:disabled) {
     background: var(--color-danger-strong);
-    transform: translate3d(-2px, -3px, 0) rotate(-0.8deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      6px 8px 0 var(--color-ink);
+    border-color: var(--color-danger-strong);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px oklch(50% 0.195 24 / 0.34);
   }
 
   .sticker-btn-danger:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
-    box-shadow:
-      0 0 0 2px var(--color-ink),
-      1px 1px 0 var(--color-ink);
+    transform: translateY(0);
+    box-shadow: var(--shadow-press);
   }
 
   .sticker-btn-danger-outline {
-    background: var(--color-paper-3);
+    background: var(--color-surface);
     color: var(--color-danger-strong);
-    border: 2.5px solid var(--color-danger);
-    box-shadow: 4px 5px 0 var(--color-danger);
+    border: 1.5px solid oklch(68% 0.14 24);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .sticker-btn-danger-outline:hover:not(:disabled) {
     background: var(--color-danger-soft);
-    transform: translate3d(-2px, -2px, 0) rotate(0.7deg);
-    box-shadow: 6px 7px 0 var(--color-danger);
+    border-color: var(--color-danger);
   }
 
   .sticker-btn-danger-outline:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
-    box-shadow: 1px 1px 0 var(--color-danger);
+    background: var(--color-danger-soft);
   }
 
   .sticker-btn-ink {
     background: var(--color-ink);
     color: var(--color-paper);
-    border: 2.5px solid var(--color-ink);
-    box-shadow: 4px 5px 0 var(--color-accent-2);
+    border: 1.5px solid var(--color-ink);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .sticker-btn-ink:hover:not(:disabled) {
-    transform: translate3d(-2px, -3px, 0) rotate(-0.7deg);
-    box-shadow: 6px 8px 0 var(--color-accent-2);
+    background: var(--color-ink-2);
+    border-color: var(--color-ink-2);
+    transform: translateY(-1px);
   }
 
   .sticker-btn-ink:active:not(:disabled) {
-    transform: translate3d(3px, 4px, 0) rotate(0deg);
-    box-shadow: 1px 1px 0 var(--color-accent-2);
+    transform: translateY(0);
   }
 
   .sticker-btn-dark-nav {
-    background: var(--color-ink);
+    background: oklch(29% 0.02 238);
     color: var(--color-paper);
-    border: 2px solid var(--color-white);
-    box-shadow: 3px 3px 0 var(--color-accent-2);
+    border: 1.5px solid oklch(42% 0.02 238);
   }
 
   .sticker-btn-dark-nav:hover:not(:disabled) {
-    background: var(--color-ink-2);
-    transform: translate3d(-1.5px, -2px, 0) rotate(-0.8deg);
-    box-shadow: 5px 5px 0 var(--color-accent-2);
+    background: oklch(35% 0.022 238);
+    border-color: oklch(55% 0.02 238);
   }
 
   .sticker-btn-dark-nav:active:not(:disabled) {
-    transform: translate3d(2px, 2px, 0) rotate(0deg);
-    box-shadow: 1px 1px 0 var(--color-accent-2);
+    background: oklch(26% 0.02 238);
   }
 
   /* --- Badges & Rules --- */
@@ -296,42 +218,23 @@
     align-items: center;
     gap: 0.375rem;
     border-radius: var(--radius-pill);
-    border: 2px solid var(--color-ink);
-    box-shadow: 2px 3px 0 var(--color-ink);
-    padding: 0.25rem 0.85rem;
-    font-size: 0.875rem;
-    font-weight: 800;
-    transform: rotate(var(--tilt, 0deg));
+    border: 1px solid oklch(22% 0.022 238 / 0.14);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
   }
 
   .sticker-rule {
-    border-top: var(--rule-bar) dashed var(--color-rule);
+    border-top: var(--rule-bar) solid var(--color-rule);
   }
 
-  /* --- Subtle Entrance Motion --- */
-  @keyframes stickerPop {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 10px, 0) rotate(calc(var(--tilt, 0deg) - 1.2deg));
-    }
-    to {
-      opacity: 1;
-      transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg));
-    }
-  }
-
-  .sticker-pop {
-    animation: stickerPop var(--dur-short) var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 55ms);
-  }
-
-  /* --- Passport Form System --- */
+  /* --- Passport Form System (Owner Card Editor) --- */
   .passport-sheet {
-    background: var(--color-paper-3);
+    background: var(--color-surface);
     color: var(--color-ink);
-    border: 3px solid var(--color-ink);
-    border-radius: 22px;
-    box-shadow: 7px 9px 0 var(--color-ink);
+    border: 1.5px solid var(--color-rule);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
     overflow: hidden;
   }
 
@@ -341,7 +244,7 @@
     min-height: 2.75rem;
     background: transparent;
     border: 0;
-    border-bottom: 2px solid var(--color-ink);
+    border-bottom: 1.5px solid var(--color-line);
     border-radius: 6px 6px 0 0;
     padding: 0.45rem 0.5rem;
     font-size: 1rem;
@@ -354,17 +257,18 @@
 
   .passport-line-input::placeholder {
     color: var(--color-muted);
-    opacity: 0.7;
+    opacity: 0.75;
     font-weight: 400;
   }
 
   .passport-line-input:focus {
-    background: oklch(87.6% 0.179 119 / 0.22);
+    background: oklch(94% 0.026 220 / 0.55);
+    border-bottom-color: var(--color-accent);
   }
 
   .passport-line-input[aria-invalid="true"] {
     border-bottom-color: var(--color-danger);
-    background: oklch(94.5% 0.04 22 / 0.75);
+    background: var(--color-danger-soft);
   }
 
   .passport-ruled-textarea {
@@ -374,17 +278,17 @@
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0,
-      transparent calc(2rem - 1.5px),
-      oklch(21% 0.011 81 / 0.28) calc(2rem - 1.5px),
-      oklch(21% 0.011 81 / 0.28) 2rem
+      transparent calc(2rem - 1px),
+      oklch(22% 0.022 238 / 0.14) calc(2rem - 1px),
+      oklch(22% 0.022 238 / 0.14) 2rem
     );
     background-position: 0 0.25rem;
     border: 0;
-    border-bottom: 2px solid var(--color-ink);
+    border-bottom: 1.5px solid var(--color-line);
     border-radius: 6px 6px 0 0;
     padding: 0.25rem 0.5rem;
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 2rem;
     color: var(--color-ink);
     resize: vertical;
@@ -395,42 +299,43 @@
 
   .passport-ruled-textarea::placeholder {
     color: var(--color-muted);
-    opacity: 0.7;
+    opacity: 0.75;
     font-weight: 400;
   }
 
   .passport-ruled-textarea:focus {
-    background-color: oklch(87.6% 0.179 119 / 0.16);
+    background-color: oklch(94% 0.026 220 / 0.45);
+    border-bottom-color: var(--color-accent);
   }
 
   .passport-ruled-textarea[aria-invalid="true"] {
     border-bottom-color: var(--color-danger);
-    background-color: oklch(94.5% 0.04 22 / 0.65);
+    background-color: var(--color-danger-soft);
   }
 
   .passport-photo-box {
     position: relative;
     aspect-ratio: 3 / 4;
-    border: 2.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-rule);
     border-radius: 14px;
     background: var(--color-slot);
-    box-shadow: 4px 5px 0 var(--color-ink);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .passport-stamp-box {
     aspect-ratio: 1 / 1;
-    border: 2.5px solid var(--color-ink);
+    border: 1.5px solid var(--color-rule);
     border-radius: 14px;
     background: var(--color-paper);
-    box-shadow: 4px 5px 0 var(--color-ink);
+    box-shadow: var(--shadow-card-sm);
   }
 
   .passport-mrz {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     background: var(--color-paper-2);
-    border-top: 2px dashed var(--color-rule);
+    border-top: 1px dashed var(--color-line);
     color: var(--color-ink-2);
   }
 }
@@ -443,11 +348,9 @@
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
-  .sticker-hover:hover,
-  .sticker-hover:active,
   .sticker-btn:hover,
   .sticker-btn:active {
-    transform: rotate(var(--tilt, 0deg)) !important;
+    transform: none !important;
   }
 }
 

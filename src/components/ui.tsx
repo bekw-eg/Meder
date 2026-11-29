@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-/** Общие элементы интерфейса в стиле Sticker: чёткая обводка, жёсткая тень и тактильный отклик. */
+/** Общие элементы интерфейса Meder: высокий контраст, спокойная тактильная форма и чёткий фокус. */
 
 export const buttonStyles = {
   primary: "sticker-btn sticker-btn-primary",
@@ -32,7 +32,7 @@ export function ButtonLink({
 }
 
 export const inputStyles =
-  "block min-h-12 w-full rounded-[14px] border-[2.5px] border-ink bg-paper-3 px-3.5 py-2.5 text-base font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] placeholder:text-muted/70 focus:bg-white aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[3px_3px_0_var(--color-danger)] transition-colors";
+  "block min-h-12 w-full rounded-xl border-[1.5px] border-line bg-surface px-3.5 py-2.5 text-base font-medium text-ink shadow-xs placeholder:text-muted/70 focus:border-accent focus:bg-surface aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/50 transition-colors";
 
 export function Field({
   id,
@@ -68,21 +68,24 @@ export function Field({
 }
 
 export function Alert({
+  id,
   tone = "error",
   children,
 }: {
+  id?: string;
   tone?: "error" | "success" | "info";
   children: ReactNode;
 }) {
   const styles = {
-    error: "border-danger bg-danger-soft text-danger-strong shadow-[4px_5px_0_var(--color-danger)]",
-    success: "border-ink bg-accent-2 text-ink shadow-[4px_5px_0_var(--color-ink)]",
-    info: "border-ink bg-paper-3 text-ink shadow-[4px_5px_0_var(--color-ink)]",
+    error: "border-danger/40 bg-danger-soft text-danger-strong",
+    success: "border-success/35 bg-success-soft text-ink",
+    info: "border-accent/30 bg-brand-soft text-ink",
   }[tone];
   return (
     <div
+      id={id}
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-[18px] border-[2.5px] p-4 font-bold ${styles}`}
+      className={`rounded-2xl border-[1.5px] p-4 font-medium shadow-xs ${styles}`}
     >
       {children}
     </div>

@@ -137,7 +137,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
         <h2 id="link-title" className="font-display text-xl text-ink">
           Ссылка в коде
         </h2>
-        <p className="sticker-card sticker-hover mt-3 break-all bg-paper-3 p-4 font-mono text-sm font-bold text-ink">
+        <p className="sticker-card mt-3 break-all p-4 font-mono text-sm font-bold text-ink">
           {url}
         </p>
       </section>

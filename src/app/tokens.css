@@ -1,56 +1,64 @@
 @theme static {
-  --color-paper: oklch(95.7% 0.013 82);
-  --color-paper-2: oklch(92.8% 0.021 79);
-  --color-paper-3: oklch(99.4% 0.007 89);
-  --color-white: oklch(99.5% 0.003 82);
+  /* Warm paper surfaces + crisp white cards */
+  --color-paper: oklch(97.5% 0.006 85);
+  --color-paper-2: oklch(94.8% 0.009 85);
+  --color-paper-3: oklch(100% 0 0);
+  --color-surface: oklch(100% 0 0);
+  --color-white: oklch(100% 0 0);
 
-  --color-ink: oklch(21% 0.011 81);
-  --color-ink-2: oklch(30% 0.013 78);
-  --color-muted: oklch(46% 0.017 64);
-  --color-rule: oklch(82% 0.024 80);
+  /* High-contrast graphite ink & restrained neutral rules */
+  --color-ink: oklch(22% 0.022 238);
+  --color-ink-2: oklch(34% 0.02 238);
+  --color-muted: oklch(47% 0.018 238);
+  --color-rule: oklch(86% 0.012 235);
+  --color-line: oklch(78% 0.016 235);
 
-  /* Legacy token aliases mapped to the Sticker palette */
-  --color-line: oklch(21% 0.011 81);
-  --color-surface: oklch(92.8% 0.021 79);
+  /* Primary medical teal-blue accent */
+  --color-accent: oklch(44% 0.095 224);
+  --color-accent-deep: oklch(37% 0.088 224);
+  --color-accent-ink: oklch(99.5% 0 0);
+  --color-brand: oklch(44% 0.095 224);
+  --color-brand-strong: oklch(37% 0.088 224);
+  --color-brand-soft: oklch(94% 0.026 220);
+  --color-slot: oklch(95% 0.018 220);
 
-  --color-accent: oklch(56% 0.225 2);
-  --color-accent-deep: oklch(49% 0.205 2);
-  --color-accent-2: oklch(87.6% 0.179 119);
-  --color-accent-2-deep: oklch(81% 0.179 119);
-  --color-accent-ink: oklch(99.5% 0.003 82);
-  --color-slot: oklch(95% 0.021 355);
-  --color-focus: oklch(56% 0.225 2);
+  /* Calm mint-green secondary / ready state */
+  --color-accent-2: oklch(92% 0.05 162);
+  --color-accent-2-deep: oklch(86% 0.065 162);
+  --color-success: oklch(45% 0.11 160);
+  --color-success-soft: oklch(94% 0.038 162);
+
+  /* Signal red reserved for emergency call, warnings, and errors */
+  --color-danger: oklch(50% 0.195 24);
+  --color-danger-strong: oklch(41% 0.17 24);
+  --color-danger-soft: oklch(96% 0.024 22);
+  --color-warn-soft: oklch(96% 0.045 85);
+
+  /* Accessible focus rings on light & dark surfaces */
+  --color-focus: oklch(44% 0.095 224);
   --color-focus-on-dark: oklch(86% 0.075 190);
 
-  --color-brand: oklch(56% 0.225 2);
-  --color-brand-strong: oklch(49% 0.205 2);
-  --color-brand-soft: oklch(93.5% 0.075 119);
+  /* Typography with full Cyrillic + Kazakh glyph support */
+  --font-display: var(--font-onest), var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
 
-  --color-danger: oklch(53% 0.22 24);
-  --color-danger-strong: oklch(43% 0.2 24);
-  --color-danger-soft: oklch(94.5% 0.04 22);
-  --color-warn-soft: oklch(93% 0.11 98);
-
-  --font-display: var(--font-unbounded), "Arial Black", sans-serif;
-  --font-sans: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
-
-  --radius-card: 18px;
-  --radius-photo: 22px;
+  --radius-card: 16px;
+  --radius-photo: 16px;
   --radius-pill: 999px;
 
-  --shadow-card: 5px 6px 0 var(--color-ink);
-  --shadow-card-hover: 8px 10px 0 var(--color-ink);
-  --shadow-card-sm: 3px 4px 0 var(--color-ink);
-  --shadow-press: 1px 1px 0 var(--color-ink);
+  --shadow-card: 0 1px 2px oklch(22% 0.022 238 / 0.05), 0 6px 18px oklch(22% 0.022 238 / 0.06);
+  --shadow-card-hover: 0 2px 6px oklch(22% 0.022 238 / 0.08), 0 10px 24px oklch(22% 0.022 238 / 0.1);
+  --shadow-card-sm: 0 1px 2px oklch(22% 0.022 238 / 0.06);
+  --shadow-press: 0 1px 1px oklch(22% 0.022 238 / 0.08);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --dur-micro: 130ms;
+  --dur-micro: 150ms;
   --dur-short: 220ms;
-  --rule-bar: 2px;
-  --tracking-display: 0.005em;
+  --rule-bar: 1px;
+  --tracking-display: -0.02em;
 }

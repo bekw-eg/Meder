@@ -36,7 +36,7 @@ export default async function TelegramPage() {
         <LinkTelegram botUsername={botUsername()!} />
       )}
 
-      <section className="sticker-card sticker-hover bg-paper-2 p-5 text-sm font-medium text-ink-2">
+      <section className="rounded-2xl border-[1.5px] border-rule bg-paper-2 p-5 text-sm font-medium text-ink-2">
         <h2 className="font-display text-base text-ink">Как это устроено</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5">
           <li>Мы храним только номер вашего чата с ботом.</li>

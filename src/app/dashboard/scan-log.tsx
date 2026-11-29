@@ -40,11 +40,11 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
               {showCard ? <td className="px-4 py-3 font-bold">{row.cardName}</td> : null}
               <td className="px-4 py-3">
                 {row.access_level === "medic" ? (
-                  <span className="inline-flex rounded-full border-2 border-ink bg-danger px-2.5 py-0.5 text-xs font-extrabold text-accent-ink">
+                  <span className="inline-flex rounded-full border border-danger/35 bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger-strong">
                     медик (ПИН)
                   </span>
                 ) : (
-                  <span className="inline-flex rounded-full border-2 border-ink bg-accent-2 px-2.5 py-0.5 text-xs font-extrabold text-ink">
+                  <span className="inline-flex rounded-full border border-success/35 bg-success-soft px-2.5 py-0.5 text-xs font-bold text-ink">
                     публичный
                   </span>
                 )}

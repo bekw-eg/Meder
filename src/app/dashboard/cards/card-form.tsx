@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { startTransition, useActionState, useId, useState } from "react";
 import { FLAG_LABELS, type MedicalFlagType } from "@/lib/card-view";
@@ -98,15 +97,12 @@ export function CardForm({
 
       <div className="passport-sheet">
         {/* Passport Cover Header Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-ink bg-ink px-5 py-3.5 text-paper sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule bg-ink px-5 py-3.5 text-paper sm:px-7">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="inline-block size-3 rounded-full bg-accent" />
+            <span aria-hidden="true" className="inline-block size-2.5 rounded-full bg-brand-soft" />
             <span className="font-display text-sm tracking-wide sm:text-base">MEDER · ПАСПОРТ ПОМОЩИ</span>
           </div>
-          <span
-            style={{ "--tilt": "2deg" } as CSSProperties}
-            className="sticker-badge bg-accent-2 text-xs text-ink"
-          >
+          <span className="sticker-badge border-paper/20 bg-paper/10 text-xs text-paper">
             KZ · QR ID
           </span>
         </div>
@@ -134,19 +130,16 @@ export function CardForm({
                   <span className="self-end text-[11px] font-extrabold uppercase text-muted">ID</span>
 
                   <div className="flex flex-col items-center justify-center py-2">
-                    <span className="font-display flex size-20 items-center justify-center rounded-full border-[2.5px] border-ink bg-paper-3 text-4xl text-ink shadow-[3px_3px_0_var(--color-ink)]">
+                    <span className="font-display flex size-20 items-center justify-center rounded-full border-[1.5px] border-rule bg-surface text-4xl text-ink shadow-xs">
                       {monogram}
                     </span>
                   </div>
 
-                  <span className="rounded-full border border-ink bg-paper-3 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-ink">
+                  <span className="rounded-full border border-rule bg-surface px-2.5 py-0.5 text-[11px] font-bold uppercase text-ink">
                     ФОТО / ID
                   </span>
 
-                  <span
-                    style={{ "--tilt": "-6deg" } as CSSProperties}
-                    className="sticker-badge sticker-pink absolute -bottom-2.5 -right-2.5 border-2 border-white px-2.5 py-0.5 text-[11px] text-accent-ink shadow-[0_0_0_2px_var(--color-ink),2px_3px_0_var(--color-ink)]"
-                  >
+                  <span className="sticker-badge absolute -bottom-2.5 -right-2.5 border-accent/20 bg-accent px-2.5 py-0.5 text-[11px] text-accent-ink shadow-xs">
                     MEDER
                   </span>
                 </div>
@@ -199,7 +192,7 @@ export function CardForm({
                       {...invalid("birthYear")}
                     />
                   </Field>
-                  <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-[14px] border-2 border-ink bg-paper p-3 text-sm font-semibold text-ink shadow-[2px_3px_0_var(--color-ink)]">
+                  <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-rule bg-paper p-3 text-sm font-semibold text-ink">
                     <input
                       type="checkbox"
                       name="showBirthYear"
@@ -217,15 +210,15 @@ export function CardForm({
 
           {/* Middle Ruled Passport Pages: Do & Don't */}
           <section aria-label="Инструкции поведения" className="grid gap-6 sm:grid-cols-2">
-            <div className="rounded-[16px] border-2 border-ink bg-paper p-4 shadow-[3px_4px_0_var(--color-ink)]">
+            <div className="rounded-2xl border-[1.5px] border-rule bg-paper p-4">
               <div className="mb-2 flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-6 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-xs font-black text-ink"
+                  className="inline-flex size-6 items-center justify-center rounded-full bg-success text-xs font-bold text-white"
                 >
                   ✓
                 </span>
-                <span className="text-xs font-extrabold uppercase text-muted">Рекомендовано</span>
+                <span className="text-xs font-bold uppercase text-muted">Рекомендовано</span>
               </div>
               <Field id={id("doList")} label="Что делать" hint="Каждый пункт с новой строки, до 10." error={errors.doList}>
                 <textarea
@@ -239,15 +232,15 @@ export function CardForm({
               </Field>
             </div>
 
-            <div className="rounded-[16px] border-2 border-ink bg-danger-soft/65 p-4 shadow-[3px_4px_0_var(--color-ink)]">
+            <div className="rounded-2xl border-[1.5px] border-danger/35 bg-danger-soft/65 p-4">
               <div className="mb-2 flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-6 items-center justify-center rounded-full border-2 border-ink bg-danger text-xs font-black text-accent-ink"
+                  className="inline-flex size-6 items-center justify-center rounded-full bg-danger text-xs font-bold text-white"
                 >
                   ✕
                 </span>
-                <span className="text-xs font-extrabold uppercase text-danger-strong">Запрещено</span>
+                <span className="text-xs font-bold uppercase text-danger-strong">Запрещено</span>
               </div>
               <Field
                 id={id("dontList")}
@@ -288,16 +281,16 @@ export function CardForm({
 
             <ol className="space-y-4">
               {contacts.map((contact, i) => (
-                <li key={i} className="sticker-card sticker-hover bg-paper p-4 sm:p-5">
+                <li key={i} className="sticker-card bg-paper p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="inline-flex size-7 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-xs font-black text-ink"
+                        className="inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-ink"
                       >
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <p className="font-extrabold text-ink">{i === 0 ? "Главный контакт" : `Контакт ${i + 1}`}</p>
+                      <p className="font-bold text-ink">{i === 0 ? "Главный контакт" : `Контакт ${i + 1}`}</p>
                     </div>
                     {contacts.length > 1 ? (
                       <Button
@@ -373,7 +366,7 @@ export function CardForm({
 
             <ol className="space-y-4">
               {flags.map((flag, i) => (
-                <li key={i} className="sticker-card sticker-hover bg-paper p-4 sm:p-5">
+                <li key={i} className="sticker-card bg-paper p-4 sm:p-5">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field id={id(`flags.${i}.type`)} label="Тип" error={errors[`flags.${i}.type`]}>
                       <select
@@ -453,7 +446,7 @@ export function CardForm({
             <div aria-hidden="true" className="mx-auto w-40 sm:mx-0 sm:w-full">
               <div
                 className={`passport-stamp-box flex flex-col items-center justify-center p-3 text-center transition-colors ${
-                  pinActive ? "bg-accent-2" : "bg-paper"
+                  pinActive ? "bg-success-soft" : "bg-paper"
                 }`}
               >
                 <svg viewBox="0 0 100 100" className="size-24 text-ink">
@@ -508,7 +501,7 @@ export function CardForm({
                     />
                   </Field>
                   {initial.hasPin ? (
-                    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-[14px] border-2 border-ink bg-paper p-3 text-sm font-semibold text-ink shadow-[2px_3px_0_var(--color-ink)]">
+                    <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-rule bg-paper p-3 text-sm font-semibold text-ink">
                       <input
                         type="checkbox"
                         name="removePin"
@@ -521,7 +514,7 @@ export function CardForm({
                 </div>
               </section>
 
-              <section className="space-y-3 rounded-[16px] border-2 border-ink bg-paper p-4 shadow-[3px_4px_0_var(--color-ink)]">
+              <section className="space-y-3 rounded-2xl border-[1.5px] border-rule bg-paper p-4">
                 <p className="text-xs font-extrabold uppercase text-muted">Подпись владельца</p>
                 <label className="flex cursor-pointer items-start gap-3">
                   <input

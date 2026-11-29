@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Sofia_Sans, Unbounded } from "next/font/google";
+import { Golos_Text, Onest } from "next/font/google";
 import { getDict } from "@/lib/i18n/server";
 import "./globals.css";
 
-const unbounded = Unbounded({
+const onest = Onest({
   subsets: ["cyrillic", "cyrillic-ext", "latin"],
-  weight: "900",
-  variable: "--font-unbounded",
+  weight: ["600", "700", "800"],
+  variable: "--font-onest",
   display: "swap",
 });
 
-const sofiaSans = Sofia_Sans({
+const golosText = Golos_Text({
   subsets: ["cyrillic", "cyrillic-ext", "latin"],
-  weight: ["400", "600", "700", "800"],
-  variable: "--font-sofia-sans",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-golos-text",
   display: "swap",
 });
 
@@ -53,18 +53,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#191714",
+  themeColor: "#13222b",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { locale, dict } = await getDict();
 
   return (
-    <html lang={locale} className={`h-full ${unbounded.variable} ${sofiaSans.variable}`}>
+    <html lang={locale} className={`h-full ${onest.variable} ${golosText.variable}`}>
       <body className="flex min-h-full flex-col antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:border-2 focus:border-ink focus:bg-accent-2 focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:border focus:border-surface focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-ink focus:shadow-md"
         >
           {dict.common.skipLink}
         </a>

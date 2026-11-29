@@ -66,9 +66,9 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl text-ink sm:text-3xl">{card.person_name}</h1>
           {card.is_active ? (
-            <span className="sticker-badge bg-accent-2 text-xs text-ink">QR активен</span>
+            <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">QR активен</span>
           ) : (
-            <span className="sticker-badge bg-danger text-xs text-accent-ink">
+            <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">
               QR отключён — по коду карточка не открывается.
             </span>
           )}
@@ -114,7 +114,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
 
       <section
         aria-labelledby="danger-title"
-        className="sticker-card sticker-hover border-danger bg-danger-soft p-5 shadow-[5px_6px_0_var(--color-danger)] sm:p-6"
+        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 shadow-xs sm:p-6"
       >
         <h2 id="danger-title" className="font-display text-xl text-danger-strong">
           Удалить карточку
