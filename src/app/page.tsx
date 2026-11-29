@@ -118,7 +118,7 @@ export default async function Home() {
             </h2>
           </div>
 
-          <ol className="mt-8 grid gap-6 sm:grid-cols-2">
+          <ol className="mt-8 grid gap-5 sm:grid-cols-2">
             {t.steps.map((step, i) => (
               <li key={step.title} className="sticker-card p-6">
                 <span
@@ -128,10 +128,45 @@ export default async function Home() {
                   {i + 1}
                 </span>
                 <h3 className="font-display mt-4 text-lg text-ink sm:text-xl">{step.title}</h3>
-                <p className="mt-2 text-base text-ink-2">{step.text}</p>
+                <p className="mt-2 text-base leading-relaxed text-ink-2">{step.text}</p>
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* Parent Trust FAQ Accordion */}
+        <section aria-labelledby="faq" className="sticker-rule mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+          <h2 id="faq" className="font-display text-2xl text-ink sm:text-3xl">
+            {t.faqTitle}
+          </h2>
+
+          <div className="mt-7 space-y-3">
+            {t.faq.map((item) => (
+              <details
+                key={item.q}
+                className="group sticker-card overflow-hidden"
+              >
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-ink transition-colors hover:bg-paper sm:px-6 sm:text-lg [&::-webkit-details-marker]:hidden">
+                  <span>{item.q}</span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <div className="border-t border-rule px-5 py-4 text-base leading-relaxed text-ink-2 sm:px-6">
+                  {item.a}
+                </div>
+              </details>
+            ))}
+          </div>
         </section>
 
         {/* Dark Ink Statement Band */}

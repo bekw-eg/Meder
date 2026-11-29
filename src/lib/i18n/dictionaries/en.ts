@@ -48,6 +48,29 @@ export const en: Dictionary = {
         text: "Every time the card is opened, a Telegram message arrives. Location is sent only if the person scanning taps the button and allows it.",
       },
     ],
+    faqTitle: "Frequently asked questions",
+    faq: [
+      {
+        q: "How much does it cost?",
+        a: "Meder is completely free for parents and families. Creating cards, printing stickers, and receiving Telegram notifications require no subscription.",
+      },
+      {
+        q: "Does a passer-by need to install an app?",
+        a: "No. Any standard phone camera works — the card opens straight in the browser with no sign-up or extra steps.",
+      },
+      {
+        q: "What can I print the QR code on?",
+        a: "The dashboard includes ready-to-print layouts: a 7×7 cm single sticker, an A4 sheet of 12 stickers, and a high-resolution PNG for badges, keychains, or bracelets.",
+      },
+      {
+        q: "What is public and what stays hidden?",
+        a: "Anyone sees only the name, short what-to-do / what-not-to-do guidance, and the main contact. Medical details, birth year, and extra contacts are locked behind a medic PIN.",
+      },
+      {
+        q: "What if the sticker or bracelet is lost?",
+        a: "Disable or reissue the QR code in your dashboard with one click — the lost sticker stops working immediately.",
+      },
+    ],
     noTrackTitle: "No constant tracking",
     noTrackText:
       "Meder does not track the person. The parent gets a signal only at the moment someone opens the card. This is a deliberate choice for privacy.",
@@ -139,7 +162,7 @@ export const en: Dictionary = {
   privacy: {
     metaTitle: "Privacy policy",
     heading: "How Meder handles data",
-    lead: "Short and without legal language. Meder is a student MVP made by a team of school and university students; we try to store as little as possible.",
+    lead: "Meder is built with privacy-by-design: we store only the minimum data needed for emergency help, hash the medic PIN with scrypt, isolate cards at the database row level (RLS), and let you delete everything permanently in one click.",
     sections: [
       {
         title: "What data we store",
