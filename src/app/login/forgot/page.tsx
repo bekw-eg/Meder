@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Восстановление пар�
 export default function ForgotPasswordPage() {
   return (
     <>
-      <SiteHeader showLanguage={false} action={{ href: "/login", label: "← Назад ко входу" }} />
+      <SiteHeader action={{ href: "/login", label: "← Назад ко входу" }} />
 
       <main id="main" lang="ru" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
         <div className="sticker-card p-6 sm:p-7">
@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
         </div>
       </main>
 
-      <SiteFooter />
+      <SiteFooter showLogin={false} />
     </>
   );
 }

@@ -50,17 +50,18 @@ export default async function Home() {
                 className="rounded-3xl border-[1.5px] border-line bg-surface p-4 shadow-md sm:p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-full border border-danger/25 bg-danger-soft px-3 py-1 text-xs font-bold text-danger-strong">
-                    {t.heroPreview.statusBadge}
+                  <span className="inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-xs font-semibold text-ink-2">
+                    <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
+                    <span>{t.heroPreview.statusBadge}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-brand-soft px-3 py-1 text-xs font-bold text-accent-deep">
-                    <ShieldIcon className="size-3.5 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper px-3 py-1 text-xs font-semibold text-muted">
+                    <ShieldIcon className="size-3.5 shrink-0 text-ink-2" />
                     <span>{t.heroPreview.medicPinBadge}</span>
                   </span>
                 </div>
 
                 <div className="mt-4 flex items-center gap-3.5 border-b border-rule pb-4">
-                  <span className="font-display inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-lg font-bold text-accent-deep">
+                  <span className="font-display inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-paper-2 text-lg font-bold text-ink">
                     А
                   </span>
                   <div className="min-w-0">
@@ -69,15 +70,15 @@ export default async function Home() {
                   </div>
                 </div>
 
-                <div className="mt-3.5 space-y-2.5 text-sm font-medium text-ink">
-                  <div className="flex items-start gap-2.5 rounded-xl bg-paper px-3 py-2.5">
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-xs font-bold text-white">
+                <div className="mt-3.5 space-y-2 text-sm font-medium text-ink">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-rule/80 bg-paper px-3 py-2.5">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-paper-2 text-xs font-bold text-ink">
                       ✓
                     </span>
                     <span>{t.heroPreview.doItem}</span>
                   </div>
-                  <div className="flex items-start gap-2.5 rounded-xl bg-danger-soft/80 px-3 py-2.5">
-                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-danger text-xs font-bold text-white">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 border-l-[3px] border-l-danger/65 bg-surface px-3 py-2.5">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-danger-soft text-xs font-bold text-danger-strong">
                       ✕
                     </span>
                     <span>{t.heroPreview.dontItem}</span>
