@@ -24,13 +24,33 @@ export interface Dictionary {
     title: string;
     intro: string;
     create: string;
-    privacyButton: string;
+    demoButton: string;
+    heroPreview: {
+      statusBadge: string;
+      medicPinBadge: string;
+      personName: string;
+      personHint: string;
+      doItem: string;
+      dontItem: string;
+      callCta: string;
+      qrCaption: string;
+      qrAction: string;
+    };
     howTitle: string;
     steps: { title: string; text: string }[];
     noTrackTitle: string;
     noTrackText: string;
     footer: string;
     privacyLink: string;
+  };
+  demo: {
+    metaTitle: string;
+    metaDescription: string;
+    bannerTitle: string;
+    bannerText: string;
+    createCta: string;
+    callDemoMessage: string;
+    locationDemoMessage: string;
   };
   card: {
     pageTitle: string;

@@ -1,32 +1,64 @@
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { ButtonLink } from "@/components/ui";
 import type { CardView } from "@/lib/card-view";
+import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
 import { ageLine } from "@/lib/i18n/format";
 import { getDict } from "@/lib/i18n/server";
-import { telHref } from "@/lib/card-view";
+import { DemoCallButton } from "./demo-call-button";
 import { EmergencyNumbers } from "./emergency-numbers";
+import { PhoneIcon } from "./icons";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
-import { PhoneIcon } from "./icons";
+
+export interface CardDemoConfig {
+  medicPin: string;
+  medicView: CardView;
+  bannerTitle: string;
+  bannerText: string;
+  createCta: string;
+  callDemoMessage: string;
+  locationDemoMessage: string;
+}
 
 export async function CardScreen({
   code,
   view,
   scanId = null,
   ownerPreview = false,
+  demo,
 }: {
   code: string;
   view: CardView;
   scanId?: string | null;
   ownerPreview?: boolean;
+  demo?: CardDemoConfig;
 }) {
   const { dict } = await getDict();
   const t = dict.card;
   const primary = view.contacts[0];
   const age = ageLine(t, view.birthYear);
+  const callLabel = primary
+    ? `${fmt(t.call, { name: primary.name })}${primary.relation ? ` (${primary.relation})` : ""}`
+    : "";
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
+      {demo ? (
+        <section
+          aria-label={demo.bannerTitle}
+          className="mb-5 flex flex-col gap-3.5 rounded-2xl border-[1.5px] border-accent/30 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="min-w-0">
+            <p className="font-display text-base font-bold text-ink">{demo.bannerTitle}</p>
+            <p className="mt-1 text-sm font-medium text-ink-2">{demo.bannerText}</p>
+          </div>
+          <ButtonLink href="/login?mode=signup" variant="primary" className="min-h-11 shrink-0 px-4 py-2 text-sm">
+            {demo.createCta}
+          </ButtonLink>
+        </section>
+      ) : null}
+
       {ownerPreview ? (
         <p
           role="status"
@@ -40,7 +72,7 @@ export async function CardScreen({
         <p className="sticker-badge border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-bold text-danger-strong sm:text-sm">
           {t.badge}
         </p>
-        <LanguageSwitcher />
+        {!demo ? <LanguageSwitcher /> : null}
       </div>
 
       {/* Identity Card */}
@@ -69,25 +101,36 @@ export async function CardScreen({
 
       <div className="mt-6 flex flex-col gap-3.5">
         {primary ? (
-          <a
-            href={telHref(primary.phone)}
-            className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
-          >
-            <PhoneIcon className="size-6 shrink-0" />
-            <span className="min-w-0 break-words">
-              {fmt(t.call, { name: primary.name })}
-              {primary.relation ? ` (${primary.relation})` : ""}
-            </span>
-          </a>
+          demo ? (
+            <DemoCallButton label={callLabel} demoMessage={demo.callDemoMessage} />
+          ) : (
+            <a
+              href={telHref(primary.phone)}
+              className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
+            >
+              <PhoneIcon className="size-6 shrink-0" />
+              <span className="min-w-0 break-words">{callLabel}</span>
+            </a>
+          )
         ) : (
           <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-4 font-bold text-danger-strong">
             {t.noContact}
           </p>
         )}
 
-        <LocationButton code={code} scanId={scanId} labels={dict.location} />
+        <LocationButton
+          code={code}
+          scanId={scanId}
+          labels={dict.location}
+          demoMessage={demo?.locationDemoMessage}
+        />
 
-        <MedicPanel code={code} labels={dict.medic} flagLabels={dict.flags} />
+        <MedicPanel
+          code={code}
+          labels={dict.medic}
+          flagLabels={dict.flags}
+          demo={demo ? { pin: demo.medicPin, view: demo.medicView } : undefined}
+        />
       </div>
 
       {view.doList.length > 0 ? (

@@ -23,16 +23,23 @@ export function LocationButton({
   code,
   scanId,
   labels,
+  demoMessage,
 }: {
   code: string;
   scanId: string | null;
   labels: LocationLabels;
+  demoMessage?: string;
 }) {
   const [status, setStatus] = useState<Status>("idle");
 
-  if (!scanId) return null;
+  if (!scanId && !demoMessage) return null;
 
   function send() {
+    if (demoMessage) {
+      setStatus("sending");
+      window.setTimeout(() => setStatus("delivered"), 250);
+      return;
+    }
     if (!("geolocation" in navigator)) {
       setStatus("unavailable");
       return;
@@ -66,7 +73,10 @@ export function LocationButton({
   }
 
   const busy = status === "locating" || status === "sending";
-  const message = (labels.messages as Partial<Record<Status, string>>)[status];
+  const message =
+    demoMessage && status === "delivered"
+      ? demoMessage
+      : (labels.messages as Partial<Record<Status, string>>)[status];
   const done = status === "delivered" || status === "already_sent";
 
   return (

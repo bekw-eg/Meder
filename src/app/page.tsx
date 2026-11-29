@@ -1,75 +1,111 @@
 import Link from "next/link";
+import { PhoneIcon, ShieldIcon } from "@/app/c/[code]/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ButtonLink } from "@/components/ui";
+import { siteUrl } from "@/lib/env";
 import { getDict } from "@/lib/i18n/server";
+import { qrSvg } from "@/lib/qr";
 
 export default async function Home() {
   const { locale, dict } = await getDict();
   const t = dict.landing;
+  const demoQrSvg = await qrSvg(`${siteUrl()}/demo`);
 
   return (
     <>
       <SiteHeader />
 
       <main id="main" className="flex-1">
-        {/* Hero Stage */}
-        <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:gap-12">
-            {/* QR Showcase */}
-            <div aria-hidden="true" className="relative mx-auto w-full max-w-sm">
-              <div className="sticker-card p-6 sm:p-8">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="sticker-badge bg-brand-soft text-ink">QR · 103 / 112</span>
-                  <span className="font-display text-sm text-ink">Meder</span>
-                </div>
+        {/* Hero Stage: mobile-first copy + CTA above the fold, real phone card preview + live QR */}
+        <section className="mx-auto max-w-5xl px-4 py-7 sm:px-6 sm:py-12 lg:py-16">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12">
+            {/* Hero Copy & Primary Control Pair (First on mobile) */}
+            <div className="order-1 min-w-0">
+              <h1 className="font-display text-[1.75rem] leading-[1.14] text-ink sm:text-4xl lg:text-[2.65rem]">
+                {t.title}
+              </h1>
+              <p className="mt-3.5 max-w-xl text-base leading-relaxed text-ink-2 sm:mt-4 sm:text-lg">
+                {t.intro}
+              </p>
 
-                <div className="mt-5 flex items-center justify-center rounded-2xl border border-rule bg-paper p-5">
-                  <svg viewBox="0 0 120 120" className="size-40 text-ink sm:size-44" fill="currentColor">
-                    <rect x="6" y="6" width="36" height="36" rx="5" fill="none" stroke="currentColor" strokeWidth="7" />
-                    <rect x="17" y="17" width="14" height="14" rx="2" />
-                    <rect x="78" y="6" width="36" height="36" rx="5" fill="none" stroke="currentColor" strokeWidth="7" />
-                    <rect x="89" y="17" width="14" height="14" rx="2" />
-                    <rect x="6" y="78" width="36" height="36" rx="5" fill="none" stroke="currentColor" strokeWidth="7" />
-                    <rect x="17" y="89" width="14" height="14" rx="2" />
-                    <rect x="52" y="10" width="10" height="10" rx="2" />
-                    <rect x="52" y="28" width="16" height="10" rx="2" />
-                    <rect x="10" y="52" width="14" height="10" rx="2" />
-                    <rect x="34" y="52" width="10" height="14" rx="2" />
-                    <rect x="52" y="48" width="16" height="16" rx="3" className="text-accent" />
-                    <rect x="78" y="52" width="12" height="10" rx="2" />
-                    <rect x="98" y="52" width="14" height="16" rx="2" />
-                    <rect x="52" y="74" width="10" height="14" rx="2" />
-                    <rect x="70" y="74" width="16" height="10" rx="2" />
-                    <rect x="96" y="78" width="16" height="14" rx="2" />
-                    <rect x="52" y="96" width="18" height="14" rx="2" />
-                    <rect x="78" y="96" width="12" height="14" rx="2" />
-                    <rect x="98" y="100" width="14" height="10" rx="2" />
-                  </svg>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-2 border-t border-rule pt-3 text-xs font-bold uppercase text-muted">
-                  <span>SOS · ID</span>
-                  <span className="rounded-full bg-ink px-2.5 py-0.5 text-paper">70 × 70 MM</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Copy & Primary Control Pair */}
-            <div className="min-w-0">
-              <h1 className="font-display text-3xl text-ink sm:text-4xl lg:text-[2.65rem]">{t.title}</h1>
-              <p className="mt-4 max-w-xl text-lg text-ink-2">{t.intro}</p>
-
-              <div className="mt-7 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap">
-                <ButtonLink href="/login" variant="primary" className="min-h-14 px-7 text-lg">
+              <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap">
+                <ButtonLink href="/login?mode=signup" variant="primary" className="min-h-13 px-6 text-base sm:text-lg">
                   {t.create}
                 </ButtonLink>
-                <ButtonLink href="/privacy" variant="secondary" className="min-h-14 px-7 text-lg">
-                  {t.privacyButton}
+                <ButtonLink href="/demo" variant="secondary" className="min-h-13 px-6 text-base sm:text-lg">
+                  {t.demoButton}
                 </ButtonLink>
               </div>
 
-              {locale !== "ru" ? <p className="mt-4 text-sm font-medium text-muted">{dict.common.dashboardRuOnly}</p> : null}
+              {locale !== "ru" ? (
+                <p className="mt-4 text-sm font-medium text-muted">{dict.common.dashboardRuOnly}</p>
+              ) : null}
+            </div>
+
+            {/* Product Visual: Open Emergency Card Preview + Scannable Demo QR */}
+            <div className="order-2 mx-auto w-full max-w-md space-y-4">
+              <div
+                aria-hidden="true"
+                className="rounded-3xl border-[1.5px] border-line bg-surface p-4 shadow-md sm:p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center rounded-full border border-danger/25 bg-danger-soft px-3 py-1 text-xs font-bold text-danger-strong">
+                    {t.heroPreview.statusBadge}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-brand-soft px-3 py-1 text-xs font-bold text-accent-deep">
+                    <ShieldIcon className="size-3.5 shrink-0" />
+                    <span>{t.heroPreview.medicPinBadge}</span>
+                  </span>
+                </div>
+
+                <div className="mt-4 flex items-center gap-3.5 border-b border-rule pb-4">
+                  <span className="font-display inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-lg font-bold text-accent-deep">
+                    А
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-lg font-bold text-ink">{t.heroPreview.personName}</p>
+                    <p className="text-sm font-medium text-muted">{t.heroPreview.personHint}</p>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 space-y-2.5 text-sm font-medium text-ink">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-paper px-3 py-2.5">
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-xs font-bold text-white">
+                      ✓
+                    </span>
+                    <span>{t.heroPreview.doItem}</span>
+                  </div>
+                  <div className="flex items-start gap-2.5 rounded-xl bg-danger-soft/80 px-3 py-2.5">
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-danger text-xs font-bold text-white">
+                      ✕
+                    </span>
+                    <span>{t.heroPreview.dontItem}</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-full bg-danger px-4 py-2.5 text-sm font-bold text-white shadow-sm">
+                  <PhoneIcon className="size-4 shrink-0" />
+                  <span>{t.heroPreview.callCta}</span>
+                </div>
+              </div>
+
+              <div className="sticker-card flex items-center gap-4 p-3.5 sm:p-4">
+                <div
+                  aria-hidden="true"
+                  className="size-20 shrink-0 overflow-hidden rounded-xl border border-rule bg-white p-1.5 sm:size-24 [&>svg]:block [&>svg]:size-full"
+                  dangerouslySetInnerHTML={{ __html: demoQrSvg }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink">{t.heroPreview.qrCaption}</p>
+                  <Link
+                    href="/demo"
+                    className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-accent underline decoration-accent/50 decoration-2 underline-offset-4 hover:text-accent-deep"
+                  >
+                    {t.heroPreview.qrAction}
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </section>

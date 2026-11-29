@@ -18,6 +18,12 @@ export async function SiteFooter() {
 
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <Link
+              href="/demo"
+              className="inline-flex min-h-11 items-center font-semibold text-ink hover:text-accent"
+            >
+              {t.demoButton}
+            </Link>
+            <Link
               href="/privacy"
               className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
             >
