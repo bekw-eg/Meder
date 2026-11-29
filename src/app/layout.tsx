@@ -17,16 +17,36 @@ const sofiaSans = Sofia_Sans({
   display: "swap",
 });
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://meder-beta.vercel.app").replace(/\/+$/, "");
+
+const OG_LOCALE = {
+  ru: "ru_RU",
+  kk: "kk_KZ",
+  en: "en_US",
+} as const;
+
 export async function generateMetadata(): Promise<Metadata> {
-  const { dict } = await getDict();
+  const { locale, dict } = await getDict();
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
       default: dict.meta.title,
       template: "%s · Meder",
     },
     description: dict.meta.description,
-    // Карточки людей не должны попадать в поисковики.
-    robots: { index: false, follow: false },
+    openGraph: {
+      title: dict.meta.title,
+      description: dict.meta.description,
+      type: "website",
+      siteName: "Meder",
+      locale: OG_LOCALE[locale],
+      url: "/",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.meta.title,
+      description: dict.meta.description,
+    },
   };
 }
 

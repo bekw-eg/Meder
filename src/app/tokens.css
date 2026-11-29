@@ -20,6 +20,7 @@
   --color-accent-ink: oklch(99.5% 0.003 82);
   --color-slot: oklch(95% 0.021 355);
   --color-focus: oklch(56% 0.225 2);
+  --color-focus-on-dark: oklch(86% 0.075 190);
 
   --color-brand: oklch(56% 0.225 2);
   --color-brand-strong: oklch(49% 0.205 2);

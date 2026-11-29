@@ -144,7 +144,7 @@ export default async function Home() {
         </section>
 
         {/* Dark Ink Statement Band */}
-        <section aria-labelledby="privacy" className="bg-ink py-12 text-paper sm:py-16">
+        <section aria-labelledby="privacy" className="surface-dark bg-ink py-12 text-paper sm:py-16">
           <div className="mx-auto grid max-w-5xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
               <h2 id="privacy" className="font-display text-2xl text-paper sm:text-4xl">
