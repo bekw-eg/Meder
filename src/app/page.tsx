@@ -74,7 +74,7 @@ export default async function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-3xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted">
           <span>{t.footer}</span>
-          <Link href="/privacy" className="inline-flex min-h-8 items-center underline underline-offset-4">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">
             {t.privacyLink}
           </Link>
         </div>
