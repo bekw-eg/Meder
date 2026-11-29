@@ -7,7 +7,7 @@ import { signIn, signUp, type AuthState } from "./actions";
 
 type Mode = "signin" | "signup";
 
-export function AuthForms({ next, confirmError }: { next: string; confirmError: boolean }) {
+export function AuthForms({ next, linkError }: { next: string; linkError: "confirm" | "reset" | null }) {
   const [mode, setMode] = useState<Mode>("signin");
 
   return (
@@ -36,9 +36,18 @@ export function AuthForms({ next, confirmError }: { next: string; confirmError: 
         ))}
       </div>
 
-      {confirmError ? (
+      {linkError ? (
         <div className="mt-4">
-          <Alert>Ссылка из письма устарела или уже использована. Войдите или запросите новую.</Alert>
+          <Alert>
+            Ссылка из письма устарела или уже использована.{" "}
+            {linkError === "reset" ? (
+              <Link href="/login/forgot" className="underline underline-offset-4">
+                Запросить новую ссылку для пароля
+              </Link>
+            ) : (
+              "Войдите или зарегистрируйтесь заново."
+            )}
+          </Alert>
         </div>
       ) : null}
 
@@ -64,6 +73,11 @@ function SignInForm({ next }: { next: string }) {
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Входим…" : "Войти"}
       </Button>
+      <p className="text-center">
+        <Link href="/login/forgot" className="font-semibold text-brand-strong underline underline-offset-4">
+          Забыли пароль?
+        </Link>
+      </p>
     </form>
   );
 }
