@@ -1,4 +1,4 @@
-import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { ScanLog, type ScanRow } from "./scan-log";
@@ -29,44 +29,54 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   }));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       {params.deleted ? <Alert tone="success">Карточка удалена вместе с журналом.</Alert> : null}
       {params.password === "changed" ? <Alert tone="success">Пароль изменён.</Alert> : null}
 
       <section aria-labelledby="cards-title">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 id="cards-title" className="text-2xl font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 id="cards-title" className="font-display text-2xl text-ink sm:text-3xl">
             Мои карточки
           </h1>
           <ButtonLink href="/dashboard/cards/new">+ Создать карточку</ButtonLink>
         </div>
 
         {cards && cards.length > 0 ? (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {cards.map((card) => (
-              <li key={card.id} className="rounded-2xl border-2 border-line p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-xl font-bold">{card.person_name}</h2>
-                  {card.is_active ? (
-                    <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-semibold text-brand-strong">
-                      QR активен
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-danger-soft px-2.5 py-0.5 text-sm font-semibold text-danger-strong">
-                      QR отключён
-                    </span>
-                  )}
+          <ul className="mt-7 grid gap-6 sm:grid-cols-2">
+            {cards.map((card, i) => (
+              <li
+                key={card.id}
+                style={{ "--tilt": i % 2 === 0 ? "-0.5deg" : "0.5deg", "--i": i } as CSSProperties}
+                className="sticker-card sticker-hover sticker-pop flex flex-col justify-between p-5 sm:p-6"
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <h2 className="font-display text-xl text-ink">{card.person_name}</h2>
+                    {card.is_active ? (
+                      <span className="sticker-badge bg-accent-2 text-xs text-ink">QR активен</span>
+                    ) : (
+                      <span className="sticker-badge bg-danger text-xs text-accent-ink">QR отключён</span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm font-bold text-muted">
+                    {card.pin_hash ? "ПИН для медика задан" : "ПИН для медика не задан"}
+                  </p>
                 </div>
-                <p className="mt-1 text-sm text-muted">{card.pin_hash ? "ПИН для медика задан" : "ПИН для медика не задан"}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary" className="min-h-11">
+
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary" className="min-h-11 px-4 text-sm">
                     Изменить и журнал
                   </ButtonLink>
-                  <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11">
+                  <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">
                     QR и печать
                   </ButtonLink>
                   {card.is_active ? (
-                    <ButtonLink href={`/c/${card.public_code}`} variant="ghost" className="min-h-11" target="_blank">
+                    <ButtonLink
+                      href={`/c/${card.public_code}`}
+                      variant="ghost"
+                      className="min-h-11 px-4 text-sm"
+                      target="_blank"
+                    >
                       Как видят по QR ↗
                     </ButtonLink>
                   ) : null}
@@ -75,23 +85,23 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             ))}
           </ul>
         ) : (
-          <div className="mt-6 rounded-2xl bg-surface p-6">
-            <p className="text-lg">
+          <div className="sticker-card sticker-hover mt-7 bg-paper-3 p-6">
+            <p className="text-lg font-semibold text-ink">
               Карточек пока нет. Создайте первую — это займёт около 5 минут.
             </p>
-            <Link href="/dashboard/cards/new" className="mt-2 inline-block font-semibold text-brand-strong underline underline-offset-4">
-              Создать карточку
-            </Link>
+            <div className="mt-4">
+              <ButtonLink href="/dashboard/cards/new">Создать карточку</ButtonLink>
+            </div>
           </div>
         )}
       </section>
 
-      <section aria-labelledby="log-title">
-        <h2 id="log-title" className="text-2xl font-bold">
+      <section aria-labelledby="log-title" className="sticker-rule pt-8">
+        <h2 id="log-title" className="font-display text-2xl text-ink">
           Последние открытия
         </h2>
-        <p className="mt-1 text-muted">20 последних сканирований всех ваших карточек.</p>
-        <div className="mt-4">
+        <p className="mt-1.5 text-sm font-medium text-muted">20 последних сканирований всех ваших карточек.</p>
+        <div className="mt-5">
           <ScanLog rows={scanRows} showCard />
         </div>
       </section>

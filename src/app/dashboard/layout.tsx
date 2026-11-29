@@ -12,23 +12,26 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
 
   return (
     <div lang="ru" className="contents">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/dashboard" className="text-xl font-bold text-brand-strong">
-            Meder
+      <header className="bg-ink text-paper">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <Link href="/dashboard" className="font-display text-xl tracking-wide text-paper sm:text-2xl">
+            MEDER
           </Link>
-          <nav aria-label="Кабинет" className="flex flex-wrap items-center gap-1">
-            <Link href="/dashboard" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
+          <nav aria-label="Кабинет" className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard" className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm">
               Карточки
             </Link>
-            <Link href="/dashboard/telegram" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
+            <Link href="/dashboard/telegram" className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm">
               Telegram
             </Link>
-            <Link href="/dashboard/account" className="rounded-lg px-3 py-2 font-semibold hover:bg-surface">
+            <Link href="/dashboard/account" className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm">
               Аккаунт
             </Link>
             <form action={signOut}>
-              <button type="submit" className="rounded-lg px-3 py-2 font-semibold text-muted hover:bg-surface hover:text-ink">
+              <button
+                type="submit"
+                className="sticker-btn sticker-btn-lime min-h-10 px-4 py-1.5 text-sm font-extrabold"
+              >
                 Выйти
               </button>
             </form>
@@ -36,7 +39,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </div>
         <p className="sr-only">Вы вошли как {user.email}</p>
       </header>
-      <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </div>

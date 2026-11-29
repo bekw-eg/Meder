@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { CardView } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
@@ -26,55 +27,67 @@ export async function CardScreen({
   const age = ageLine(t, view.birthYear);
 
   return (
-    <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-10 pt-4">
+    <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
       {ownerPreview ? (
-        <p role="status" className="mb-4 rounded-xl border-2 border-brand bg-brand-soft p-3 font-semibold text-brand-strong">
+        <p
+          role="status"
+          className="sticker-card sticker-hover mb-5 bg-accent-2 p-3.5 text-sm font-bold text-ink sm:text-base"
+        >
           {t.previewBanner}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex rounded-full bg-danger-soft px-3 py-1 text-sm font-semibold text-danger-strong">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p
+          style={{ "--tilt": "-1.5deg" } as CSSProperties}
+          className="sticker-badge sticker-danger border-[3px] border-white px-3.5 py-1.5 text-xs font-extrabold text-accent-ink shadow-[0_0_0_2px_var(--color-ink),3px_4px_0_var(--color-ink)] sm:text-sm"
+        >
           {t.badge}
         </p>
         <LanguageSwitcher />
       </div>
 
-      <div className="mt-4 flex items-start gap-4">
-        {view.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- внешний адрес, без оптимизации
-          <img
-            src={view.photoUrl}
-            alt={fmt(t.photoAlt, { name: view.personName })}
-            className="size-20 shrink-0 rounded-2xl border border-line object-cover"
-          />
-        ) : null}
-        <div className="min-w-0">
-          <h1 className="break-words text-3xl font-bold leading-tight">{view.personName}</h1>
-          {age ? <p className="mt-1 text-muted">{age}</p> : null}
+      {/* Identity Card */}
+      <div className="sticker-card sticker-hover mt-5 p-5">
+        <div className="flex items-center gap-4">
+          {view.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- внешний адрес, без оптимизации
+            <img
+              src={view.photoUrl}
+              alt={fmt(t.photoAlt, { name: view.personName })}
+              className="sticker-diecut-photo size-20 shrink-0 object-cover"
+            />
+          ) : null}
+          <div className="min-w-0">
+            <h1 className="font-display break-words text-2xl text-ink sm:text-3xl">{view.personName}</h1>
+            {age ? <p className="mt-1.5 text-base font-bold text-muted">{age}</p> : null}
+          </div>
         </div>
       </div>
 
       {view.summary ? (
-        <p className="mt-4 break-words rounded-2xl bg-warn-soft p-4 text-xl font-semibold leading-snug">
+        <p
+          style={{ "--tilt": "0.5deg" } as CSSProperties}
+          className="sticker-card sticker-hover mt-4 break-words bg-warn-soft p-5 text-lg font-bold leading-snug text-ink sm:text-xl"
+        >
           {view.summary}
         </p>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="mt-6 flex flex-col gap-3.5">
         {primary ? (
           <a
             href={telHref(primary.phone)}
-            className="flex min-h-16 items-center justify-center gap-3 rounded-2xl bg-danger px-5 py-2 text-xl font-bold text-white shadow-sm hover:bg-danger-strong"
+            className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-extrabold sm:text-xl"
           >
             <PhoneIcon className="size-6 shrink-0" />
-            <span>
+            <span className="min-w-0 break-words">
               {fmt(t.call, { name: primary.name })}
               {primary.relation ? ` (${primary.relation})` : ""}
             </span>
           </a>
         ) : (
-          <p className="rounded-2xl border-2 border-danger p-4 font-semibold">{t.noContact}</p>
+          <p className="sticker-card border-danger bg-danger-soft p-4 font-bold text-danger-strong">{t.noContact}</p>
         )}
 
         <LocationButton code={code} scanId={scanId} labels={dict.location} />
@@ -84,13 +97,19 @@ export async function CardScreen({
 
       {view.doList.length > 0 ? (
         <section aria-labelledby="do" className="mt-8">
-          <h2 id="do" className="text-xl font-bold text-brand-strong">
+          <h2 id="do" className="font-display text-xl text-ink">
             {t.doTitle}
           </h2>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3.5 space-y-3">
             {view.doList.map((item) => (
-              <li key={item} className="flex gap-3 rounded-xl bg-brand-soft p-3 text-lg">
-                <span aria-hidden="true" className="font-bold text-brand-strong">
+              <li
+                key={item}
+                className="sticker-card sticker-hover flex items-start gap-3.5 bg-paper-3 p-4 text-base font-semibold text-ink sm:text-lg"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-accent-2 text-sm font-black text-ink shadow-[2px_2px_0_var(--color-ink)]"
+                >
                   ✓
                 </span>
                 <span className="min-w-0 break-words">{item}</span>
@@ -101,14 +120,20 @@ export async function CardScreen({
       ) : null}
 
       {view.dontList.length > 0 ? (
-        <section aria-labelledby="dont" className="mt-6">
-          <h2 id="dont" className="text-xl font-bold text-danger-strong">
+        <section aria-labelledby="dont" className="mt-7">
+          <h2 id="dont" className="font-display text-xl text-danger-strong">
             {t.dontTitle}
           </h2>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3.5 space-y-3">
             {view.dontList.map((item) => (
-              <li key={item} className="flex gap-3 rounded-xl bg-danger-soft p-3 text-lg">
-                <span aria-hidden="true" className="font-bold text-danger-strong">
+              <li
+                key={item}
+                className="sticker-card sticker-hover flex items-start gap-3.5 border-danger bg-danger-soft p-4 text-base font-semibold text-ink shadow-[5px_6px_0_var(--color-danger)] sm:text-lg"
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-danger text-sm font-black text-accent-ink shadow-[2px_2px_0_var(--color-ink)]"
+                >
                   ✕
                 </span>
                 <span className="min-w-0 break-words">{item}</span>
@@ -119,15 +144,15 @@ export async function CardScreen({
       ) : null}
 
       {view.flags.length > 0 ? (
-        <section aria-labelledby="flags" className="mt-6">
-          <h2 id="flags" className="text-xl font-bold">
+        <section aria-labelledby="flags" className="mt-7">
+          <h2 id="flags" className="font-display text-xl text-ink">
             {t.flagsTitle}
           </h2>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3.5 space-y-3">
             {view.flags.map((flag, i) => (
-              <li key={`${flag.type}-${i}`} className="rounded-xl border border-line p-3">
-                <p className="font-semibold">{dict.flags[flag.type]}</p>
-                {flag.note ? <p className="break-words text-muted">{flag.note}</p> : null}
+              <li key={`${flag.type}-${i}`} className="sticker-card sticker-hover p-4">
+                <p className="font-extrabold text-ink">{dict.flags[flag.type]}</p>
+                {flag.note ? <p className="mt-1 break-words text-ink-2">{flag.note}</p> : null}
               </li>
             ))}
           </ul>
@@ -136,7 +161,7 @@ export async function CardScreen({
 
       <EmergencyNumbers />
 
-      <p className="mt-8 text-sm text-muted">{t.footerNote}</p>
+      <p className="mt-8 text-sm font-medium text-muted">{t.footerNote}</p>
     </main>
   );
 }

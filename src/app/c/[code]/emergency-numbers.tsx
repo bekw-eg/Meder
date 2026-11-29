@@ -6,24 +6,24 @@ export async function EmergencyNumbers() {
   const t = dict.emergency;
 
   return (
-    <section aria-labelledby="emergency" className="mt-8 rounded-2xl border-2 border-line p-4">
-      <h2 id="emergency" className="text-lg font-bold">
+    <section aria-labelledby="emergency" className="sticker-card mt-8 p-5">
+      <h2 id="emergency" className="font-display text-lg text-ink">
         {t.title}
       </h2>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3.5 grid grid-cols-2 gap-3.5">
         <a
           href="tel:103"
-          className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface font-semibold hover:bg-line"
+          className="sticker-card sticker-hover flex min-h-20 flex-col items-center justify-center bg-accent-2 p-3 text-center text-ink"
         >
-          <span className="text-2xl font-bold">103</span>
-          <span className="text-sm">{t.ambulance}</span>
+          <span className="font-display text-3xl">103</span>
+          <span className="mt-0.5 text-sm font-bold">{t.ambulance}</span>
         </a>
         <a
           href="tel:112"
-          className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-surface font-semibold hover:bg-line"
+          className="sticker-card sticker-hover flex min-h-20 flex-col items-center justify-center bg-accent p-3 text-center text-accent-ink"
         >
-          <span className="text-2xl font-bold">112</span>
-          <span className="text-sm">{t.unified}</span>
+          <span className="font-display text-3xl">112</span>
+          <span className="mt-0.5 text-sm font-bold">{t.unified}</span>
         </a>
       </div>
     </section>

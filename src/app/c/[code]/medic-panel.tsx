@@ -5,6 +5,7 @@ import type { CardView, MedicalFlagType } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
 import type { MedicLabels } from "@/lib/i18n/dictionaries";
+import { inputStyles } from "@/components/ui";
 import { PhoneIcon, ShieldIcon } from "./icons";
 
 type State =
@@ -48,6 +49,7 @@ export function MedicPanel({
         setState({ status: "unlocked", view: body.view });
         return;
       }
+      if (inputRef.current) inputRef.current.value = "";
       setState({
         status: "open",
         error: errorText(labels, body.error),
@@ -70,10 +72,10 @@ export function MedicPanel({
           setState({ status: "open" });
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
-        className="flex min-h-16 items-center justify-center gap-3 rounded-2xl border-2 border-ink px-5 text-xl font-bold hover:bg-surface"
+        className="sticker-btn sticker-btn-secondary min-h-16 w-full px-5 py-3 text-lg font-extrabold sm:text-xl"
       >
         <ShieldIcon />
-        {labels.open}
+        <span>{labels.open}</span>
       </button>
     );
   }
@@ -82,11 +84,18 @@ export function MedicPanel({
   const loading = state.status === "loading";
 
   return (
-    <form action={submit} className="rounded-2xl border-2 border-ink p-4" noValidate>
-      <label htmlFor={inputId} className="block text-lg font-bold">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(new FormData(e.currentTarget));
+      }}
+      className="sticker-card p-5"
+      noValidate
+    >
+      <label htmlFor={inputId} className="font-display block text-lg text-ink">
         {labels.label}
       </label>
-      <p className="text-muted">{labels.hint}</p>
+      <p className="mt-1 text-sm font-medium text-muted">{labels.hint}</p>
       <input
         ref={inputRef}
         id={inputId}
@@ -100,18 +109,14 @@ export function MedicPanel({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         disabled={loading}
-        className="mt-3 block min-h-14 w-full rounded-xl border-2 border-line px-4 text-2xl tracking-[0.3em] focus:border-brand"
+        className={`${inputStyles} mt-3 min-h-14 px-4 text-2xl font-bold tracking-[0.3em]`}
       />
       {error ? (
-        <p id={errorId} role="alert" className="mt-2 font-semibold text-danger-strong">
+        <p id={errorId} role="alert" className="mt-2.5 text-sm font-bold text-danger-strong">
           {error}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={loading}
-        className="mt-3 min-h-14 w-full rounded-xl bg-ink px-5 text-lg font-bold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={loading} className="sticker-btn sticker-btn-ink mt-4 min-h-14 w-full text-lg font-extrabold">
         {loading ? labels.loading : labels.submit}
       </button>
     </form>
@@ -130,40 +135,40 @@ function MedicDetails({
   return (
     <section
       aria-labelledby="medic-title"
-      className="rounded-2xl border-2 border-brand bg-brand-soft p-4"
+      className="sticker-card bg-accent-2/55 p-5"
       tabIndex={-1}
       ref={(el) => el?.focus()}
     >
-      <h2 id="medic-title" className="text-xl font-bold text-brand-strong">
+      <h2 id="medic-title" className="font-display text-xl text-ink">
         {labels.resultTitle}
       </h2>
-      {view.birthYear ? <p className="mt-1">{fmt(labels.birthYear, { year: view.birthYear })}</p> : null}
+      {view.birthYear ? <p className="mt-1.5 font-bold text-ink">{fmt(labels.birthYear, { year: view.birthYear })}</p> : null}
 
       {view.flags.length > 0 ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-4 space-y-2.5">
           {view.flags.map((flag, i) => (
-            <li key={`${flag.type}-${i}`} className="rounded-xl bg-white p-3">
-              <p className="font-semibold">{flagLabels[flag.type]}</p>
-              {flag.note ? <p>{flag.note}</p> : null}
+            <li key={`${flag.type}-${i}`} className="sticker-card sticker-hover p-3.5">
+              <p className="font-extrabold text-ink">{flagLabels[flag.type]}</p>
+              {flag.note ? <p className="mt-0.5 text-ink-2">{flag.note}</p> : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3">{labels.noFlags}</p>
+        <p className="mt-3 font-semibold">{labels.noFlags}</p>
       )}
 
       {view.contacts.length > 0 ? (
         <>
-          <h3 className="mt-4 text-lg font-bold">{labels.allContacts}</h3>
-          <ul className="mt-2 space-y-2">
+          <h3 className="font-display mt-5 text-base text-ink">{labels.allContacts}</h3>
+          <ul className="mt-2.5 space-y-2.5">
             {view.contacts.map((c, i) => (
               <li key={`${c.phone}-${i}`}>
                 <a
                   href={telHref(c.phone)}
-                  className="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 font-semibold hover:bg-surface"
+                  className="sticker-btn sticker-btn-secondary min-h-14 w-full justify-start rounded-[16px] px-4 py-2.5 text-left font-bold"
                 >
                   <PhoneIcon className="size-5 shrink-0" />
-                  <span>
+                  <span className="min-w-0 break-words">
                     {c.name}
                     {c.relation ? ` (${c.relation})` : ""} — {c.phone}
                   </span>

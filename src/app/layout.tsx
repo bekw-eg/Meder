@@ -1,6 +1,21 @@
 import type { Metadata, Viewport } from "next";
+import { Sofia_Sans, Unbounded } from "next/font/google";
 import { getDict } from "@/lib/i18n/server";
 import "./globals.css";
+
+const unbounded = Unbounded({
+  subsets: ["cyrillic", "cyrillic-ext", "latin"],
+  weight: "900",
+  variable: "--font-unbounded",
+  display: "swap",
+});
+
+const sofiaSans = Sofia_Sans({
+  subsets: ["cyrillic", "cyrillic-ext", "latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-sofia-sans",
+  display: "swap",
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDict();
@@ -18,18 +33,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0b5d4b",
+  themeColor: "#191714",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { locale, dict } = await getDict();
 
   return (
-    <html lang={locale} className="h-full">
+    <html lang={locale} className={`h-full ${unbounded.variable} ${sofiaSans.variable}`}>
       <body className="flex min-h-full flex-col antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:border-2 focus:border-ink focus:bg-accent-2 focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
         >
           {dict.common.skipLink}
         </a>

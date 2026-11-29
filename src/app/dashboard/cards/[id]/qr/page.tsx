@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert } from "@/components/ui";
+import { Alert, ButtonLink } from "@/components/ui";
 import { getOwnCardForQr } from "@/lib/owner-cards";
 import { cardUrl, qrSvg } from "@/lib/qr";
 import { PrintButton, QrControls } from "./qr-controls";
@@ -53,13 +53,13 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       <div className="no-print">
-        <Link href="/dashboard" className="font-semibold text-brand-strong underline-offset-4 hover:underline">
+        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">
           ← Мои карточки
-        </Link>
-        <h1 className="mt-4 text-2xl font-bold">QR для печати: {card.person_name}</h1>
-        <p className="mt-2 text-muted">
+        </ButtonLink>
+        <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">QR для печати: {card.person_name}</h1>
+        <p className="mt-2 max-w-2xl text-base font-medium text-muted">
           На наклейке нет имени и диагноза — только код. Всё остальное человек увидит,
           когда отсканирует.
         </p>
@@ -82,28 +82,32 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       <section aria-labelledby="print-title" className="space-y-4">
         <div className="no-print flex flex-wrap items-center justify-between gap-3">
-          <h2 id="print-title" className="text-xl font-bold">
+          <h2 id="print-title" className="font-display text-xl text-ink">
             Печать
           </h2>
-          <nav aria-label="Макет печати" className="flex gap-2">
+          <nav aria-label="Макет печати" className="flex flex-wrap gap-2.5">
             <Link
               href={`/dashboard/cards/${card.id}/qr`}
               aria-current={!sheet ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 font-semibold ${!sheet ? "bg-ink text-white" : "hover:bg-surface"}`}
+              className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
+                !sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
+              }`}
             >
               Одна наклейка 7 см
             </Link>
             <Link
               href={`/dashboard/cards/${card.id}/qr?layout=sheet`}
               aria-current={sheet ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 font-semibold ${sheet ? "bg-ink text-white" : "hover:bg-surface"}`}
+              className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
+                sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
+              }`}
             >
               Лист A4: 12 наклеек
             </Link>
           </nav>
         </div>
 
-        <div className="print-area overflow-x-auto rounded-2xl bg-surface p-4 print:bg-white print:p-0">
+        <div className="print-area sticker-card overflow-x-auto bg-paper-2 p-5 sm:p-7">
           {sheet ? (
             <div className="mx-auto grid w-max grid-cols-3 gap-[5mm]">
               {Array.from({ length: 12 }, (_, i) => (
@@ -119,28 +123,27 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
         <div className="no-print flex flex-wrap gap-3">
           <PrintButton />
-          <a
-            href={`/dashboard/cards/${card.id}/qr/png`}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-brand px-5 font-semibold text-brand-strong hover:bg-brand-soft"
-          >
+          <a href={`/dashboard/cards/${card.id}/qr/png`} className="sticker-btn sticker-btn-secondary">
             Скачать PNG (1200 × 1200)
           </a>
         </div>
-        <p className="no-print text-sm text-muted">
+        <p className="no-print text-sm font-medium text-muted">
           PDF: нажмите «Печать» и выберите «Сохранить как PDF» в списке принтеров.
           После печати обязательно проверьте наклейку камерой телефона.
         </p>
       </section>
 
-      <section aria-labelledby="link-title" className="no-print">
-        <h2 id="link-title" className="text-xl font-bold">
+      <section aria-labelledby="link-title" className="no-print sticker-rule pt-7">
+        <h2 id="link-title" className="font-display text-xl text-ink">
           Ссылка в коде
         </h2>
-        <p className="mt-2 break-all rounded-xl bg-surface p-3 font-mono text-sm">{url}</p>
+        <p className="sticker-card sticker-hover mt-3 break-all bg-paper-3 p-4 font-mono text-sm font-bold text-ink">
+          {url}
+        </p>
       </section>
 
-      <section aria-labelledby="manage-title" className="no-print space-y-3">
-        <h2 id="manage-title" className="text-xl font-bold">
+      <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
+        <h2 id="manage-title" className="font-display text-xl text-ink">
           Если наклейку потеряли или украли
         </h2>
         <QrControls cardId={card.id} isActive={card.is_active} />
