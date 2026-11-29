@@ -30,10 +30,4 @@ export async function currentUserIdIfSignedIn(): Promise<string | null> {
   }
 }
 
-/** Безопасный путь возврата после входа: только внутренние адреса кабинета. */
-export function safeNextPath(next: unknown): string {
-  if (typeof next === "string" && /^\/dashboard(\/[A-Za-z0-9/_-]*)?$/.test(next)) {
-    return next;
-  }
-  return "/dashboard";
-}
+export { safeNextPath } from "@/lib/safe-path";
