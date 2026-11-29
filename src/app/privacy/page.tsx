@@ -33,15 +33,13 @@ export default async function PrivacyPage() {
 
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
         <h1 className="font-display text-3xl text-ink sm:text-4xl">{t.heading}</h1>
-        <p className="sticker-card sticker-hover mt-5 bg-accent-2/55 p-5 text-lg font-semibold text-ink">{t.lead}</p>
+        <p className="mt-5 rounded-2xl border-[1.5px] border-accent/25 bg-brand-soft p-5 text-lg font-medium text-ink">
+          {t.lead}
+        </p>
 
         <div className="mt-8 space-y-6 text-base sm:text-lg">
-          {t.sections.map((section, idx) => (
-            <section
-              key={section.title}
-              style={{ "--i": idx } as React.CSSProperties}
-              className="sticker-card sticker-hover sticker-pop p-5 sm:p-6"
-            >
+          {t.sections.map((section) => (
+            <section key={section.title} className="sticker-card p-5 sm:p-6">
               <h2 className="font-display text-lg text-ink sm:text-xl">{section.title}</h2>
               {section.paragraphs?.map((p) => (
                 <p key={p} className="mt-3 text-ink-2">
@@ -52,7 +50,7 @@ export default async function PrivacyPage() {
                 <ul className="mt-3 list-disc space-y-2 pl-6 text-ink-2">
                   {section.items.map((item) => (
                     <li key={item.text}>
-                      {item.lead ? <strong className="font-extrabold text-ink">{item.lead} </strong> : null}
+                      {item.lead ? <strong className="font-bold text-ink">{item.lead} </strong> : null}
                       {item.text}
                     </li>
                   ))}

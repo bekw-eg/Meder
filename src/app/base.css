@@ -9,12 +9,12 @@ body {
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: 1.0625rem;
-  line-height: 1.5;
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
 
 ::selection {
-  background: var(--color-accent-2);
+  background: var(--color-brand-soft);
   color: var(--color-ink);
 }
 
@@ -32,10 +32,9 @@ header :focus-visible,
 
 .font-display {
   font-family: var(--font-display);
-  font-weight: 900;
-  text-transform: uppercase;
+  font-weight: 700;
   letter-spacing: var(--tracking-display);
-  line-height: 1.06;
+  line-height: 1.15;
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;

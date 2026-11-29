@@ -18,7 +18,7 @@ export function LinkTelegram({ botUsername }: { botUsername: string }) {
   const link = state.code ? `https://t.me/${botUsername}?start=${state.code}` : null;
 
   return (
-    <section className="sticker-card sticker-hover space-y-4 p-5 sm:p-6">
+    <section className="sticker-card space-y-4 p-5 sm:p-6">
       <h2 className="font-display text-xl text-ink">Подключить</h2>
       <ol className="list-decimal space-y-1.5 pl-5 font-medium text-ink-2">
         <li>Нажмите «Получить ссылку».</li>
@@ -56,7 +56,7 @@ export function LinkedTelegram() {
   const [pending, startTransition] = useTransition();
 
   return (
-    <section className="sticker-card sticker-hover space-y-4 bg-accent-2 p-5 text-ink sm:p-6">
+    <section className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft space-y-4 p-5 text-ink shadow-xs sm:p-6">
       <h2 className="font-display text-xl text-ink">Telegram подключён</h2>
       <p className="font-semibold">Уведомления об открытии ваших карточек приходят в чат с ботом.</p>
       {test.result === "sent" ? <Alert tone="success">Тестовое сообщение отправлено — проверьте Telegram.</Alert> : null}

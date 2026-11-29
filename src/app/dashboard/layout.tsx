@@ -31,7 +31,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             <form action={signOut}>
               <button
                 type="submit"
-                className="sticker-btn sticker-btn-lime min-h-10 px-4 py-1.5 text-sm font-extrabold"
+                className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm font-bold"
               >
                 Выйти
               </button>
