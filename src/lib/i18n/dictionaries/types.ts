@@ -1,0 +1,97 @@
+import type { MedicalFlagType } from "@/lib/card-view";
+
+export interface PrivacyItem {
+  lead?: string;
+  text: string;
+}
+
+export interface PrivacySection {
+  title: string;
+  paragraphs?: string[];
+  items?: PrivacyItem[];
+}
+
+/** Все строки интерфейса, который видит человек без входа. Один тип на три языка. */
+export interface Dictionary {
+  meta: { title: string; description: string };
+  common: {
+    skipLink: string;
+    language: string;
+    login: string;
+    dashboardRuOnly: string;
+  };
+  landing: {
+    title: string;
+    intro: string;
+    create: string;
+    privacyButton: string;
+    howTitle: string;
+    steps: { title: string; text: string }[];
+    noTrackTitle: string;
+    noTrackText: string;
+    footer: string;
+    privacyLink: string;
+  };
+  card: {
+    pageTitle: string;
+    badge: string;
+    previewBanner: string;
+    photoAlt: string;
+    call: string;
+    noContact: string;
+    doTitle: string;
+    dontTitle: string;
+    flagsTitle: string;
+    footerNote: string;
+    yearOfBirth: string;
+    ageApprox: string;
+    ageUnitOne: string;
+    ageUnitOther: string;
+  };
+  medic: {
+    open: string;
+    label: string;
+    hint: string;
+    submit: string;
+    loading: string;
+    resultTitle: string;
+    birthYear: string;
+    noFlags: string;
+    allContacts: string;
+    errors: {
+      wrong_pin: string;
+      too_many_attempts: string;
+      not_found: string;
+      bad_request: string;
+      unavailable: string;
+      generic: string;
+      network: string;
+    };
+  };
+  location: {
+    button: string;
+    locating: string;
+    sending: string;
+    hint: string;
+    messages: {
+      delivered: string;
+      not_linked: string;
+      failed: string;
+      denied: string;
+      unavailable: string;
+      already_sent: string;
+    };
+  };
+  emergency: { title: string; ambulance: string; unified: string };
+  notFound: { title: string; text: string };
+  flags: Record<MedicalFlagType, string>;
+  privacy: {
+    metaTitle: string;
+    heading: string;
+    lead: string;
+    sections: PrivacySection[];
+  };
+}
+
+export type MedicLabels = Dictionary["medic"];
+export type LocationLabels = Dictionary["location"];

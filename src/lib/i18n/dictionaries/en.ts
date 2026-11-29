@@ -1,0 +1,180 @@
+import type { Dictionary } from "./types";
+
+export const en: Dictionary = {
+  meta: {
+    title: "Meder — QR emergency card",
+    description:
+      "A QR sticker or bracelet for a person with special needs: anyone who scans the code sees what to do and who to call.",
+  },
+  common: {
+    skipLink: "Skip to content",
+    language: "Language",
+    login: "Sign in",
+    dashboardRuOnly: "The parent dashboard is currently available in Russian only.",
+  },
+  landing: {
+    title: "A QR card that speaks for a person when they can't",
+    intro:
+      "For children and adults with autism, cerebral palsy, epilepsy, a pacemaker and other special needs. If a person is lost or feels unwell, anyone nearby can find out how to help and who to call.",
+    create: "Create a card",
+    privacyButton: "How we store data",
+    howTitle: "How it works",
+    steps: [
+      {
+        title: "A parent fills in the card",
+        text: "The key point about the person in 1–2 sentences, what to do and what not to do, who to call. Medical details can be hidden behind a PIN for medics.",
+      },
+      {
+        title: "Prints the QR",
+        text: "A sticker for a backpack, a tag for clothes or a bracelet. The code can be reissued or switched off if it is lost.",
+      },
+      {
+        title: "Anyone can help",
+        text: "A guard, a passer-by or a medic points a phone camera at the QR and sees the instructions and a call button — no app to install.",
+      },
+      {
+        title: "The parent finds out at once",
+        text: "Every time the card is opened, a Telegram message arrives. Location is sent only if the person scanning taps the button and allows it.",
+      },
+    ],
+    noTrackTitle: "No constant tracking",
+    noTrackText:
+      "Meder does not track the person. The parent gets a signal only at the moment someone opens the card. This is a deliberate choice for privacy.",
+    footer: "Meder — an MVP for Smart Nomad Startup Battle 2026",
+    privacyLink: "Privacy policy",
+  },
+  card: {
+    pageTitle: "Emergency card",
+    badge: "Emergency card · Meder",
+    previewBanner:
+      "Preview: you are the owner of this card. This view is not logged and not sent to Telegram, so the “Send my location” button is hidden.",
+    photoAlt: "Photo: {name}",
+    call: "Call: {name}",
+    noContact: "No contact is listed. Call 112.",
+    doTitle: "What to do",
+    dontTitle: "What not to do",
+    flagsTitle: "Important to know",
+    footerNote:
+      "This card was filled in by a parent or a close person. Medical data is hidden and available to a medic with a code. If the parent has connected Telegram, they get a message when the card is opened. Your location is never sent unless you tap the button and allow it.",
+    yearOfBirth: "Born {year}",
+    ageApprox: "(about {age} {unit})",
+    ageUnitOne: "years old",
+    ageUnitOther: "years old",
+  },
+  medic: {
+    open: "I'm a medic — enter code",
+    label: "Medic code",
+    hint: "The parent gives you the code, or it is written on the bracelet.",
+    submit: "Show medical data",
+    loading: "Checking…",
+    resultTitle: "Data for medics",
+    birthYear: "Year of birth: {year}",
+    noFlags: "No medical flags listed.",
+    allContacts: "All contacts",
+    errors: {
+      wrong_pin: "The code is wrong. Check the digits and try again.",
+      too_many_attempts: "Too many attempts. Try again in 15 minutes.",
+      not_found: "This card is no longer active.",
+      bad_request: "Enter a code of 4–8 digits.",
+      unavailable: "The service is temporarily unavailable. Try again later.",
+      generic: "Could not check the code. Please try again.",
+      network: "No connection. Please try again.",
+    },
+  },
+  location: {
+    button: "Send my location to the parent",
+    locating: "Finding your location…",
+    sending: "Sending…",
+    hint: "Your phone will ask for permission. The coordinates go to the parent once; nothing is sent without your consent.",
+    messages: {
+      delivered:
+        "Done: your location was sent to the parent in Telegram. Please stay nearby and call them.",
+      not_linked:
+        "The parent has not connected Telegram notifications, so the coordinates were not sent. Please call using the button above.",
+      failed: "Could not send. Please call the parent using the button above.",
+      denied:
+        "You did not allow location access — nothing was sent. You can simply call using the button above.",
+      unavailable: "Your phone could not determine the location. Please call the parent using the button above.",
+      already_sent: "The location was already sent from this opening of the card.",
+    },
+  },
+  emergency: { title: "Emergency services", ambulance: "Ambulance", unified: "Unified emergency line" },
+  notFound: {
+    title: "Card not found or switched off",
+    text: "The owner may have reissued the QR code or switched the card off. If the person next to you needs help, call the emergency services.",
+  },
+  flags: {
+    pacemaker: "Pacemaker",
+    epilepsy: "Epilepsy",
+    autism: "Autism (ASD)",
+    cerebral_palsy: "Cerebral palsy",
+    diabetes: "Diabetes",
+    allergy: "Allergy",
+    other: "Other",
+  },
+  privacy: {
+    metaTitle: "Privacy policy",
+    heading: "How Meder handles data",
+    lead: "Short and without legal language. Meder is a student MVP made by a team of school and university students; we try to store as little as possible.",
+    sections: [
+      {
+        title: "What data we store",
+        items: [
+          { text: "Your email and password (the password only as a hash, kept by Supabase Auth)." },
+          {
+            text: "The card: the person's name, the key point, what to do and what not to do, year of birth (if you entered it), medical flags and contacts.",
+          },
+          { text: "The medic PIN — only as a scrypt hash. We do not know the PIN itself." },
+          {
+            text: "The card's open log: time, access level (regular or medic), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
+          },
+          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications." },
+        ],
+      },
+      {
+        title: "Why",
+        paragraphs: [
+          "Only so that a person nearby can help and contact you, and so that you find out the card was opened. We do not sell data, show ads or use data to train models.",
+        ],
+      },
+      {
+        title: "Who sees what",
+        items: [
+          {
+            lead: "Anyone who scanned the QR:",
+            text: "the name, the key point, “what to do / what not to do”, the main contact and whatever you marked as visible to everyone.",
+          },
+          { lead: "A medic with the PIN:", text: "additionally all medical flags, all contacts and the year of birth." },
+          { lead: "You:", text: "everything, including the open log." },
+          {
+            text: "Data is stored in a Supabase database with row-level access rules: other Meder users cannot see your cards.",
+          },
+        ],
+      },
+      {
+        title: "No tracking",
+        paragraphs: [
+          "Meder does not track movements. A location is sent once and only when the person who opened the card chose to send it.",
+        ],
+      },
+      {
+        title: "If the QR is lost or stolen",
+        paragraphs: [
+          "In the dashboard you can switch the QR off or issue a new code — the old one stops working immediately. A stranger with the code sees only what you allowed everyone to see; medical details are behind the PIN.",
+        ],
+      },
+      {
+        title: "How to delete data",
+        paragraphs: [
+          "A card can be deleted on its page in the dashboard — together with its log. The whole account with all its data is deleted in the “Account” section. Deletion is permanent.",
+        ],
+      },
+      {
+        title: "Consent",
+        paragraphs: [
+          "A card can be created by the person themselves, their parent or legal guardian. Every time a card is saved, we ask you to explicitly confirm consent to storing and showing the data.",
+        ],
+      },
+    ],
+  },
+};

@@ -11,7 +11,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const { user } = await requireUser();
 
   return (
-    <>
+    <div lang="ru" className="contents">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link href="/dashboard" className="text-xl font-bold text-brand-strong">
@@ -39,6 +39,6 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
       <main id="main" className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
         {children}
       </main>
-    </>
+    </div>
   );
 }

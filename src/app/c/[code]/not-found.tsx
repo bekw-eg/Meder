@@ -1,13 +1,17 @@
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { getDict } from "@/lib/i18n/server";
 import { EmergencyNumbers } from "./emergency-numbers";
 
-export default function CardNotFound() {
+export default async function CardNotFound() {
+  const { dict } = await getDict();
+
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
-      <h1 className="text-2xl font-bold">Карточка не найдена или отключена</h1>
-      <p className="mt-3 text-lg">
-        Возможно, владелец перевыпустил QR-код или отключил карточку. Если
-        человеку рядом нужна помощь — звоните в экстренные службы.
-      </p>
+      <div className="flex justify-end">
+        <LanguageSwitcher />
+      </div>
+      <h1 className="mt-2 text-2xl font-bold">{dict.notFound.title}</h1>
+      <p className="mt-3 text-lg">{dict.notFound.text}</p>
       <EmergencyNumbers />
     </main>
   );
