@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { getDict } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,22 +14,7 @@ export default async function PrivacyPage() {
 
   return (
     <>
-      <header className="bg-ink text-paper">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="font-display text-xl tracking-wide text-paper sm:text-2xl">
-            MEDER
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <LanguageSwitcher surface="dark" />
-            <Link
-              href="/login"
-              className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm font-extrabold"
-            >
-              {dict.common.login}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
         <h1 className="font-display text-3xl text-ink sm:text-4xl">{t.heading}</h1>
@@ -60,6 +45,8 @@ export default async function PrivacyPage() {
           ))}
         </div>
       </main>
+
+      <SiteFooter />
     </>
   );
 }
