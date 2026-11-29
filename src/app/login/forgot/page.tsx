@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ForgotForm } from "./forgot-form";
 
@@ -23,13 +24,15 @@ export default function ForgotPasswordPage() {
           <p className="mt-6">
             <Link
               href="/login"
-              className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
+              className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
             >
               ← Назад ко входу
             </Link>
           </p>
         </div>
       </main>
+
+      <SiteFooter />
     </>
   );
 }

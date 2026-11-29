@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { AuthForms } from "./auth-forms";
 
@@ -7,6 +8,7 @@ export const metadata: Metadata = { title: "Вход" };
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : "";
+  const initialMode = params.mode === "signup" ? "signup" : "signin";
   const linkError = params.error === "confirm" || params.error === "reset" ? params.error : null;
 
   return (
@@ -21,10 +23,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             открывали.
           </p>
           <div className="mt-6">
-            <AuthForms next={next} linkError={linkError} />
+            <AuthForms next={next} linkError={linkError} initialMode={initialMode} />
           </div>
         </div>
       </main>
+
+      <SiteFooter />
     </>
   );
 }
