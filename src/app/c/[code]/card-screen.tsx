@@ -47,7 +47,7 @@ export async function CardScreen({
       {demo ? (
         <section
           aria-label={demo.bannerTitle}
-          className="mb-5 flex flex-col gap-3.5 rounded-2xl border-[1.5px] border-accent/30 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          className="mb-5 flex flex-col gap-3.5 rounded-2xl border border-rule bg-paper-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
         >
           <div className="min-w-0">
             <p className="font-display text-base font-bold text-ink">{demo.bannerTitle}</p>
@@ -62,21 +62,22 @@ export async function CardScreen({
       {ownerPreview ? (
         <p
           role="status"
-          className="mb-5 rounded-2xl border-[1.5px] border-success/35 bg-success-soft p-3.5 text-sm font-semibold text-ink sm:text-base"
+          className="mb-5 rounded-2xl border border-rule bg-paper-2 p-3.5 text-sm font-semibold text-ink sm:text-base"
         >
           {t.previewBanner}
         </p>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="sticker-badge border-danger/25 bg-danger-soft px-3.5 py-1.5 text-xs font-bold text-danger-strong sm:text-sm">
-          {t.badge}
+        <p className="sticker-badge border-rule bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-2 sm:text-sm">
+          <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
+          <span>{t.badge}</span>
         </p>
         {!demo ? <LanguageSwitcher /> : null}
       </div>
 
-      {/* Identity Card */}
-      <div className="sticker-card mt-5 p-5">
+      {/* Identity & Key Summary Card */}
+      <div className="sticker-card mt-5 p-5 sm:p-6">
         <div className="flex items-center gap-4">
           {view.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- внешний адрес, без оптимизации
@@ -88,16 +89,16 @@ export async function CardScreen({
           ) : null}
           <div className="min-w-0">
             <h1 className="font-display break-words text-2xl text-ink sm:text-3xl">{view.personName}</h1>
-            {age ? <p className="mt-1.5 text-base font-semibold text-muted">{age}</p> : null}
+            {age ? <p className="mt-1 text-base font-medium text-muted">{age}</p> : null}
           </div>
         </div>
-      </div>
 
-      {view.summary ? (
-        <p className="mt-4 break-words rounded-2xl border-[1.5px] border-amber-300/70 bg-warn-soft p-5 text-lg font-semibold leading-snug text-ink shadow-xs sm:text-xl">
-          {view.summary}
-        </p>
-      ) : null}
+        {view.summary ? (
+          <p className="mt-4 break-words border-t border-rule pt-4 text-lg font-semibold leading-snug text-ink sm:text-xl">
+            {view.summary}
+          </p>
+        ) : null}
+      </div>
 
       <div className="mt-6 flex flex-col gap-3.5">
         {primary ? (
@@ -138,15 +139,15 @@ export async function CardScreen({
           <h2 id="do" className="font-display text-xl text-ink">
             {t.doTitle}
           </h2>
-          <ul className="mt-3.5 space-y-3">
+          <ul className="mt-3.5 space-y-2.5">
             {view.doList.map((item) => (
               <li
                 key={item}
-                className="sticker-card flex items-start gap-3.5 p-4 text-base font-medium text-ink sm:text-lg"
+                className="sticker-card flex items-start gap-3.5 border-l-[3px] border-l-ink/25 p-4 text-base font-medium text-ink sm:text-lg"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-sm font-bold text-white"
+                  className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-paper-2 text-xs font-bold text-ink"
                 >
                   ✓
                 </span>
@@ -159,18 +160,18 @@ export async function CardScreen({
 
       {view.dontList.length > 0 ? (
         <section aria-labelledby="dont" className="mt-7">
-          <h2 id="dont" className="font-display text-xl text-danger-strong">
+          <h2 id="dont" className="font-display text-xl text-ink">
             {t.dontTitle}
           </h2>
-          <ul className="mt-3.5 space-y-3">
+          <ul className="mt-3.5 space-y-2.5">
             {view.dontList.map((item) => (
               <li
                 key={item}
-                className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-danger/35 bg-danger-soft p-4 text-base font-medium text-ink shadow-xs sm:text-lg"
+                className="sticker-card flex items-start gap-3.5 border-l-[3px] border-l-danger/65 p-4 text-base font-medium text-ink sm:text-lg"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-danger text-sm font-bold text-white"
+                  className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-danger-soft text-xs font-bold text-danger-strong"
                 >
                   ✕
                 </span>

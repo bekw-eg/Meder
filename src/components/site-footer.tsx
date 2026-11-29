@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getDict } from "@/lib/i18n/server";
 
-export async function SiteFooter() {
+export async function SiteFooter({ showLogin = true }: { showLogin?: boolean } = {}) {
   const { dict } = await getDict();
   const t = dict.landing;
 
@@ -29,12 +29,14 @@ export async function SiteFooter() {
             >
               {t.privacyLink}
             </Link>
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center font-semibold text-muted hover:text-ink"
-            >
-              {dict.common.login}
-            </Link>
+            {showLogin ? (
+              <Link
+                href="/login"
+                className="inline-flex min-h-11 items-center font-semibold text-muted hover:text-ink"
+              >
+                {dict.common.login}
+              </Link>
+            ) : null}
           </nav>
         </div>
 

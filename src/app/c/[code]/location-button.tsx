@@ -87,7 +87,7 @@ export function LocationButton({
           onClick={send}
           disabled={busy}
           aria-describedby="location-hint"
-          className="sticker-btn sticker-btn-primary min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
+          className="sticker-btn sticker-btn-ink min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
         >
           <PinIcon className="size-6 shrink-0" />
           <span className="min-w-0 break-words">
@@ -103,10 +103,10 @@ export function LocationButton({
       {message ? (
         <p
           role={status === "delivered" ? "status" : "alert"}
-          className={`mt-2.5 rounded-2xl border-[1.5px] p-4 font-semibold ${
+          className={`mt-2.5 rounded-2xl border p-4 font-semibold ${
             status === "delivered"
-              ? "border-success/35 bg-success-soft text-ink"
-              : "border-amber-300/70 bg-warn-soft text-ink"
+              ? "border-rule bg-paper-2 text-ink"
+              : "border-danger/30 bg-danger-soft text-danger-strong"
           }`}
         >
           {message}
