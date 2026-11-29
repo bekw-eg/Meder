@@ -7,7 +7,7 @@ import { deleteAccount, type DeleteAccountState } from "./actions";
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState<DeleteAccountState, FormData>(deleteAccount, {});
   return (
-    <form action={action} className="max-w-sm space-y-3">
+    <form action={action} className="max-w-sm space-y-4">
       {state.error ? <Alert>{state.error}</Alert> : null}
       <Field id="confirm-delete" label="Введите слово УДАЛИТЬ">
         <input id="confirm-delete" name="confirm" autoComplete="off" className={inputStyles} />

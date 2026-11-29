@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert } from "@/components/ui";
+import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { parsePublicFields } from "@/lib/card-view";
 import { ScanLog } from "../../../scan-log";
@@ -61,28 +60,33 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   return (
     <div className="space-y-10">
       <div>
-        <Link href="/dashboard" className="font-semibold text-brand-strong underline-offset-4 hover:underline">
+        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">
           ← Мои карточки
-        </Link>
-        <h1 className="mt-4 text-2xl font-bold">{card.person_name}</h1>
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-          <Link
-            href={`/dashboard/cards/${card.id}/qr`}
-            className="font-semibold text-brand-strong underline underline-offset-4"
-          >
-            QR, печать, перевыпуск
-          </Link>
+        </ButtonLink>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">{card.person_name}</h1>
           {card.is_active ? (
-            <Link
+            <span className="sticker-badge bg-accent-2 text-xs text-ink">QR активен</span>
+          ) : (
+            <span className="sticker-badge bg-danger text-xs text-accent-ink">
+              QR отключён — по коду карточка не открывается.
+            </span>
+          )}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">
+            QR, печать, перевыпуск
+          </ButtonLink>
+          {card.is_active ? (
+            <ButtonLink
               href={`/c/${card.public_code}`}
               target="_blank"
-              className="font-semibold text-brand-strong underline underline-offset-4"
+              variant="ghost"
+              className="min-h-11 px-4 text-sm"
             >
               Посмотреть, как видят по QR ↗
-            </Link>
-          ) : (
-            <span className="font-semibold text-danger-strong">QR отключён — по коду карточка не открывается.</span>
-          )}
+            </ButtonLink>
+          ) : null}
         </div>
       </div>
 
@@ -90,17 +94,17 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       {saved === "updated" ? <Alert tone="success">Изменения сохранены.</Alert> : null}
 
       <section aria-labelledby="log-title">
-        <h2 id="log-title" className="text-xl font-bold">
+        <h2 id="log-title" className="font-display text-xl text-ink">
           Журнал открытий
         </h2>
-        <p className="mt-1 text-muted">Последние 50 открытий этой карточки.</p>
+        <p className="mt-1 text-sm font-medium text-muted">Последние 50 открытий этой карточки.</p>
         <div className="mt-4">
           <ScanLog rows={scans ?? []} />
         </div>
       </section>
 
-      <section aria-labelledby="edit-title">
-        <h2 id="edit-title" className="text-xl font-bold">
+      <section aria-labelledby="edit-title" className="sticker-rule pt-8">
+        <h2 id="edit-title" className="font-display text-xl text-ink">
           Данные карточки
         </h2>
         <div className="mt-6">
@@ -108,11 +112,14 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         </div>
       </section>
 
-      <section aria-labelledby="danger-title" className="rounded-2xl border-2 border-danger p-5">
-        <h2 id="danger-title" className="text-xl font-bold text-danger-strong">
+      <section
+        aria-labelledby="danger-title"
+        className="sticker-card sticker-hover border-danger bg-danger-soft p-5 shadow-[5px_6px_0_var(--color-danger)] sm:p-6"
+      >
+        <h2 id="danger-title" className="font-display text-xl text-danger-strong">
           Удалить карточку
         </h2>
-        <p className="mt-1">
+        <p className="mt-2 font-medium text-ink">
           Карточка, контакты, метки и журнал будут удалены навсегда. QR-код перестанет
           работать.
         </p>

@@ -14,40 +14,48 @@ export interface ScanRow {
 /** Журнал открытий карточки. Время — по Астане. */
 export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?: boolean }) {
   if (rows.length === 0) {
-    return <p className="rounded-xl bg-surface p-4 text-muted">Карточку ещё никто не открывал.</p>;
+    return (
+      <p className="sticker-card p-5 font-semibold text-muted">
+        Карточку ещё никто не открывал.
+      </p>
+    );
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="sticker-card overflow-x-auto">
       <table className="w-full min-w-[34rem] text-left">
         <caption className="sr-only">Журнал открытий карточки</caption>
-        <thead className="bg-surface text-sm">
+        <thead className="border-b-2 border-ink bg-paper-2 text-sm font-extrabold text-ink">
           <tr>
-            <th scope="col" className="px-3 py-2">Когда (Астана)</th>
-            {showCard ? <th scope="col" className="px-3 py-2">Карточка</th> : null}
-            <th scope="col" className="px-3 py-2">Доступ</th>
-            <th scope="col" className="px-3 py-2">Где</th>
-            <th scope="col" className="px-3 py-2">Устройство</th>
+            <th scope="col" className="px-4 py-3">Когда (Астана)</th>
+            {showCard ? <th scope="col" className="px-4 py-3">Карточка</th> : null}
+            <th scope="col" className="px-4 py-3">Доступ</th>
+            <th scope="col" className="px-4 py-3">Где</th>
+            <th scope="col" className="px-4 py-3">Устройство</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-t border-line">
-              <td className="whitespace-nowrap px-3 py-2">{formatAstana(row.scanned_at)}</td>
-              {showCard ? <td className="px-3 py-2">{row.cardName}</td> : null}
-              <td className="px-3 py-2">
+            <tr key={row.id} className="border-t-2 border-dashed border-rule">
+              <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatAstana(row.scanned_at)}</td>
+              {showCard ? <td className="px-4 py-3 font-bold">{row.cardName}</td> : null}
+              <td className="px-4 py-3">
                 {row.access_level === "medic" ? (
-                  <span className="font-semibold text-danger-strong">медик (ПИН)</span>
+                  <span className="inline-flex rounded-full border-2 border-ink bg-danger px-2.5 py-0.5 text-xs font-extrabold text-accent-ink">
+                    медик (ПИН)
+                  </span>
                 ) : (
-                  "публичный"
+                  <span className="inline-flex rounded-full border-2 border-ink bg-accent-2 px-2.5 py-0.5 text-xs font-extrabold text-ink">
+                    публичный
+                  </span>
                 )}
               </td>
-              <td className="px-3 py-2">
+              <td className="px-4 py-3">
                 {row.lat !== null && row.lng !== null ? (
                   <a
                     href={`https://www.openstreetmap.org/?mlat=${row.lat}&mlon=${row.lng}#map=17/${row.lat}/${row.lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-brand-strong underline underline-offset-4"
+                    className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
                   >
                     на карте{row.accuracy_m ? ` (±${Math.round(row.accuracy_m)} м)` : ""}
                   </a>
@@ -55,7 +63,7 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
                   <span className="text-muted">не передано</span>
                 )}
               </td>
-              <td className="px-3 py-2 text-muted">{row.user_agent_short ?? "—"}</td>
+              <td className="px-4 py-3 text-muted">{row.user_agent_short ?? "—"}</td>
             </tr>
           ))}
         </tbody>

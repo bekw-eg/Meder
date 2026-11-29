@@ -10,8 +10,10 @@ export default async function CardNotFound() {
       <div className="flex justify-end">
         <LanguageSwitcher />
       </div>
-      <h1 className="mt-2 text-2xl font-bold">{dict.notFound.title}</h1>
-      <p className="mt-3 text-lg">{dict.notFound.text}</p>
+      <div className="sticker-card sticker-hover mt-4 p-6">
+        <h1 className="font-display text-2xl text-ink">{dict.notFound.title}</h1>
+        <p className="mt-3 text-lg font-medium text-ink-2">{dict.notFound.text}</p>
+      </div>
       <EmergencyNumbers />
     </main>
   );

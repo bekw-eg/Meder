@@ -15,10 +15,10 @@ export default async function TelegramPage() {
   const linked = Boolean(profile?.telegram_chat_id);
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-7">
       <div>
-        <h1 className="text-2xl font-bold">Уведомления в Telegram</h1>
-        <p className="mt-2 text-muted">
+        <h1 className="font-display text-2xl text-ink sm:text-3xl">Уведомления в Telegram</h1>
+        <p className="mt-2 text-base font-medium text-muted">
           Когда кто-то откроет вашу карточку, бот пришлёт сообщение с временем. Если
           человек рядом сам нажмёт «Отправить местоположение», придёт и точка на карте.
           Постоянного отслеживания нет.
@@ -36,9 +36,9 @@ export default async function TelegramPage() {
         <LinkTelegram botUsername={botUsername()!} />
       )}
 
-      <section className="rounded-2xl bg-surface p-4 text-sm text-muted">
-        <h2 className="font-bold text-ink">Как это устроено</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
+      <section className="sticker-card sticker-hover bg-paper-2 p-5 text-sm font-medium text-ink-2">
+        <h2 className="font-display text-base text-ink">Как это устроено</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5">
           <li>Мы храним только номер вашего чата с ботом.</li>
           <li>Об одном и том же открытии карточки сообщаем не чаще раза в минуту.</li>
           <li>Если Telegram недоступен, карточка всё равно открывается — просто без уведомления.</li>

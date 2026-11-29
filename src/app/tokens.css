@@ -1,0 +1,55 @@
+@theme static {
+  --color-paper: oklch(95.7% 0.013 82);
+  --color-paper-2: oklch(92.8% 0.021 79);
+  --color-paper-3: oklch(99.4% 0.007 89);
+  --color-white: oklch(99.5% 0.003 82);
+
+  --color-ink: oklch(21% 0.011 81);
+  --color-ink-2: oklch(30% 0.013 78);
+  --color-muted: oklch(46% 0.017 64);
+  --color-rule: oklch(82% 0.024 80);
+
+  /* Legacy token aliases mapped to the Sticker palette */
+  --color-line: oklch(21% 0.011 81);
+  --color-surface: oklch(92.8% 0.021 79);
+
+  --color-accent: oklch(56% 0.225 2);
+  --color-accent-deep: oklch(49% 0.205 2);
+  --color-accent-2: oklch(87.6% 0.179 119);
+  --color-accent-2-deep: oklch(81% 0.179 119);
+  --color-accent-ink: oklch(99.5% 0.003 82);
+  --color-slot: oklch(95% 0.021 355);
+  --color-focus: oklch(56% 0.225 2);
+
+  --color-brand: oklch(56% 0.225 2);
+  --color-brand-strong: oklch(49% 0.205 2);
+  --color-brand-soft: oklch(93.5% 0.075 119);
+
+  --color-danger: oklch(53% 0.22 24);
+  --color-danger-strong: oklch(43% 0.2 24);
+  --color-danger-soft: oklch(94.5% 0.04 22);
+  --color-warn-soft: oklch(93% 0.11 98);
+
+  --font-display: var(--font-unbounded), "Arial Black", sans-serif;
+  --font-sans: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 18px;
+  --radius-photo: 22px;
+  --radius-pill: 999px;
+
+  --shadow-card: 5px 6px 0 var(--color-ink);
+  --shadow-card-hover: 8px 10px 0 var(--color-ink);
+  --shadow-card-sm: 3px 4px 0 var(--color-ink);
+  --shadow-press: 1px 1px 0 var(--color-ink);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:root {
+  --dur-micro: 130ms;
+  --dur-short: 220ms;
+  --rule-bar: 2px;
+  --tracking-display: 0.005em;
+}

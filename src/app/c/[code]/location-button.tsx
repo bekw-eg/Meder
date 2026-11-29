@@ -77,22 +77,24 @@ export function LocationButton({
           onClick={send}
           disabled={busy}
           aria-describedby="location-hint"
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-brand px-5 text-xl font-bold text-white hover:bg-brand-strong disabled:opacity-70"
+          className="sticker-btn sticker-btn-lime min-h-16 w-full px-5 py-3 text-center text-lg font-extrabold sm:text-xl"
         >
           <PinIcon className="size-6 shrink-0" />
-          {status === "locating" ? labels.locating : status === "sending" ? labels.sending : labels.button}
+          <span className="min-w-0 break-words">
+            {status === "locating" ? labels.locating : status === "sending" ? labels.sending : labels.button}
+          </span>
         </button>
       ) : null}
       {status === "idle" ? (
-        <p id="location-hint" className="mt-1.5 text-sm text-muted">
+        <p id="location-hint" className="mt-2 px-1 text-sm font-medium text-muted">
           {labels.hint}
         </p>
       ) : null}
       {message ? (
         <p
           role={status === "delivered" ? "status" : "alert"}
-          className={`mt-2 rounded-xl p-3 font-semibold ${
-            status === "delivered" ? "bg-brand-soft text-brand-strong" : "bg-warn-soft text-ink"
+          className={`sticker-card mt-2.5 p-4 font-bold ${
+            status === "delivered" ? "bg-accent-2 text-ink" : "bg-warn-soft text-ink"
           }`}
         >
           {message}

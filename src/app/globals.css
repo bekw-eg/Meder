@@ -1,49 +1,438 @@
+/* Hallmark · v2.0.0 · theme: sticker (by request) · sticker: sheet · genre: playful · built: meder · redesign: full · copy: verbatim */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-/*
- * Meder: высокий контраст и крупные элементы — карточку открывают
- * с телефона на улице, в спешке, иногда при ярком солнце.
- * Системные шрифты: без сетевых запросов и с поддержкой кириллицы
- * и казахских букв.
- */
-@theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
-    Arial, sans-serif;
+@layer components {
+  /* --- Raised Sticker Cards & Die-Cut Surfaces --- */
+  .sticker-card {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    border: 2.5px solid var(--color-ink);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    transform: rotate(var(--tilt, 0deg)) translate3d(0, 0, 0);
+    transition:
+      transform var(--dur-micro) var(--ease-spring),
+      box-shadow var(--dur-micro) var(--ease-spring),
+      background-color var(--dur-micro) var(--ease-out);
+  }
 
-  --color-ink: #0b1220;
-  --color-muted: #3d4757;
-  --color-line: #c9d0db;
-  --color-paper: #ffffff;
-  --color-surface: #f2f5f9;
+  .sticker-diecut {
+    border: 5px solid var(--color-white);
+    border-radius: var(--radius-card);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      6px 7px 0 var(--color-ink);
+    transform: rotate(var(--tilt, 0deg)) translate3d(0, 0, 0);
+    transition:
+      transform var(--dur-micro) var(--ease-spring),
+      box-shadow var(--dur-micro) var(--ease-spring),
+      background-color var(--dur-micro) var(--ease-out);
+  }
 
-  --color-brand: #0b5d4b;
-  --color-brand-strong: #07463a;
-  --color-brand-soft: #e3f2ee;
+  .sticker-diecut-photo {
+    border: 5px solid var(--color-white);
+    border-radius: var(--radius-photo);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      5px 6px 0 var(--color-ink);
+    overflow: hidden;
+    background: var(--color-slot);
+  }
 
-  --color-danger: #b3121f;
-  --color-danger-strong: #8a0d17;
-  --color-danger-soft: #fdeced;
+  .sticker-pink {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
 
-  --color-warn-soft: #fff4d6;
-}
+  .sticker-lime {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+  }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
+  .sticker-ink {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-}
+  .sticker-danger {
+    background: var(--color-danger);
+    color: var(--color-accent-ink);
+  }
 
-/* Видимый фокус для клавиатуры и switch-устройств */
-:focus-visible {
-  outline: 3px solid var(--color-brand);
-  outline-offset: 3px;
-  border-radius: 6px;
+  .sticker-warn {
+    background: var(--color-warn-soft);
+    color: var(--color-ink);
+  }
+
+  .sticker-white {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+  }
+
+  /* Tactile Sticker Hover & Active Motion for every card */
+  .sticker-hover:hover {
+    transform: rotate(calc(var(--tilt, 0deg) - 0.8deg)) translate3d(-2px, -3px, 0);
+  }
+
+  .sticker-card.sticker-hover:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .sticker-diecut.sticker-hover:hover {
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      9px 11px 0 var(--color-ink);
+  }
+
+  .sticker-hover:active {
+    transform: rotate(var(--tilt, 0deg)) translate3d(3px, 4px, 0);
+  }
+
+  .sticker-card.sticker-hover:active {
+    box-shadow: var(--shadow-press);
+  }
+
+  .sticker-diecut.sticker-hover:active {
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      2px 2px 0 var(--color-ink);
+  }
+
+  /* --- Tactile Sticker Buttons & Action Pills --- */
+  .sticker-btn {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-pill);
+    padding: 0.55rem 1.35rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    user-select: none;
+    text-decoration: none;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    transition:
+      transform var(--dur-micro) var(--ease-spring),
+      box-shadow var(--dur-micro) var(--ease-spring),
+      background-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
+  }
+
+  .sticker-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .sticker-btn-primary {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border: 3px solid var(--color-white);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      4px 5px 0 var(--color-ink);
+  }
+
+  .sticker-btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-deep);
+    transform: translate3d(-2px, -3px, 0) rotate(-1deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      6px 8px 0 var(--color-ink);
+  }
+
+  .sticker-btn-primary:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      1px 1px 0 var(--color-ink);
+  }
+
+  .sticker-btn-secondary {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    border: 2.5px solid var(--color-ink);
+    box-shadow: 4px 5px 0 var(--color-ink);
+  }
+
+  .sticker-btn-secondary:hover:not(:disabled) {
+    background: var(--color-accent-2);
+    transform: translate3d(-2px, -2px, 0) rotate(0.8deg);
+    box-shadow: 6px 7px 0 var(--color-ink);
+  }
+
+  .sticker-btn-secondary:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow: var(--shadow-press);
+  }
+
+  .sticker-btn-lime {
+    background: var(--color-accent-2);
+    color: var(--color-ink);
+    border: 3px solid var(--color-white);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      4px 5px 0 var(--color-ink);
+  }
+
+  .sticker-btn-lime:hover:not(:disabled) {
+    background: var(--color-accent-2-deep);
+    transform: translate3d(-2px, -3px, 0) rotate(-0.8deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      6px 8px 0 var(--color-ink);
+  }
+
+  .sticker-btn-lime:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      1px 1px 0 var(--color-ink);
+  }
+
+  .sticker-btn-ghost {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
+    box-shadow: 3px 4px 0 var(--color-ink);
+  }
+
+  .sticker-btn-ghost:hover:not(:disabled) {
+    background: var(--color-paper-3);
+    transform: translate3d(-2px, -2px, 0) rotate(-0.6deg);
+    box-shadow: 5px 6px 0 var(--color-ink);
+  }
+
+  .sticker-btn-ghost:active:not(:disabled) {
+    transform: translate3d(2px, 3px, 0) rotate(0deg);
+    box-shadow: var(--shadow-press);
+  }
+
+  .sticker-btn-danger {
+    background: var(--color-danger);
+    color: var(--color-accent-ink);
+    border: 3px solid var(--color-white);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      4px 5px 0 var(--color-ink);
+  }
+
+  .sticker-btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-strong);
+    transform: translate3d(-2px, -3px, 0) rotate(-0.8deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      6px 8px 0 var(--color-ink);
+  }
+
+  .sticker-btn-danger:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      1px 1px 0 var(--color-ink);
+  }
+
+  .sticker-btn-danger-outline {
+    background: var(--color-paper-3);
+    color: var(--color-danger-strong);
+    border: 2.5px solid var(--color-danger);
+    box-shadow: 4px 5px 0 var(--color-danger);
+  }
+
+  .sticker-btn-danger-outline:hover:not(:disabled) {
+    background: var(--color-danger-soft);
+    transform: translate3d(-2px, -2px, 0) rotate(0.7deg);
+    box-shadow: 6px 7px 0 var(--color-danger);
+  }
+
+  .sticker-btn-danger-outline:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow: 1px 1px 0 var(--color-danger);
+  }
+
+  .sticker-btn-ink {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    border: 2.5px solid var(--color-ink);
+    box-shadow: 4px 5px 0 var(--color-accent-2);
+  }
+
+  .sticker-btn-ink:hover:not(:disabled) {
+    transform: translate3d(-2px, -3px, 0) rotate(-0.7deg);
+    box-shadow: 6px 8px 0 var(--color-accent-2);
+  }
+
+  .sticker-btn-ink:active:not(:disabled) {
+    transform: translate3d(3px, 4px, 0) rotate(0deg);
+    box-shadow: 1px 1px 0 var(--color-accent-2);
+  }
+
+  .sticker-btn-dark-nav {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    border: 2px solid var(--color-white);
+    box-shadow: 3px 3px 0 var(--color-accent-2);
+  }
+
+  .sticker-btn-dark-nav:hover:not(:disabled) {
+    background: var(--color-ink-2);
+    transform: translate3d(-1.5px, -2px, 0) rotate(-0.8deg);
+    box-shadow: 5px 5px 0 var(--color-accent-2);
+  }
+
+  .sticker-btn-dark-nav:active:not(:disabled) {
+    transform: translate3d(2px, 2px, 0) rotate(0deg);
+    box-shadow: 1px 1px 0 var(--color-accent-2);
+  }
+
+  /* --- Badges & Rules --- */
+  .sticker-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--color-ink);
+    box-shadow: 2px 3px 0 var(--color-ink);
+    padding: 0.25rem 0.85rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+    transform: rotate(var(--tilt, 0deg));
+  }
+
+  .sticker-rule {
+    border-top: var(--rule-bar) dashed var(--color-rule);
+  }
+
+  /* --- Subtle Entrance Motion --- */
+  @keyframes stickerPop {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) rotate(calc(var(--tilt, 0deg) - 1.2deg));
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg));
+    }
+  }
+
+  .sticker-pop {
+    animation: stickerPop var(--dur-short) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  /* --- Passport Form System --- */
+  .passport-sheet {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+    border: 3px solid var(--color-ink);
+    border-radius: 22px;
+    box-shadow: 7px 9px 0 var(--color-ink);
+    overflow: hidden;
+  }
+
+  .passport-line-input {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid var(--color-ink);
+    border-radius: 6px 6px 0 0;
+    padding: 0.45rem 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    transition:
+      background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out);
+  }
+
+  .passport-line-input::placeholder {
+    color: var(--color-muted);
+    opacity: 0.7;
+    font-weight: 400;
+  }
+
+  .passport-line-input:focus {
+    background: oklch(87.6% 0.179 119 / 0.22);
+  }
+
+  .passport-line-input[aria-invalid="true"] {
+    border-bottom-color: var(--color-danger);
+    background: oklch(94.5% 0.04 22 / 0.75);
+  }
+
+  .passport-ruled-textarea {
+    display: block;
+    width: 100%;
+    background-color: transparent;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(2rem - 1.5px),
+      oklch(21% 0.011 81 / 0.28) calc(2rem - 1.5px),
+      oklch(21% 0.011 81 / 0.28) 2rem
+    );
+    background-position: 0 0.25rem;
+    border: 0;
+    border-bottom: 2px solid var(--color-ink);
+    border-radius: 6px 6px 0 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 2rem;
+    color: var(--color-ink);
+    resize: vertical;
+    transition:
+      background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out);
+  }
+
+  .passport-ruled-textarea::placeholder {
+    color: var(--color-muted);
+    opacity: 0.7;
+    font-weight: 400;
+  }
+
+  .passport-ruled-textarea:focus {
+    background-color: oklch(87.6% 0.179 119 / 0.16);
+  }
+
+  .passport-ruled-textarea[aria-invalid="true"] {
+    border-bottom-color: var(--color-danger);
+    background-color: oklch(94.5% 0.04 22 / 0.65);
+  }
+
+  .passport-photo-box {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border: 2.5px solid var(--color-ink);
+    border-radius: 14px;
+    background: var(--color-slot);
+    box-shadow: 4px 5px 0 var(--color-ink);
+  }
+
+  .passport-stamp-box {
+    aspect-ratio: 1 / 1;
+    border: 2.5px solid var(--color-ink);
+    border-radius: 14px;
+    background: var(--color-paper);
+    box-shadow: 4px 5px 0 var(--color-ink);
+  }
+
+  .passport-mrz {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    background: var(--color-paper-2);
+    border-top: 2px dashed var(--color-rule);
+    color: var(--color-ink-2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,7 +440,14 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .sticker-hover:hover,
+  .sticker-hover:active,
+  .sticker-btn:hover,
+  .sticker-btn:active {
+    transform: rotate(var(--tilt, 0deg)) !important;
   }
 }
 
@@ -75,6 +471,10 @@ body {
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
   }
   * {
     -webkit-print-color-adjust: exact;

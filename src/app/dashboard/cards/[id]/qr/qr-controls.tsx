@@ -19,16 +19,16 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
   const [busy, startTransition] = useTransition();
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="rounded-2xl border-2 border-line p-4">
-        <h3 className="font-bold">Выпустить новый код</h3>
-        <p className="mt-1 text-muted">
+    <div className="grid gap-5 sm:grid-cols-2">
+      <div className="sticker-card sticker-hover p-5">
+        <h3 className="font-display text-lg text-ink">Выпустить новый код</h3>
+        <p className="mt-2 text-sm font-medium text-muted">
           Старые наклейки сразу перестанут работать. Используйте, если QR потерян
           или его сфотографировал посторонний.
         </p>
-        <div className="mt-3">
+        <div className="mt-4">
           {confirm === "reissue" ? (
-            <div role="group" aria-label="Подтверждение" className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Подтверждение" className="flex flex-wrap items-center gap-2.5">
               <Button type="button" variant="danger" disabled={busy} onClick={() => startTransition(() => reissueCode(cardId))}>
                 {busy ? "Выпускаем…" : "Да, новый код"}
               </Button>
@@ -44,17 +44,17 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
         </div>
       </div>
 
-      <div className="rounded-2xl border-2 border-line p-4">
-        <h3 className="font-bold">{isActive ? "Временно отключить QR" : "Включить QR"}</h3>
-        <p className="mt-1 text-muted">
+      <div className="sticker-card sticker-hover p-5">
+        <h3 className="font-display text-lg text-ink">{isActive ? "Временно отключить QR" : "Включить QR"}</h3>
+        <p className="mt-2 text-sm font-medium text-muted">
           {isActive
             ? "Код останется прежним, но карточка по нему не откроется, пока вы не включите её снова."
             : "Карточка снова будет открываться по текущему коду."}
         </p>
-        <div className="mt-3">
+        <div className="mt-4">
           {isActive ? (
             confirm === "revoke" ? (
-              <div role="group" aria-label="Подтверждение" className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Подтверждение" className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
                   variant="danger"

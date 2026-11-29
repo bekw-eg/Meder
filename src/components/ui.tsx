@@ -1,17 +1,16 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-/** Общие элементы интерфейса: крупные, контрастные, с видимым фокусом. */
-
-const base =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+/** Общие элементы интерфейса в стиле Sticker: чёткая обводка, жёсткая тень и тактильный отклик. */
 
 export const buttonStyles = {
-  primary: `${base} bg-brand text-white hover:bg-brand-strong`,
-  secondary: `${base} border-2 border-brand text-brand-strong hover:bg-brand-soft`,
-  ghost: `${base} text-ink hover:bg-surface`,
-  danger: `${base} bg-danger text-white hover:bg-danger-strong`,
-  dangerOutline: `${base} border-2 border-danger text-danger-strong hover:bg-danger-soft`,
+  primary: "sticker-btn sticker-btn-primary",
+  secondary: "sticker-btn sticker-btn-secondary",
+  lime: "sticker-btn sticker-btn-lime",
+  ghost: "sticker-btn sticker-btn-ghost",
+  ink: "sticker-btn sticker-btn-ink",
+  danger: "sticker-btn sticker-btn-danger",
+  dangerOutline: "sticker-btn sticker-btn-danger-outline",
 } as const;
 
 type Variant = keyof typeof buttonStyles;
@@ -33,7 +32,7 @@ export function ButtonLink({
 }
 
 export const inputStyles =
-  "block min-h-12 w-full rounded-xl border-2 border-line bg-white px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-brand aria-[invalid=true]:border-danger";
+  "block min-h-12 w-full rounded-[14px] border-[2.5px] border-ink bg-paper-3 px-3.5 py-2.5 text-base font-medium text-ink shadow-[3px_3px_0_var(--color-ink)] placeholder:text-muted/70 focus:bg-white aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[3px_3px_0_var(--color-danger)] transition-colors";
 
 export function Field({
   id,
@@ -50,17 +49,17 @@ export function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block font-semibold">
+      <label htmlFor={id} className="block text-sm font-bold text-ink">
         {label}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted">
           {hint}
         </p>
       ) : null}
       <div className="mt-1.5">{children}</div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm font-semibold text-danger-strong">
+        <p id={`${id}-error`} className="mt-1.5 text-sm font-bold text-danger-strong">
           {error}
         </p>
       ) : null}
@@ -76,12 +75,15 @@ export function Alert({
   children: ReactNode;
 }) {
   const styles = {
-    error: "border-danger bg-danger-soft text-danger-strong",
-    success: "border-brand bg-brand-soft text-brand-strong",
-    info: "border-line bg-surface text-ink",
+    error: "border-danger bg-danger-soft text-danger-strong shadow-[4px_5px_0_var(--color-danger)]",
+    success: "border-ink bg-accent-2 text-ink shadow-[4px_5px_0_var(--color-ink)]",
+    info: "border-ink bg-paper-3 text-ink shadow-[4px_5px_0_var(--color-ink)]",
   }[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl border-2 p-3 font-semibold ${styles}`}>
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={`rounded-[18px] border-[2.5px] p-4 font-bold ${styles}`}
+    >
       {children}
     </div>
   );
