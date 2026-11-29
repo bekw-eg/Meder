@@ -22,8 +22,12 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
-  border-radius: 6px;
   transition: none;
+}
+
+header :focus-visible,
+.surface-dark :focus-visible {
+  outline-color: var(--color-focus-on-dark);
 }
 
 .font-display {

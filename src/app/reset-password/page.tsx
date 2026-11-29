@@ -4,7 +4,10 @@ import { requireUser } from "@/lib/auth";
 import { NewPasswordForm } from "./new-password-form";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Новый пароль" };
+export const metadata: Metadata = {
+  title: "Новый пароль",
+  robots: { index: false, follow: false },
+};
 
 export default async function ResetPasswordPage() {
   // Сюда попадают по ссылке из письма: сессия уже создана. Без неё — на вход.

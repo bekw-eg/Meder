@@ -5,6 +5,7 @@ import { signOut } from "../login/actions";
 
 export const metadata: Metadata = {
   title: { default: "Кабинет", template: "%s · Meder" },
+  robots: { index: false, follow: false },
 };
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
