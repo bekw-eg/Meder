@@ -11,7 +11,7 @@ export default async function ResetPasswordPage() {
   await requireUser();
 
   return (
-    <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
+    <main id="main" lang="ru" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
       <Link href="/" className="text-xl font-bold text-brand-strong">
         Meder
       </Link>
