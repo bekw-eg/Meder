@@ -24,6 +24,8 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? "chrome" });
 
 async function shot(page, name, options = {}) {
+  // Индикатор dev-режима Next.js («N», «Rendering…») в документацию не нужен.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.screenshot({ path: `${out}/${name}.png`, ...options });
   console.log("  ", `${name}.png`);
 }
