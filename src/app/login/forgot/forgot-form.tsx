@@ -6,13 +6,14 @@ import { requestPasswordReset, type AuthState } from "../actions";
 
 export function ForgotForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(requestPasswordReset, {});
+  const hasError = Boolean(state.error);
 
   if (state.message) {
     return <Alert tone="success">{state.message} Проверьте и папку «Спам».</Alert>;
   }
   return (
     <form action={action} className="space-y-4" noValidate>
-      {state.error ? <Alert>{state.error}</Alert> : null}
+      {state.error ? <Alert id="forgot-error">{state.error}</Alert> : null}
       <Field id="forgot-email" label="Email">
         <input
           id="forgot-email"
@@ -21,6 +22,8 @@ export function ForgotForm() {
           autoComplete="email"
           required
           defaultValue={state.email}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={hasError ? "forgot-error" : undefined}
           className={inputStyles}
         />
       </Field>

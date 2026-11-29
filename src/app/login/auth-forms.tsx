@@ -2,17 +2,30 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { signIn, signUp, type AuthState } from "./actions";
 
 type Mode = "signin" | "signup";
 
-export function AuthForms({ next, linkError }: { next: string; linkError: "confirm" | "reset" | null }) {
-  const [mode, setMode] = useState<Mode>("signin");
+export function AuthForms({
+  next,
+  linkError,
+  initialMode = "signin",
+}: {
+  next: string;
+  linkError: "confirm" | "reset" | null;
+  initialMode?: Mode;
+}) {
+  const [mode, setMode] = useState<Mode>(initialMode);
 
   return (
     <div>
-      <div role="tablist" aria-label="Вход или регистрация" className="grid grid-cols-2 gap-3">
+      <div
+        role="tablist"
+        aria-label="Вход или регистрация"
+        className="grid grid-cols-2 gap-1.5 rounded-full border-[1.5px] border-rule bg-paper-2 p-1"
+      >
         {(
           [
             ["signin", "Войти"],
@@ -29,8 +42,10 @@ export function AuthForms({ next, linkError }: { next: string; linkError: "confi
               aria-selected={active}
               aria-controls={`panel-${value}`}
               onClick={() => setMode(value)}
-              className={`sticker-btn min-h-11 px-3 py-2 text-sm font-extrabold ${
-                active ? "sticker-btn-lime" : "sticker-btn-secondary"
+              className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm font-bold transition-colors ${
+                active
+                  ? "bg-accent text-accent-ink shadow-xs"
+                  : "text-ink-2 hover:bg-surface/70 hover:text-ink"
               }`}
             >
               {label}
@@ -63,15 +78,35 @@ export function AuthForms({ next, linkError }: { next: string; linkError: "confi
 
 function SignInForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
+  const hasError = Boolean(state.error);
+
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
-      {state.error ? <Alert>{state.error}</Alert> : null}
+      {state.error ? <Alert id="signin-error">{state.error}</Alert> : null}
       <Field id="signin-email" label="Email">
-        <input id="signin-email" name="email" type="email" autoComplete="email" required defaultValue={state.email} className={inputStyles} />
+        <input
+          id="signin-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          defaultValue={state.email}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={hasError ? "signin-error" : undefined}
+          className={inputStyles}
+        />
       </Field>
       <Field id="signin-password" label="Пароль">
-        <input id="signin-password" name="password" type="password" autoComplete="current-password" required minLength={8} className={inputStyles} />
+        <PasswordInput
+          id="signin-password"
+          name="password"
+          autoComplete="current-password"
+          required
+          minLength={8}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={hasError ? "signin-error" : undefined}
+        />
       </Field>
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Входим…" : "Войти"}
@@ -79,7 +114,7 @@ function SignInForm({ next }: { next: string }) {
       <p className="pt-1 text-center">
         <Link
           href="/login/forgot"
-          className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
+          className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
         >
           Забыли пароль?
         </Link>
@@ -90,35 +125,54 @@ function SignInForm({ next }: { next: string }) {
 
 function SignUpForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
+  const hasError = Boolean(state.error);
+
   if (state.message) {
     return <Alert tone="success">{state.message}</Alert>;
   }
   return (
     <form action={action} className="space-y-4">
-      {state.error ? <Alert>{state.error}</Alert> : null}
+      {state.error ? <Alert id="signup-error">{state.error}</Alert> : null}
       <Field id="signup-name" label="Как к вам обращаться" hint="Необязательно. Видите только вы.">
-        <input id="signup-name" name="displayName" type="text" autoComplete="name" maxLength={80} className={inputStyles} />
+        <input
+          id="signup-name"
+          name="displayName"
+          type="text"
+          autoComplete="name"
+          maxLength={80}
+          aria-describedby="signup-name-hint"
+          className={inputStyles}
+        />
       </Field>
       <Field id="signup-email" label="Email">
-        <input id="signup-email" name="email" type="email" autoComplete="email" required defaultValue={state.email} className={inputStyles} />
+        <input
+          id="signup-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          defaultValue={state.email}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={hasError ? "signup-error" : undefined}
+          className={inputStyles}
+        />
       </Field>
       <Field id="signup-password" label="Пароль" hint="Минимум 8 символов.">
-        <input
+        <PasswordInput
           id="signup-password"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
-          aria-describedby="signup-password-hint"
-          className={inputStyles}
+          aria-invalid={hasError ? true : undefined}
+          aria-describedby={hasError ? "signup-password-hint signup-error" : "signup-password-hint"}
         />
       </Field>
       <p className="text-sm font-medium text-muted">
         Регистрируясь, вы соглашаетесь с{" "}
         <Link
           href="/privacy"
-          className="font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
+          className="font-bold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
         >
           политикой конфиденциальности
         </Link>
