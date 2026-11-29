@@ -13,11 +13,22 @@ export const en: Dictionary = {
     dashboardRuOnly: "The parent dashboard is currently available in Russian only.",
   },
   landing: {
-    title: "A QR card that speaks for a person when they can't",
+    title: "A QR card that speaks when a person can’t",
     intro:
-      "For children and adults with autism, cerebral palsy, epilepsy, a pacemaker and other special needs. If a person is lost or feels unwell, anyone nearby can find out how to help and who to call.",
+      "For children and adults with autism, epilepsy, cerebral palsy and other special needs. One camera scan shows how to help and who to call.",
     create: "Create a card",
-    privacyButton: "How we store data",
+    demoButton: "See live example",
+    heroPreview: {
+      statusBadge: "Emergency card",
+      medicPinBadge: "Medic PIN",
+      personName: "Arman, 9 y.o.",
+      personHint: "Autism · non-verbal, loud noise can overwhelm",
+      doItem: "Speak calmly, show this screen and give one step of space",
+      dontItem: "Do not grab arms or shine bright light in the eyes",
+      callCta: "Call mom (Aigerim)",
+      qrCaption: "Point your camera to open the live example",
+      qrAction: "Open interactive example →",
+    },
     howTitle: "How it works",
     steps: [
       {
@@ -42,6 +53,19 @@ export const en: Dictionary = {
       "Meder does not track the person. The parent gets a signal only at the moment someone opens the card. This is a deliberate choice for privacy.",
     footer: "Meder — an MVP for Smart Nomad Startup Battle 2026",
     privacyLink: "Privacy policy",
+  },
+  demo: {
+    metaTitle: "Emergency card example",
+    metaDescription:
+      "Interactive demo of a Meder QR emergency card: help instructions, safe demo call/location buttons and medic PIN 1234.",
+    bannerTitle: "Interactive card example",
+    bannerText:
+      "This is an example emergency card. Try tapping the buttons and entering medic PIN 1234.",
+    createCta: "Create your own card",
+    callDemoMessage:
+      "Demo mode: on a real card, this immediately starts a call to +7 700 000 00 00.",
+    locationDemoMessage:
+      "Demo mode: on a real card, coordinates are sent to the parent via Telegram only after you grant browser permission.",
   },
   card: {
     pageTitle: "Emergency card",

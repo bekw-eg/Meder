@@ -20,10 +20,12 @@ export function MedicPanel({
   code,
   labels,
   flagLabels,
+  demo,
 }: {
   code: string;
   labels: MedicLabels;
   flagLabels: FlagLabels;
+  demo?: { pin: string; view: CardView };
 }) {
   const [state, setState] = useState<State>({ status: "closed" });
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,6 +38,18 @@ export function MedicPanel({
       setState({ status: "open", error: labels.errors.bad_request });
       return;
     }
+
+    if (demo) {
+      if (pin === demo.pin) {
+        setState({ status: "unlocked", view: demo.view });
+        return;
+      }
+      if (inputRef.current) inputRef.current.value = "";
+      setState({ status: "open", error: labels.errors.wrong_pin });
+      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
+    }
+
     setState({ status: "loading" });
     try {
       const res = await fetch(`/c/${encodeURIComponent(code)}/medic`, {
