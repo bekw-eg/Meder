@@ -38,6 +38,8 @@ export interface Dictionary {
     };
     howTitle: string;
     steps: { title: string; text: string }[];
+    faqTitle: string;
+    faq: { q: string; a: string }[];
     noTrackTitle: string;
     noTrackText: string;
     footer: string;
