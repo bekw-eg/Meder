@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { ButtonLink } from "@/components/ui";
 import { getDict } from "@/lib/i18n/server";
 
@@ -9,23 +10,7 @@ export default async function Home() {
 
   return (
     <>
-      <header className="bg-ink text-paper">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="font-display text-xl tracking-tight text-paper sm:text-2xl">
-            Meder
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <LanguageSwitcher surface="dark" />
-            <Link
-              href="/login"
-              className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm font-bold"
-            >
-              <span>{dict.common.login}</span>
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="main" className="flex-1">
         {/* Hero Stage */}
@@ -134,27 +119,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className="bg-paper">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-          <div className="mb-6 flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="font-display inline-flex min-h-11 items-center text-lg font-bold text-ink hover:text-accent sm:text-xl"
-            >
-              Meder
-            </Link>
-          </div>
-          <div className="sticker-rule flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5 text-sm font-medium text-muted">
-            <span>{t.footer}</span>
-            <Link
-              href="/privacy"
-              className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
-            >
-              {t.privacyLink}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

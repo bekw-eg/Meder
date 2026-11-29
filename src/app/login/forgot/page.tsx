@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteHeader } from "@/components/site-header";
 import { ForgotForm } from "./forgot-form";
 
 export const metadata: Metadata = { title: "Восстановление пароля" };
@@ -7,16 +8,7 @@ export const metadata: Metadata = { title: "Восстановление пар�
 export default function ForgotPasswordPage() {
   return (
     <>
-      <header className="bg-ink text-paper">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <Link href="/" className="font-display text-xl tracking-wide text-paper sm:text-2xl">
-            MEDER
-          </Link>
-          <Link href="/login" className="sticker-btn sticker-btn-dark-nav min-h-10 px-4 py-1.5 text-sm">
-            ← Назад ко входу
-          </Link>
-        </div>
-      </header>
+      <SiteHeader showLanguage={false} action={{ href: "/login", label: "← Назад ко входу" }} />
 
       <main id="main" lang="ru" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
         <div className="sticker-card p-6 sm:p-7">
