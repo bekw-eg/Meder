@@ -40,7 +40,7 @@ test("сканирование карточки: посторонний → яз
   await page.getByRole("button", { name: "Я медик — ввести код" }).click();
   await page.getByLabel("Код медика").fill("1111");
   await page.getByRole("button", { name: "Открыть медицинские данные" }).click();
-  await expect(page.getByRole("alert")).toContainText("Код не подошёл");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Код не подошёл");
 
   await page.getByLabel("Код медика").fill(DEMO.pin);
   await page.getByRole("button", { name: "Открыть медицинские данные" }).click();
@@ -69,13 +69,13 @@ test("лимит попыток ПИН: после 5 неверных вводо
   for (let i = 0; i < 5; i++) {
     await page.getByLabel("Код медика").fill("0000");
     await page.getByRole("button", { name: "Открыть медицинские данные" }).click();
-    await expect(page.getByRole("alert")).toContainText("Код не подошёл");
+    await expect(page.locator("main").getByRole("alert")).toContainText("Код не подошёл");
   }
 
   // Шестая попытка — даже с верным кодом — блокируется.
   await page.getByLabel("Код медика").fill(DEMO.pin);
   await page.getByRole("button", { name: "Открыть медицинские данные" }).click();
-  await expect(page.getByRole("alert")).toContainText("Слишком много попыток");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Слишком много попыток");
   await expect(page.getByRole("heading", { name: "Данные для медика" })).toHaveCount(0);
 });
 

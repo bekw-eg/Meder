@@ -31,6 +31,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   return (
     <div className="space-y-10">
       {params.deleted ? <Alert tone="success">Карточка удалена вместе с журналом.</Alert> : null}
+      {params.password === "changed" ? <Alert tone="success">Пароль изменён.</Alert> : null}
 
       <section aria-labelledby="cards-title">
         <div className="flex flex-wrap items-center justify-between gap-3">

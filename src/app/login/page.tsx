@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Вход" };
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : "";
-  const confirmError = params.error === "confirm";
+  const linkError = params.error === "confirm" || params.error === "reset" ? params.error : null;
 
   return (
     <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         открывали.
       </p>
       <div className="mt-6">
-        <AuthForms next={next} confirmError={confirmError} />
+        <AuthForms next={next} linkError={linkError} />
       </div>
     </main>
   );

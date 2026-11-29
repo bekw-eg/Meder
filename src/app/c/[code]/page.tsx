@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
+import { getDict } from "@/lib/i18n/server";
 import { notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan } from "@/lib/public-card";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
@@ -13,10 +14,13 @@ import { CardScreen } from "./card-screen";
 export const dynamic = "force-dynamic";
 
 // Имя человека не выносим в заголовок: превью ссылок в мессенджерах его не покажут.
-export const metadata: Metadata = {
-  title: "Экстренная карточка",
-  robots: { index: false, follow: false, nocache: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getDict();
+  return {
+    title: dict.card.pageTitle,
+    robots: { index: false, follow: false, nocache: true },
+  };
+}
 
 export default async function CardPage({ params }: PageProps<"/c/[code]">) {
   const { code } = await params;
