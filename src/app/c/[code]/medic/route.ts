@@ -4,7 +4,7 @@ import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { verifyPin } from "@/lib/pin";
-import { loadActiveCard, logScan, registerPinAttempt } from "@/lib/public-card";
+import { loadActiveCard, logScan, registerPinAttempt, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { shortUserAgent } from "@/lib/user-agent";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +55,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic"
     );
   }
 
-  const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "medic");
+  const photoUrl = await resolveCardPhotoForLevel(loaded, "medic");
+  const view = buildCardView({ ...loaded.card, photo_url: photoUrl }, loaded.flags, loaded.contacts, "medic");
   return json({ view });
 }

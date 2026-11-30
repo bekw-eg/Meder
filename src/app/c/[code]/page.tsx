@@ -6,7 +6,7 @@ import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { getDict } from "@/lib/i18n/server";
 import { notifyScan } from "@/lib/notify";
-import { loadActiveCard, logScan } from "@/lib/public-card";
+import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
 import { CardScreen } from "./card-screen";
 
@@ -45,6 +45,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
     );
   }
 
-  const view = buildCardView(loaded.card, loaded.flags, loaded.contacts, "public");
+  const photoUrl = await resolveCardPhotoForLevel(loaded, "public");
+  const view = buildCardView({ ...loaded.card, photo_url: photoUrl }, loaded.flags, loaded.contacts, "public");
   return <CardScreen code={code} view={view} scanId={scanId} ownerPreview={isOwnerPreview} />;
 }

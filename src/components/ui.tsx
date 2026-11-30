@@ -6,7 +6,6 @@ import type { ComponentProps, ReactNode } from "react";
 export const buttonStyles = {
   primary: "sticker-btn sticker-btn-primary",
   secondary: "sticker-btn sticker-btn-secondary",
-  lime: "sticker-btn sticker-btn-lime",
   ghost: "sticker-btn sticker-btn-ghost",
   ink: "sticker-btn sticker-btn-ink",
   danger: "sticker-btn sticker-btn-danger",

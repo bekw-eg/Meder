@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState, type KeyboardEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { signIn, signUp, type AuthState } from "./actions";
@@ -18,6 +18,38 @@ export function AuthForms({
   initialMode?: Mode;
 }) {
   const [mode, setMode] = useState<Mode>(initialMode);
+  const signinTabRef = useRef<HTMLButtonElement>(null);
+  const signupTabRef = useRef<HTMLButtonElement>(null);
+
+  function selectMode(nextMode: Mode, focusTab = false) {
+    setMode(nextMode);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextMode === "signup") {
+        url.searchParams.set("mode", "signup");
+      } else {
+        url.searchParams.delete("mode");
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+    if (focusTab) {
+      const target = nextMode === "signin" ? signinTabRef.current : signupTabRef.current;
+      target?.focus();
+    }
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: Mode) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      selectMode(current === "signin" ? "signup" : "signin", true);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      selectMode("signin", true);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      selectMode("signup", true);
+    }
+  }
 
   return (
     <div>
@@ -36,12 +68,15 @@ export function AuthForms({
           return (
             <button
               key={value}
+              ref={value === "signin" ? signinTabRef : signupTabRef}
               type="button"
               role="tab"
               id={`tab-${value}`}
               aria-selected={active}
               aria-controls={`panel-${value}`}
-              onClick={() => setMode(value)}
+              tabIndex={active ? 0 : -1}
+              onClick={() => selectMode(value)}
+              onKeyDown={(e) => handleTabKeyDown(e, value)}
               className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm font-bold transition-colors ${
                 active
                   ? "bg-accent text-accent-ink shadow-xs"

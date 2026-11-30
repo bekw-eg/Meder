@@ -12,6 +12,7 @@ const card: CardRecord = {
   id: "card-1",
   person_name: "Арман",
   birth_year: 2017,
+  birth_date: "2017-05-14",
   photo_url: "https://example.com/p.jpg",
   summary: "У меня аутизм",
   do_list: ["Говорите спокойно"],
@@ -42,6 +43,7 @@ describe("фильтрация карточки по уровню доступа
   it("публичный уровень: скрывает год рождения и фото, если владелец их не открыл", () => {
     const view = buildCardView(card, flags, contacts, "public");
     expect(view.birthYear).toBeNull();
+    expect(view.birthDate).toBeNull();
     expect(view.photoUrl).toBeNull();
   });
 
@@ -53,6 +55,7 @@ describe("фильтрация карточки по уровню доступа
       "public",
     );
     expect(view.birthYear).toBe(2017);
+    expect(view.birthDate).toBe("2017-05-14");
     expect(view.photoUrl).toBe("https://example.com/p.jpg");
   });
 
@@ -61,6 +64,7 @@ describe("фильтрация карточки по уровню доступа
     expect(view.flags.map((f) => f.type)).toEqual(["autism", "epilepsy"]);
     expect(view.contacts.map((c) => c.name)).toEqual(["Мама", "Папа"]);
     expect(view.birthYear).toBe(2017);
+    expect(view.birthDate).toBe("2017-05-14");
   });
 
   it("никогда не отдаёт служебные поля", () => {

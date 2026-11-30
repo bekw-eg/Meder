@@ -78,15 +78,36 @@ export function LocationButton({
       ? demoMessage
       : (labels.messages as Partial<Record<Status, string>>)[status];
   const done = status === "delivered" || status === "already_sent";
+  const isNeutralStatus = done || status === "denied";
 
   return (
     <div>
-      {!done ? (
+      {done ? (
+        <button
+          type="button"
+          disabled
+          className="flex min-h-16 w-full cursor-default items-center justify-center gap-2 rounded-full border-[1.5px] border-success/35 bg-success-soft px-5 py-3 text-center text-base font-bold text-ink sm:text-lg"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5 shrink-0 text-success"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          <span className="min-w-0 break-words">{labels.sentLabel}</span>
+        </button>
+      ) : (
         <button
           type="button"
           onClick={send}
           disabled={busy}
-          aria-describedby="location-hint"
+          aria-describedby={status === "idle" ? "location-hint" : undefined}
           className="sticker-btn sticker-btn-ink min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
         >
           <PinIcon className="size-6 shrink-0" />
@@ -94,7 +115,7 @@ export function LocationButton({
             {status === "locating" ? labels.locating : status === "sending" ? labels.sending : labels.button}
           </span>
         </button>
-      ) : null}
+      )}
       {status === "idle" ? (
         <p id="location-hint" className="mt-2 px-1 text-sm font-medium text-muted">
           {labels.hint}
@@ -102,11 +123,13 @@ export function LocationButton({
       ) : null}
       {message ? (
         <p
-          role={status === "delivered" ? "status" : "alert"}
+          role={isNeutralStatus ? "status" : "alert"}
           className={`mt-2.5 rounded-2xl border p-4 font-semibold ${
-            status === "delivered"
-              ? "border-rule bg-paper-2 text-ink"
-              : "border-danger/30 bg-danger-soft text-danger-strong"
+            status === "denied"
+              ? "border-rule bg-paper-2 text-ink-2"
+              : done
+                ? "border-rule bg-paper-2 text-ink"
+                : "border-danger/30 bg-danger-soft text-danger-strong"
           }`}
         >
           {message}

@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getDict } from "@/lib/i18n/server";
 import { ForgotForm } from "./forgot-form";
 
 export const metadata: Metadata = { title: "Восстановление пароля" };
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage() {
+  const { dict } = await getDict();
+
   return (
     <>
-      <SiteHeader action={{ href: "/login", label: "← Назад ко входу" }} />
+      <SiteHeader showLanguage={false} action={{ href: "/", label: dict.common.backHome }} />
 
       <main id="main" lang="ru" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
         <div className="sticker-card p-6 sm:p-7">

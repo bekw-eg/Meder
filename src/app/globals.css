@@ -110,25 +110,6 @@
     box-shadow: var(--shadow-press);
   }
 
-  .sticker-btn-lime {
-    background: var(--color-success-soft);
-    color: var(--color-ink);
-    border: 1.5px solid oklch(74% 0.08 162);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .sticker-btn-lime:hover:not(:disabled) {
-    background: var(--color-accent-2-deep);
-    border-color: var(--color-success);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-card);
-  }
-
-  .sticker-btn-lime:active:not(:disabled) {
-    transform: translateY(0);
-    box-shadow: var(--shadow-press);
-  }
-
   .sticker-btn-ghost {
     background: transparent;
     color: var(--color-ink);
@@ -228,115 +209,8 @@
     border-top: var(--rule-bar) solid var(--color-rule);
   }
 
-  /* --- Passport Form System (Owner Card Editor) --- */
-  .passport-sheet {
-    background: var(--color-surface);
-    color: var(--color-ink);
-    border: 1.5px solid var(--color-rule);
-    border-radius: 20px;
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-  }
-
-  .passport-line-input {
-    display: block;
-    width: 100%;
-    min-height: 2.75rem;
-    background: transparent;
-    border: 0;
-    border-bottom: 1.5px solid var(--color-line);
-    border-radius: 6px 6px 0 0;
-    padding: 0.45rem 0.5rem;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--color-ink);
-    transition:
-      background-color var(--dur-micro) var(--ease-out),
-      border-color var(--dur-micro) var(--ease-out);
-  }
-
-  .passport-line-input::placeholder {
-    color: var(--color-muted);
-    opacity: 0.75;
-    font-weight: 400;
-  }
-
-  .passport-line-input:focus {
-    background: oklch(94% 0.026 220 / 0.55);
-    border-bottom-color: var(--color-accent);
-  }
-
-  .passport-line-input[aria-invalid="true"] {
-    border-bottom-color: var(--color-danger);
-    background: var(--color-danger-soft);
-  }
-
-  .passport-ruled-textarea {
-    display: block;
-    width: 100%;
-    background-color: transparent;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(2rem - 1px),
-      oklch(22% 0.022 238 / 0.14) calc(2rem - 1px),
-      oklch(22% 0.022 238 / 0.14) 2rem
-    );
-    background-position: 0 0.25rem;
-    border: 0;
-    border-bottom: 1.5px solid var(--color-line);
-    border-radius: 6px 6px 0 0;
-    padding: 0.25rem 0.5rem;
-    font-size: 1rem;
-    font-weight: 500;
-    line-height: 2rem;
-    color: var(--color-ink);
-    resize: vertical;
-    transition:
-      background-color var(--dur-micro) var(--ease-out),
-      border-color var(--dur-micro) var(--ease-out);
-  }
-
-  .passport-ruled-textarea::placeholder {
-    color: var(--color-muted);
-    opacity: 0.75;
-    font-weight: 400;
-  }
-
-  .passport-ruled-textarea:focus {
-    background-color: oklch(94% 0.026 220 / 0.45);
-    border-bottom-color: var(--color-accent);
-  }
-
-  .passport-ruled-textarea[aria-invalid="true"] {
-    border-bottom-color: var(--color-danger);
-    background-color: var(--color-danger-soft);
-  }
-
-  .passport-photo-box {
-    position: relative;
-    aspect-ratio: 3 / 4;
-    border: 1.5px solid var(--color-rule);
-    border-radius: 14px;
-    background: var(--color-slot);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .passport-stamp-box {
-    aspect-ratio: 1 / 1;
-    border: 1.5px solid var(--color-rule);
-    border-radius: 14px;
-    background: var(--color-paper);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .passport-mrz {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    background: var(--color-paper-2);
-    border-top: 1px dashed var(--color-line);
-    color: var(--color-ink-2);
+  details[open] > .faq-answer {
+    animation: faq-reveal var(--dur-micro) var(--ease-out);
   }
 }
 
@@ -382,5 +256,16 @@
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+@keyframes faq-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

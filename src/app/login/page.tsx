@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <SiteHeader action={{ href: "/", label: "← На главную" }} />
+      <SiteHeader showLanguage={false} action={{ href: "/", label: dict.common.backHome }} />
 
       <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
         {locale !== "ru" ? (

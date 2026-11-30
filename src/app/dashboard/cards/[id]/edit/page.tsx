@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { parsePublicFields } from "@/lib/card-view";
 import { ScanLog } from "../../../scan-log";
 import { updateCard } from "../../actions";
@@ -23,7 +24,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, summary, do_list, dont_list, public_fields, pin_hash, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -38,13 +39,19 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   // RLS: чужая карточка выглядит как несуществующая.
   if (!card) notFound();
 
+  const publicFields = parsePublicFields(card.public_fields);
+  const photoUrl = await createSignedCardPhotoUrl(supabase, card.photo_path);
+
   const initial: CardFormInitial = {
     personName: card.person_name,
+    birthDate: card.birth_date ?? "",
     birthYear: card.birth_year ? String(card.birth_year) : "",
+    photoUrl,
     summary: card.summary,
     doList: card.do_list.join("\n"),
     dontList: card.dont_list.join("\n"),
-    showBirthYear: parsePublicFields(card.public_fields).birth_year,
+    showBirthYear: publicFields.birth_year,
+    showPhoto: publicFields.photo,
     hasPin: Boolean(card.pin_hash),
     flags: [...card.medical_flags]
       .sort((a, b) => a.position - b.position)

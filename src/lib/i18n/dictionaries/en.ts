@@ -10,6 +10,7 @@ export const en: Dictionary = {
     skipLink: "Skip to content",
     language: "Language",
     login: "Sign in",
+    backHome: "← Back to home",
     dashboardRuOnly: "The parent dashboard is currently available in Russian only.",
   },
   landing: {
@@ -18,6 +19,7 @@ export const en: Dictionary = {
       "For children and adults with autism, epilepsy, cerebral palsy and other special needs. One camera scan shows how to help and who to call.",
     create: "Create a card",
     demoButton: "See live example",
+    reassurance: "Free · works without an app · 2-minute setup",
     heroPreview: {
       statusBadge: "Emergency card",
       medicPinBadge: "Medic PIN",
@@ -26,8 +28,9 @@ export const en: Dictionary = {
       doItem: "Speak calmly, show this screen and give one step of space",
       dontItem: "Do not grab arms or shine bright light in the eyes",
       callCta: "Call mom (Aigerim)",
+      openLabel: "Open interactive example",
       qrCaption: "Point your camera to open the live example",
-      qrAction: "Open interactive example →",
+      qrHint: "Opens straight in your phone browser",
     },
     howTitle: "How it works",
     steps: [
@@ -48,6 +51,14 @@ export const en: Dictionary = {
         text: "Every time the card is opened, a Telegram message arrives. Location is sent only if the person scanning taps the button and allows it.",
       },
     ],
+    stepPreviews: {
+      stickerTitle: "Emergency card",
+      stickerCaption: "Scan with camera",
+      tgSender: "Meder Bot",
+      tgTime: "just now",
+      tgTitle: "“Arman” card was opened",
+      tgMeta: "Android · Chrome · location not shared",
+    },
     faqTitle: "Frequently asked questions",
     faq: [
       {
@@ -74,7 +85,7 @@ export const en: Dictionary = {
     noTrackTitle: "No constant tracking",
     noTrackText:
       "Meder does not track the person. The parent gets a signal only at the moment someone opens the card. This is a deliberate choice for privacy.",
-    footer: "Meder — an MVP for Smart Nomad Startup Battle 2026",
+    footer: "Meder — free QR emergency cards for children and adults with special needs.",
     privacyLink: "Privacy policy",
   },
   demo: {
@@ -107,15 +118,20 @@ export const en: Dictionary = {
     ageApprox: "(about {age} {unit})",
     ageUnitOne: "years old",
     ageUnitOther: "years old",
+    ageUnitExactOne: "year old",
+    ageUnitExactFew: "years old",
+    ageUnitExactMany: "years old",
   },
   medic: {
     open: "I'm a medic — enter code",
     label: "Medic code",
     hint: "The parent gives you the code, or it is written on the bracelet.",
     submit: "Show medical data",
+    cancel: "Cancel",
     loading: "Checking…",
     resultTitle: "Data for medics",
     birthYear: "Year of birth: {year}",
+    birthDate: "Date of birth: {date}",
     noFlags: "No medical flags listed.",
     allContacts: "All contacts",
     errors: {
@@ -132,6 +148,7 @@ export const en: Dictionary = {
     button: "Send my location to the parent",
     locating: "Finding your location…",
     sending: "Sending…",
+    sentLabel: "Location sent",
     hint: "Your phone will ask for permission. The coordinates go to the parent once; nothing is sent without your consent.",
     messages: {
       delivered:
@@ -149,6 +166,12 @@ export const en: Dictionary = {
   notFound: {
     title: "Card not found or switched off",
     text: "The owner may have reissued the QR code or switched the card off. If the person next to you needs help, call the emergency services.",
+  },
+  pageNotFound: {
+    title: "Page not found",
+    text: "This link may be outdated or mistyped. You can go back to the home page or explore the live emergency card example.",
+    homeCta: "Back to home",
+    demoCta: "See live example",
   },
   flags: {
     pacemaker: "Pacemaker",

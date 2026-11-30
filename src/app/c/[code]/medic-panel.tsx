@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CardView, MedicalFlagType } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
-import { fmt } from "@/lib/i18n";
-import type { MedicLabels } from "@/lib/i18n/dictionaries";
+import { fmt, type Locale } from "@/lib/i18n";
+import { birthDateWithAge } from "@/lib/i18n/format";
+import type { Dictionary, MedicLabels } from "@/lib/i18n/dictionaries";
 import { inputStyles } from "@/components/ui";
 import { PhoneIcon, ShieldIcon } from "./icons";
 
@@ -18,17 +19,22 @@ type FlagLabels = Record<MedicalFlagType, string>;
 
 export function MedicPanel({
   code,
+  locale,
   labels,
+  cardLabels,
   flagLabels,
   demo,
 }: {
   code: string;
+  locale: Locale;
   labels: MedicLabels;
+  cardLabels: Dictionary["card"];
   flagLabels: FlagLabels;
   demo?: { pin: string; view: CardView };
 }) {
   const [state, setState] = useState<State>({ status: "closed" });
   const inputRef = useRef<HTMLInputElement>(null);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
   const inputId = useId();
   const errorId = useId();
 
@@ -75,12 +81,21 @@ export function MedicPanel({
   }
 
   if (state.status === "unlocked") {
-    return <MedicDetails view={state.view} labels={labels} flagLabels={flagLabels} />;
+    return (
+      <MedicDetails
+        view={state.view}
+        locale={locale}
+        labels={labels}
+        cardLabels={cardLabels}
+        flagLabels={flagLabels}
+      />
+    );
   }
 
   if (state.status === "closed") {
     return (
       <button
+        ref={openButtonRef}
         type="button"
         onClick={() => {
           setState({ status: "open" });
@@ -130,33 +145,78 @@ export function MedicPanel({
           {error}
         </p>
       ) : null}
-      <button type="submit" disabled={loading} className="sticker-btn sticker-btn-ink mt-4 min-h-14 w-full text-lg font-extrabold">
-        {loading ? labels.loading : labels.submit}
-      </button>
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row-reverse">
+        <button
+          type="submit"
+          disabled={loading}
+          className="sticker-btn sticker-btn-ink min-h-14 flex-1 text-lg font-extrabold"
+        >
+          {loading ? labels.loading : labels.submit}
+        </button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setState({ status: "closed" });
+            requestAnimationFrame(() => openButtonRef.current?.focus());
+          }}
+          className="sticker-btn sticker-btn-ghost min-h-14 px-5 text-base font-bold"
+        >
+          {labels.cancel}
+        </button>
+      </div>
     </form>
   );
 }
 
 function MedicDetails({
   view,
+  locale,
   labels,
+  cardLabels,
   flagLabels,
 }: {
   view: CardView;
+  locale: Locale;
   labels: MedicLabels;
+  cardLabels: Dictionary["card"];
   flagLabels: FlagLabels;
 }) {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    sectionRef.current?.focus();
+  }, []);
+
+  const birthInfo = view.birthDate
+    ? fmt(labels.birthDate, { date: birthDateWithAge(locale, cardLabels, view.birthDate) })
+    : view.birthYear
+      ? fmt(labels.birthYear, { year: view.birthYear })
+      : null;
+
   return (
-      <section
-        aria-labelledby="medic-title"
-        className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft p-5 shadow-xs"
-        tabIndex={-1}
-        ref={(el) => el?.focus()}
-      >
-      <h2 id="medic-title" className="font-display text-xl text-ink">
-        {labels.resultTitle}
-      </h2>
-      {view.birthYear ? <p className="mt-1.5 font-bold text-ink">{fmt(labels.birthYear, { year: view.birthYear })}</p> : null}
+    <section
+      aria-labelledby="medic-title"
+      className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft p-5 shadow-xs"
+      tabIndex={-1}
+      ref={sectionRef}
+    >
+      <div className="flex items-start gap-4">
+        {view.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- подписанный URL приватного бакета
+          <img
+            src={view.photoUrl}
+            alt={fmt(cardLabels.photoAlt, { name: view.personName })}
+            className="size-20 shrink-0 rounded-2xl border border-rule bg-surface object-cover"
+          />
+        ) : null}
+        <div className="min-w-0">
+          <h2 id="medic-title" className="font-display text-xl text-ink">
+            {labels.resultTitle}
+          </h2>
+          {birthInfo ? <p className="mt-1.5 font-bold text-ink">{birthInfo}</p> : null}
+        </div>
+      </div>
 
       {view.flags.length > 0 ? (
         <ul className="mt-4 space-y-2.5">

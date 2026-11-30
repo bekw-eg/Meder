@@ -22,16 +22,17 @@ function SegmentedButtons({
     <div className={groupClass} aria-busy={pending || undefined}>
       {LOCALES.map((code) => {
         const active = code === locale;
+        const isVisuallyActive = active && !pending;
         const isSwitchingTo = pending && targetLang === code;
 
         const stateClass =
           surface === "dark"
-            ? active
+            ? isVisuallyActive
               ? "bg-surface text-ink shadow-xs"
               : isSwitchingTo
                 ? "bg-paper/25 text-paper animate-pulse"
                 : "text-paper/85 hover:bg-paper/15 hover:text-paper"
-            : active
+            : isVisuallyActive
               ? "bg-accent text-accent-ink shadow-xs"
               : isSwitchingTo
                 ? "bg-brand-soft text-ink animate-pulse"
@@ -47,7 +48,7 @@ function SegmentedButtons({
             aria-label={LOCALE_NAMES[code]}
             aria-pressed={active}
             disabled={pending}
-            className={`inline-flex min-h-11 min-w-9 cursor-pointer items-center justify-center rounded-full px-2.5 text-xs font-bold uppercase tracking-wide transition-colors disabled:cursor-wait sm:min-w-10 sm:px-3 ${stateClass}`}
+            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-bold uppercase tracking-wide transition-colors disabled:cursor-wait sm:px-3 ${stateClass}`}
           >
             {code}
           </button>

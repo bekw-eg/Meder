@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "cards": {
                   Row: {
-                    "birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"owner_id": string,"person_name": string,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
+                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id": string,"person_name": string,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

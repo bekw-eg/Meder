@@ -63,6 +63,25 @@ const lines = (label: string) =>
 
 const currentYear = () => new Date().getFullYear();
 
+function todayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function isValidBirthDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, day] = value.split("-").map(Number);
+  if (y < 1900) return false;
+  const parsed = new Date(Date.UTC(y, m - 1, day));
+  if (parsed.getUTCFullYear() !== y || parsed.getUTCMonth() + 1 !== m || parsed.getUTCDate() !== day) {
+    return false;
+  }
+  return value <= todayIsoDate();
+}
+
 export const cardFormSchema = z
   .object({
     personName: z
@@ -70,6 +89,12 @@ export const cardFormSchema = z
       .trim()
       .min(1, "Укажите имя")
       .max(LIMITS.personName, `Не больше ${LIMITS.personName} символов`),
+    birthDate: z
+      .string()
+      .trim()
+      .default("")
+      .refine((v) => v === "" || isValidBirthDate(v), "Укажите реальную дату рождения (не в будущем)")
+      .transform((v) => (v === "" ? null : v)),
     birthYear: z
       .string()
       .trim()
@@ -80,6 +105,8 @@ export const cardFormSchema = z
     doList: lines("Что делать"),
     dontList: lines("Чего не делать"),
     showBirthYear: z.boolean(),
+    showPhoto: z.boolean(),
+    removePhoto: z.boolean(),
     flags: z.array(flagSchema).max(LIMITS.flags, `Не больше ${LIMITS.flags} меток`),
     contacts: z
       .array(contactSchema)
@@ -93,6 +120,10 @@ export const cardFormSchema = z
     removePin: z.boolean(),
     consent: z.literal(true, "Без согласия карточку сохранить нельзя"),
   })
+  .transform((v) => ({
+    ...v,
+    birthYear: v.birthDate ? Number(v.birthDate.slice(0, 4)) : v.birthYear,
+  }))
   .refine((v) => v.summary.length > 0 || v.doList.length > 0, {
     message: "Заполните «Главное» или хотя бы один пункт «Что делать»",
     path: ["summary"],
@@ -116,11 +147,14 @@ export function parseCardForm(
 ): { success: true; data: CardFormValues } | { success: false; errors: FieldErrors } {
   const raw = {
     personName: formData.get("personName") ?? "",
+    birthDate: formData.get("birthDate") ?? "",
     birthYear: formData.get("birthYear") ?? "",
     summary: formData.get("summary") ?? "",
     doList: formData.get("doList") ?? "",
     dontList: formData.get("dontList") ?? "",
     showBirthYear: formData.get("showBirthYear") === "on",
+    showPhoto: formData.get("showPhoto") === "on",
+    removePhoto: formData.get("removePhoto") === "1",
     flags: parseJsonArray(formData.get("flags")),
     contacts: parseJsonArray(formData.get("contacts")),
     pin: formData.get("pin") ?? "",

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui";
 import type { CardView } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
-import { ageLine } from "@/lib/i18n/format";
+import { birthLine } from "@/lib/i18n/format";
 import { getDict } from "@/lib/i18n/server";
 import { DemoCallButton } from "./demo-call-button";
 import { EmergencyNumbers } from "./emergency-numbers";
@@ -34,13 +34,14 @@ export async function CardScreen({
   ownerPreview?: boolean;
   demo?: CardDemoConfig;
 }) {
-  const { dict } = await getDict();
+  const { locale, dict } = await getDict();
   const t = dict.card;
   const primary = view.contacts[0];
-  const age = ageLine(t, view.birthYear);
+  const age = birthLine(locale, t, view.birthYear, view.birthDate);
   const callLabel = primary
     ? `${fmt(t.call, { name: primary.name })}${primary.relation ? ` (${primary.relation})` : ""}`
     : "";
+  const showLocation = Boolean(scanId || demo?.locationDemoMessage);
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
@@ -76,7 +77,7 @@ export async function CardScreen({
         {!demo ? <LanguageSwitcher /> : null}
       </div>
 
-      {/* Identity & Key Summary Card */}
+      {/* 1. Identity & Key Summary Card */}
       <div className="sticker-card mt-5 p-5 sm:p-6">
         <div className="flex items-center gap-4">
           {view.photoUrl ? (
@@ -100,7 +101,8 @@ export async function CardScreen({
         ) : null}
       </div>
 
-      <div className="mt-6 flex flex-col gap-3.5">
+      {/* 2. Single Primary CTA: Call Parent */}
+      <div className="mt-5">
         {primary ? (
           demo ? (
             <DemoCallButton label={callLabel} demoMessage={demo.callDemoMessage} />
@@ -118,24 +120,11 @@ export async function CardScreen({
             {t.noContact}
           </p>
         )}
-
-        <LocationButton
-          code={code}
-          scanId={scanId}
-          labels={dict.location}
-          demoMessage={demo?.locationDemoMessage}
-        />
-
-        <MedicPanel
-          code={code}
-          labels={dict.medic}
-          flagLabels={dict.flags}
-          demo={demo ? { pin: demo.medicPin, view: demo.medicView } : undefined}
-        />
       </div>
 
+      {/* 3. Critical Action Guidance Immediately Below Primary CTA */}
       {view.doList.length > 0 ? (
-        <section aria-labelledby="do" className="mt-8">
+        <section aria-labelledby="do" className="mt-6">
           <h2 id="do" className="font-display text-xl text-ink">
             {t.doTitle}
           </h2>
@@ -159,7 +148,7 @@ export async function CardScreen({
       ) : null}
 
       {view.dontList.length > 0 ? (
-        <section aria-labelledby="dont" className="mt-7">
+        <section aria-labelledby="dont" className="mt-6">
           <h2 id="dont" className="font-display text-xl text-ink">
             {t.dontTitle}
           </h2>
@@ -182,6 +171,18 @@ export async function CardScreen({
         </section>
       ) : null}
 
+      {/* 4. Secondary Actions & Public Medical Flags */}
+      {showLocation ? (
+        <div className="mt-7">
+          <LocationButton
+            code={code}
+            scanId={scanId}
+            labels={dict.location}
+            demoMessage={demo?.locationDemoMessage}
+          />
+        </div>
+      ) : null}
+
       {view.flags.length > 0 ? (
         <section aria-labelledby="flags" className="mt-7">
           <h2 id="flags" className="font-display text-xl text-ink">
@@ -197,6 +198,18 @@ export async function CardScreen({
           </ul>
         </section>
       ) : null}
+
+      {/* 5. Medic PIN Panel & Emergency Service Numbers */}
+      <div className="mt-7">
+        <MedicPanel
+          code={code}
+          locale={locale}
+          labels={dict.medic}
+          cardLabels={dict.card}
+          flagLabels={dict.flags}
+          demo={demo ? { pin: demo.medicPin, view: demo.medicView } : undefined}
+        />
+      </div>
 
       <EmergencyNumbers />
 

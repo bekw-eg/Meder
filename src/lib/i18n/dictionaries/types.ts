@@ -18,6 +18,7 @@ export interface Dictionary {
     skipLink: string;
     language: string;
     login: string;
+    backHome: string;
     dashboardRuOnly: string;
   };
   landing: {
@@ -25,6 +26,7 @@ export interface Dictionary {
     intro: string;
     create: string;
     demoButton: string;
+    reassurance: string;
     heroPreview: {
       statusBadge: string;
       medicPinBadge: string;
@@ -33,11 +35,20 @@ export interface Dictionary {
       doItem: string;
       dontItem: string;
       callCta: string;
+      openLabel: string;
       qrCaption: string;
-      qrAction: string;
+      qrHint: string;
     };
     howTitle: string;
     steps: { title: string; text: string }[];
+    stepPreviews: {
+      stickerTitle: string;
+      stickerCaption: string;
+      tgSender: string;
+      tgTime: string;
+      tgTitle: string;
+      tgMeta: string;
+    };
     faqTitle: string;
     faq: { q: string; a: string }[];
     noTrackTitle: string;
@@ -69,15 +80,20 @@ export interface Dictionary {
     ageApprox: string;
     ageUnitOne: string;
     ageUnitOther: string;
+    ageUnitExactOne: string;
+    ageUnitExactFew: string;
+    ageUnitExactMany: string;
   };
   medic: {
     open: string;
     label: string;
     hint: string;
     submit: string;
+    cancel: string;
     loading: string;
     resultTitle: string;
     birthYear: string;
+    birthDate: string;
     noFlags: string;
     allContacts: string;
     errors: {
@@ -94,6 +110,7 @@ export interface Dictionary {
     button: string;
     locating: string;
     sending: string;
+    sentLabel: string;
     hint: string;
     messages: {
       delivered: string;
@@ -106,6 +123,12 @@ export interface Dictionary {
   };
   emergency: { title: string; ambulance: string; unified: string };
   notFound: { title: string; text: string };
+  pageNotFound: {
+    title: string;
+    text: string;
+    homeCta: string;
+    demoCta: string;
+  };
   flags: Record<MedicalFlagType, string>;
   privacy: {
     metaTitle: string;

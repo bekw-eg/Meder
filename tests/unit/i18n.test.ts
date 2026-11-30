@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/i18n/dictionaries/en";
 import { kk } from "@/lib/i18n/dictionaries/kk";
 import { ru } from "@/lib/i18n/dictionaries/ru";
-import { ageLine } from "@/lib/i18n/format";
+import { ageLine, birthLine } from "@/lib/i18n/format";
 import { fmt, isLocale, LOCALES, pickLocale } from "@/lib/i18n";
 
 describe("выбор языка", () => {
@@ -53,6 +53,18 @@ describe("возраст в карточке", () => {
   it("не показывает нелепый возраст", () => {
     expect(ageLine(ru.card, 2999, 2026)).toBe("2999 г. р.");
     expect(ageLine(ru.card, 1800, 2026)).toBe("1800 г. р.");
+  });
+
+  it("форматирует полную дату рождения и точный возраст на всех языках", () => {
+    const nowBeforeBirthday = new Date(2026, 4, 1); // 1 мая 2026
+    const nowAfterBirthday = new Date(2026, 5, 1); // 1 июня 2026
+    expect(birthLine("ru", ru.card, 2017, "2017-05-14", nowBeforeBirthday)).toBe("14.05.2017 (8 лет)");
+    expect(birthLine("ru", ru.card, 2017, "2017-05-14", nowAfterBirthday)).toBe("14.05.2017 (9 лет)");
+    expect(birthLine("ru", ru.card, 2005, "2005-01-10", nowAfterBirthday)).toBe("10.01.2005 (21 год)");
+    expect(birthLine("ru", ru.card, 2022, "2022-01-10", nowAfterBirthday)).toBe("10.01.2022 (4 года)");
+    expect(birthLine("kk", kk.card, 2017, "2017-05-14", nowAfterBirthday)).toBe("14.05.2017 (9 жас)");
+    expect(birthLine("en", en.card, 2017, "2017-05-14", nowAfterBirthday)).toBe("May 14, 2017 (9 years old)");
+    expect(birthLine("ru", ru.card, 2017, null, nowAfterBirthday)).toBe("2017 г. р. (около 9 лет)");
   });
 });
 

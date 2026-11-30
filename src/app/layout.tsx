@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#13222b",
+  themeColor: "#10171e",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

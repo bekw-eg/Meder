@@ -1,8 +1,15 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { isValidPublicCode } from "@/lib/codes";
-import type { AccessLevel, CardRecord, ContactRecord, FlagRecord } from "@/lib/card-view";
+import {
+  parsePublicFields,
+  type AccessLevel,
+  type CardRecord,
+  type ContactRecord,
+  type FlagRecord,
+} from "@/lib/card-view";
 
 /**
  * Загрузка карточки для сканирующего. Работает через service_role,
@@ -10,6 +17,7 @@ import type { AccessLevel, CardRecord, ContactRecord, FlagRecord } from "@/lib/c
  */
 export interface LoadedCard {
   card: CardRecord;
+  photoPath: string | null;
   ownerId: string;
   pinHash: string | null;
   flags: FlagRecord[];
@@ -23,7 +31,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
   const { data, error } = await admin
     .from("cards")
     .select(
-      "id, owner_id, person_name, birth_year, photo_url, summary, do_list, dont_list, public_fields, pin_hash, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
     )
     .eq("public_code", code)
     .maybeSingle();
@@ -40,17 +48,31 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
       id: data.id,
       person_name: data.person_name,
       birth_year: data.birth_year,
+      birth_date: data.birth_date,
       photo_url: data.photo_url,
       summary: data.summary,
       do_list: data.do_list,
       dont_list: data.dont_list,
       public_fields: data.public_fields,
     },
+    photoPath: data.photo_path,
     ownerId: data.owner_id,
     pinHash: data.pin_hash,
     flags: data.medical_flags,
     contacts: data.contacts,
   };
+}
+
+export async function resolveCardPhotoForLevel(
+  loaded: LoadedCard,
+  level: AccessLevel,
+): Promise<string | null> {
+  if (loaded.card.photo_url) return loaded.card.photo_url;
+  if (!loaded.photoPath) return null;
+  if (level !== "medic" && !parsePublicFields(loaded.card.public_fields).photo) {
+    return null;
+  }
+  return createSignedCardPhotoUrl(createAdminClient(), loaded.photoPath);
 }
 
 /**

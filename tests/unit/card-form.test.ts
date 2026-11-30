@@ -81,4 +81,26 @@ describe("валидация формы карточки", () => {
     const res = parseCardForm(form({ summary: "", doList: "" }));
     expect(res.success).toBe(false);
   });
+
+  it("принимает полную дату рождения и выводит из неё год", () => {
+    const res = parseCardForm(form({ birthDate: "2017-05-14", birthYear: "" }));
+    expect(res.success).toBe(true);
+    if (!res.success) return;
+    expect(res.data.birthDate).toBe("2017-05-14");
+    expect(res.data.birthYear).toBe(2017);
+  });
+
+  it("отклоняет несуществующую и будущую дату рождения", () => {
+    expect(parseCardForm(form({ birthDate: "2017-02-30", birthYear: "" })).success).toBe(false);
+    expect(parseCardForm(form({ birthDate: "2099-01-01", birthYear: "" })).success).toBe(false);
+    expect(parseCardForm(form({ birthDate: "1899-12-31", birthYear: "" })).success).toBe(false);
+  });
+
+  it("разбирает флаги показа и удаления фото", () => {
+    const res = parseCardForm(form({ showPhoto: "on", removePhoto: "1" }));
+    expect(res.success).toBe(true);
+    if (!res.success) return;
+    expect(res.data.showPhoto).toBe(true);
+    expect(res.data.removePhoto).toBe(true);
+  });
 });

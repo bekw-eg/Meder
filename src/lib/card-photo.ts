@@ -1,0 +1,116 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "./supabase/database.types";
+
+export const CARD_PHOTOS_BUCKET = "card-photos";
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+type AppSupabaseClient = SupabaseClient<Database>;
+
+type PhotoValidationResult =
+  | {
+      ok: true;
+      bytes: Uint8Array;
+      ext: "jpg" | "png" | "webp";
+      contentType: "image/jpeg" | "image/png" | "image/webp";
+    }
+  | { ok: false; error: string };
+
+/** Проверка фото по сигнатуре байтов (magic bytes), а не по MIME из браузера. */
+export async function validatePhotoFile(file: File): Promise<PhotoValidationResult> {
+  if (file.size <= 0) {
+    return { ok: false, error: "Файл пустой. Выберите другое фото." };
+  }
+  if (file.size > MAX_PHOTO_BYTES) {
+    return { ok: false, error: "Фото больше 5 МБ. Выберите файл поменьше." };
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { ok: true, bytes, ext: "jpg", contentType: "image/jpeg" };
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return { ok: true, bytes, ext: "png", contentType: "image/png" };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && // R
+    bytes[1] === 0x49 && // I
+    bytes[2] === 0x46 && // F
+    bytes[3] === 0x46 && // F
+    bytes[8] === 0x57 && // W
+    bytes[9] === 0x45 && // E
+    bytes[10] === 0x42 && // B
+    bytes[11] === 0x50 // P
+  ) {
+    return { ok: true, bytes, ext: "webp", contentType: "image/webp" };
+  }
+
+  return { ok: false, error: "Поддерживаются только изображения JPG, PNG и WebP." };
+}
+
+export async function uploadCardPhoto(
+  supabase: AppSupabaseClient,
+  userId: string,
+  file: File,
+): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  const checked = await validatePhotoFile(file);
+  if (!checked.ok) return checked;
+
+  const path = `${userId}/${crypto.randomUUID()}.${checked.ext}`;
+  const { error } = await supabase.storage.from(CARD_PHOTOS_BUCKET).upload(path, checked.bytes, {
+    contentType: checked.contentType,
+    upsert: false,
+    cacheControl: "3600",
+  });
+
+  if (error) {
+    console.error("[card-photo] upload failed", error.message);
+    return { ok: false, error: "Не удалось загрузить фото. Попробуйте ещё раз." };
+  }
+
+  return { ok: true, path };
+}
+
+export async function deleteCardPhoto(
+  client: AppSupabaseClient,
+  path: string | null | undefined,
+): Promise<void> {
+  if (!path) return;
+  try {
+    const { error } = await client.storage.from(CARD_PHOTOS_BUCKET).remove([path]);
+    if (error) console.error("[card-photo] delete failed", error.message);
+  } catch (err) {
+    console.error("[card-photo] delete error", err instanceof Error ? err.message : err);
+  }
+}
+
+export async function createSignedCardPhotoUrl(
+  client: AppSupabaseClient,
+  path: string | null | undefined,
+  expiresInSec = 900,
+): Promise<string | null> {
+  if (!path) return null;
+  try {
+    const { data, error } = await client.storage.from(CARD_PHOTOS_BUCKET).createSignedUrl(path, expiresInSec);
+    if (error) {
+      console.error("[card-photo] signed url failed", error.message);
+      return null;
+    }
+    return data?.signedUrl ?? null;
+  } catch (err) {
+    console.error("[card-photo] signed url error", err instanceof Error ? err.message : err);
+    return null;
+  }
+}

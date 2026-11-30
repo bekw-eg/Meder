@@ -24,6 +24,7 @@ export interface CardRecord {
   id: string;
   person_name: string;
   birth_year: number | null;
+  birth_date?: string | null;
   photo_url: string | null;
   summary: string;
   do_list: string[];
@@ -52,6 +53,7 @@ export interface CardView {
   doList: string[];
   dontList: string[];
   birthYear: number | null;
+  birthDate: string | null;
   photoUrl: string | null;
   flags: { type: MedicalFlagType; note: string }[];
   contacts: { name: string; relation: string; phone: string }[];
@@ -92,6 +94,7 @@ export function buildCardView(
     doList: [...card.do_list],
     dontList: [...card.dont_list],
     birthYear: isMedic || publicFields.birth_year ? card.birth_year : null,
+    birthDate: isMedic || publicFields.birth_year ? (card.birth_date ?? null) : null,
     photoUrl: isMedic || publicFields.photo ? card.photo_url : null,
     // Только нужные поля — без id, card_id, visible_level и т. п.
     flags: visibleFlags.map((f) => ({ type: f.type, note: f.note })),

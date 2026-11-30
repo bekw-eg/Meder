@@ -9,6 +9,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "public",
       personName: "Арман Сериков",
       birthYear: null,
+      birthDate: null,
       photoUrl: null,
       summary:
         "У меня аутизм, я почти не говорю и могу растеряться в шумном месте. Если я один — я потерялся.",
@@ -29,6 +30,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "medic",
       personName: "Арман Сериков",
       birthYear: 2017,
+      birthDate: "2017-05-14",
       photoUrl: null,
       summary:
         "У меня аутизм, я почти не говорю и могу растеряться в шумном месте. Если я один — я потерялся.",
@@ -50,6 +52,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "public",
       personName: "Арман Серіков",
       birthYear: null,
+      birthDate: null,
       photoUrl: null,
       summary:
         "Менде аутизм бар, сөйлей алмаймын және шулы жерде абдырап қалуым мүмкін. Жалғыз болсам — адасып кеттім.",
@@ -70,6 +73,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "medic",
       personName: "Арман Серіков",
       birthYear: 2017,
+      birthDate: "2017-05-14",
       photoUrl: null,
       summary:
         "Менде аутизм бар, сөйлей алмаймын және шулы жерде абдырап қалуым мүмкін. Жалғыз болсам — адасып кеттім.",
@@ -91,6 +95,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "public",
       personName: "Arman Serikov",
       birthYear: null,
+      birthDate: null,
       photoUrl: null,
       summary:
         "I have autism, I am mostly non-verbal and can get overwhelmed in noisy places. If I am alone, I am lost.",
@@ -111,6 +116,7 @@ const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }
       level: "medic",
       personName: "Arman Serikov",
       birthYear: 2017,
+      birthDate: "2017-05-14",
       photoUrl: null,
       summary:
         "I have autism, I am mostly non-verbal and can get overwhelmed in noisy places. If I am alone, I am lost.",
