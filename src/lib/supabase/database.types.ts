@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"scan_log": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"user_agent_short": string | null
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"user_agent_short": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
                   }
                   Relationships: [
                     {

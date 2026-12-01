@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { escapeHtml, locationMessage, mapUrl, scanMessage } from "@/lib/telegram/messages";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sendMessage } from "@/lib/telegram/api";
+import { callMessage, escapeHtml, locationMessage, mapUrl, scanMessage } from "@/lib/telegram/messages";
 import { parseCommand, parseUpdate } from "@/lib/telegram/updates";
 
 const CODE = "AbCdEfGhJkMnPqRsTuVwXyZ2";
@@ -64,5 +65,48 @@ describe("тексты уведомлений", () => {
     const text = locationMessage("Арман", at, 51.128207, 71.43042, 23.4);
     expect(text).toContain(mapUrl(51.128207, 71.43042));
     expect(text).toContain("±23 м");
+  });
+});
+
+describe("уровни тревоги", () => {
+  const at = new Date("2026-12-01T07:30:00Z");
+
+  it("обычное открытие помечено как тихое", () => {
+    expect(scanMessage("Арман", at, "public")).toContain("тихое уведомление");
+  });
+
+  it("звонок главному контакту — срочно, с именем контакта", () => {
+    const text = callMessage("Арман", at, "contact", "<Айгерим>");
+    expect(text).toContain("Срочно");
+    expect(text).toContain("главному контакту");
+    expect(text).toContain("&lt;Айгерим&gt;");
+  });
+
+  it("вызов 103 и 112 называет номер", () => {
+    expect(callMessage("Арман", at, "103", null)).toContain("вызывает 103");
+    expect(callMessage("Арман", at, "112", null)).toContain("вызывает 112");
+  });
+});
+
+describe("sendMessage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  async function sentPayload(options?: { silent?: boolean }) {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "test-token");
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await sendMessage(1, "текст", options)).toBe(true);
+    return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>;
+  }
+
+  it("тихое сообщение отправляется без звука", async () => {
+    expect((await sentPayload({ silent: true })).disable_notification).toBe(true);
+  });
+
+  it("срочное сообщение — со звуком", async () => {
+    expect((await sentPayload()).disable_notification).toBeUndefined();
   });
 });

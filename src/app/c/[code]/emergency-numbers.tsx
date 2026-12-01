@@ -1,7 +1,8 @@
 import { getDict } from "@/lib/i18n/server";
+import { TrackedCallLink } from "./tracked-call-link";
 
-/** Экстренные номера Казахстана. */
-export async function EmergencyNumbers() {
+/** Экстренные номера Казахстана. Нажатие отмечается в открытии карточки (scanId). */
+export async function EmergencyNumbers({ code, scanId = null }: { code?: string; scanId?: string | null } = {}) {
   const { dict } = await getDict();
   const t = dict.emergency;
 
@@ -11,20 +12,26 @@ export async function EmergencyNumbers() {
         {t.title}
       </h2>
       <div className="mt-3.5 grid grid-cols-2 gap-3.5">
-        <a
+        <TrackedCallLink
           href="tel:103"
+          code={code ?? ""}
+          scanId={code ? scanId : null}
+          target="103"
           className="flex min-h-20 flex-col items-center justify-center rounded-2xl border-[1.5px] border-line bg-paper p-3 text-center text-ink transition-colors hover:border-accent hover:bg-brand-soft"
         >
           <span className="font-display text-3xl font-bold">103</span>
           <span className="mt-0.5 text-sm font-semibold">{t.ambulance}</span>
-        </a>
-        <a
+        </TrackedCallLink>
+        <TrackedCallLink
           href="tel:112"
+          code={code ?? ""}
+          scanId={code ? scanId : null}
+          target="112"
           className="flex min-h-20 flex-col items-center justify-center rounded-2xl border-[1.5px] border-danger/35 bg-danger-soft p-3 text-center text-danger-strong transition-colors hover:bg-danger hover:text-white"
         >
           <span className="font-display text-3xl font-bold">112</span>
           <span className="mt-0.5 text-sm font-semibold">{t.unified}</span>
-        </a>
+        </TrackedCallLink>
       </div>
     </section>
   );
