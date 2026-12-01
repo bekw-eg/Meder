@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Golos_Text, Onest } from "next/font/google";
+import { siteUrl } from "@/lib/env";
 import { getDict } from "@/lib/i18n/server";
 import "./globals.css";
 
@@ -17,8 +18,6 @@ const golosText = Golos_Text({
   display: "swap",
 });
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://meder-beta.vercel.app").replace(/\/+$/, "");
-
 const OG_LOCALE = {
   ru: "ru_RU",
   kk: "kk_KZ",
@@ -28,7 +27,7 @@ const OG_LOCALE = {
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDict();
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl()),
     title: {
       default: dict.meta.title,
       template: "%s · Meder",

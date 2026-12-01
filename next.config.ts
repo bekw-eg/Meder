@@ -13,6 +13,23 @@ const securityHeaders = [
   },
 ];
 
+// Первый адрес, на котором печатались QR. Когда NEXT_PUBLIC_SITE_URL указывает
+// на постоянный домен, старые наклейки должны продолжать открываться: все
+// запросы к этому хосту навсегда перенаправляются на новый адрес.
+const LEGACY_HOST = "meder-beta.vercel.app";
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const legacyRedirect =
+  siteUrl.startsWith("https://") && new URL(siteUrl).host !== LEGACY_HOST
+    ? [
+        {
+          source: "/:path*",
+          has: [{ type: "host" as const, value: LEGACY_HOST }],
+          destination: `${siteUrl}/:path*`,
+          permanent: true,
+        },
+      ]
+    : [];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
@@ -27,6 +44,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return legacyRedirect;
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
