@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
 import { getOwnCardForQr } from "@/lib/owner-cards";
 import { cardUrl, qrSvg } from "@/lib/qr";
+import { firstName, parseStickerOptions, sortContacts, type StickerOptions } from "@/lib/sticker";
 import { PrintButton, QrControls } from "./qr-controls";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,17 @@ const DONE_MESSAGES: Record<string, string> = {
   activated: "QR снова работает.",
 };
 
-function Sticker({ svg, size }: { svg: string; size: "large" | "small" }) {
+function Sticker({
+  svg,
+  size,
+  name,
+  phone,
+}: {
+  svg: string;
+  size: "large" | "small";
+  name: string | null;
+  phone: string | null;
+}) {
   const large = size === "large";
   return (
     <div
@@ -27,6 +38,9 @@ function Sticker({ svg, size }: { svg: string; size: "large" | "small" }) {
       <p className={`font-extrabold uppercase leading-tight ${large ? "text-[5mm]" : "text-[3.2mm]"}`}>
         Нужна помощь?
       </p>
+      {name ? (
+        <p className={`font-bold leading-tight ${large ? "text-[4mm]" : "text-[2.8mm]"}`}>Меня зовут {name}</p>
+      ) : null}
       <div
         aria-hidden="true"
         className={large ? "w-[56mm]" : "w-[36mm]"}
@@ -36,20 +50,38 @@ function Sticker({ svg, size }: { svg: string; size: "large" | "small" }) {
       <p className={`font-semibold leading-tight ${large ? "text-[3.6mm]" : "text-[2.4mm]"}`}>
         Наведите камеру телефона — там инструкция и номер родителя
       </p>
-      <p className={`font-bold ${large ? "text-[3mm]" : "text-[2.2mm]"}`}>Meder</p>
+      {phone ? (
+        <p className={`font-extrabold leading-tight ${large ? "text-[4mm]" : "text-[2.6mm]"}`}>
+          Не открывается? Звоните: <span className="whitespace-nowrap">{phone}</span>
+        </p>
+      ) : null}
+      <p className={`font-bold ${large ? "text-[3mm]" : "text-[2.2mm]"}`}>Скорая 103 · 112 · Meder</p>
     </div>
   );
 }
 
+/** Адрес страницы печати с теми же настройками наклейки. */
+function qrHref(cardId: string, sheet: boolean, options: StickerOptions): string {
+  const query = new URLSearchParams();
+  if (sheet) query.set("layout", "sheet");
+  if (options.name) query.set("name", "1");
+  if (options.phoneIndex !== null) query.set("phone", String(options.phoneIndex));
+  const qs = query.toString();
+  return `/dashboard/cards/${cardId}/qr${qs ? `?${qs}` : ""}`;
+}
+
 export default async function QrPage({ params, searchParams }: PageProps<"/dashboard/cards/[id]/qr">) {
   const { id } = await params;
-  const { done, layout } = await searchParams;
+  const query = await searchParams;
+  const { done, layout } = query;
   const card = await getOwnCardForQr(id);
   if (!card) notFound();
 
   const url = cardUrl(card.public_code);
   const svg = await qrSvg(url);
   const sheet = layout === "sheet";
+  const options = parseStickerOptions(query, card.person_name, card.contacts);
+  const contacts = sortContacts(card.contacts);
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
 
   return (
@@ -60,8 +92,8 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
         </ButtonLink>
         <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">QR для печати: {card.person_name}</h1>
         <p className="mt-2 max-w-2xl text-base font-medium text-muted">
-          На наклейке нет имени и диагноза — только код. Всё остальное человек увидит,
-          когда отсканирует.
+          По умолчанию на наклейке нет имени и диагноза — только код. Всё остальное
+          человек увидит, когда отсканирует.
         </p>
       </div>
 
@@ -87,7 +119,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           </h2>
           <nav aria-label="Макет печати" className="flex flex-wrap gap-2.5">
             <Link
-              href={`/dashboard/cards/${card.id}/qr`}
+              href={qrHref(card.id, false, options)}
               aria-current={!sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 !sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
@@ -96,7 +128,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
               Одна наклейка 7 см
             </Link>
             <Link
-              href={`/dashboard/cards/${card.id}/qr?layout=sheet`}
+              href={qrHref(card.id, true, options)}
               aria-current={sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
@@ -107,16 +139,57 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           </nav>
         </div>
 
+        <form method="get" className="no-print sticker-card space-y-4 p-5">
+          {sheet ? <input type="hidden" name="layout" value="sheet" /> : null}
+          <fieldset>
+            <legend className="font-display text-lg text-ink">Если нет интернета</legend>
+            <p className="mt-1 text-sm font-medium text-muted">
+              Без связи QR не откроется. Эти строки прочитают и без него — но их увидит
+              любой, кто посмотрит на наклейку.
+            </p>
+            <label className="mt-3 flex items-center gap-2.5 font-semibold text-ink">
+              <input type="checkbox" name="name" value="1" defaultChecked={options.name !== null} className="size-5" />
+              Имя: «Меня зовут {firstName(card.person_name)}»
+            </label>
+          </fieldset>
+          {contacts.length > 0 ? (
+            <fieldset>
+              <legend className="font-semibold text-ink">Запасной номер</legend>
+              <div className="mt-2 space-y-2">
+                <label className="flex items-center gap-2.5 font-medium text-ink">
+                  <input type="radio" name="phone" value="" defaultChecked={options.phoneIndex === null} className="size-5" />
+                  Не печатать
+                </label>
+                {contacts.map((c, i) => (
+                  <label key={`${c.phone}-${i}`} className="flex items-center gap-2.5 font-medium text-ink">
+                    <input
+                      type="radio"
+                      name="phone"
+                      value={i}
+                      defaultChecked={options.phoneIndex === i}
+                      className="size-5"
+                    />
+                    {c.name} — {c.phone}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <button type="submit" className="sticker-btn sticker-btn-secondary min-h-11 px-4 py-1.5 text-sm">
+            Обновить наклейку
+          </button>
+        </form>
+
         <div className="print-area sticker-card overflow-x-auto bg-paper-2 p-5 sm:p-7">
           {sheet ? (
             <div className="mx-auto grid w-max grid-cols-3 gap-[5mm]">
               {Array.from({ length: 12 }, (_, i) => (
-                <Sticker key={i} svg={svg} size="small" />
+                <Sticker key={i} svg={svg} size="small" name={options.name} phone={options.phone} />
               ))}
             </div>
           ) : (
             <div className="flex justify-center">
-              <Sticker svg={svg} size="large" />
+              <Sticker svg={svg} size="large" name={options.name} phone={options.phone} />
             </div>
           )}
         </div>
