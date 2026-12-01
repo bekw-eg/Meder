@@ -15,6 +15,7 @@ import {
 import { FLAG_LABELS, type MedicAccessMode, type MedicalFlagType } from "@/lib/card-view";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { FLAG_TYPES, LIMITS } from "@/lib/validation/card";
+import { DEFAULT_SEIZURE_MINUTES, SEIZURE_MINUTES_OPTIONS } from "@/lib/seizure";
 import type { CardFormState } from "./actions";
 
 export interface CardFormInitial {
@@ -29,6 +30,8 @@ export interface CardFormInitial {
   showPhoto: boolean;
   hasPin: boolean;
   medicAccess: MedicAccessMode;
+  /** Порог таймера приступа в минутах; null — таймер выключен. */
+  seizureTimer: number | null;
   flags: { type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
@@ -45,6 +48,7 @@ export const EMPTY_CARD: CardFormInitial = {
   showPhoto: false,
   hasPin: false,
   medicAccess: "break_glass",
+  seizureTimer: null,
   flags: [],
   contacts: [{ name: "", relation: "", phone: "" }],
 };
@@ -706,6 +710,38 @@ export function CardForm({
               </div>
             </div>
           ) : null}
+        </div>
+
+        <div className="space-y-3 border-t border-rule pt-5">
+          <Field
+            id={id("seizureTimer")}
+            label="Таймер приступа на карточке"
+            hint={
+              <>
+                Кнопка «Начался приступ»: человек рядом засекает время, видит короткие правила, а после порога —
+                кнопку вызова 103. Вам приходят срочные уведомления о начале, превышении порога и конце приступа.{" "}
+                <strong className="text-ink">Кнопку видит любой, кто отсканирует QR</strong> — по ней можно понять, что
+                у человека бывают приступы. Обычно скорую вызывают, если приступ длится дольше{" "}
+                {DEFAULT_SEIZURE_MINUTES} минут; уточните порог у своего врача.
+              </>
+            }
+            error={errors.seizureTimer}
+          >
+            <select
+              id={id("seizureTimer")}
+              name="seizureTimer"
+              defaultValue={initial.seizureTimer === null ? "" : String(initial.seizureTimer)}
+              className={inputStyles}
+              {...invalid("seizureTimer")}
+            >
+              <option value="">Не показывать</option>
+              {SEIZURE_MINUTES_OPTIONS.map((m) => (
+                <option key={m} value={m}>
+                  Показывать, вызывать 103 после {m} мин{m === DEFAULT_SEIZURE_MINUTES ? " (обычно)" : ""}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
 
         <div className="rounded-2xl border border-rule bg-paper p-4">

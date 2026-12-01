@@ -24,13 +24,13 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, user_agent_short")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, user_agent_short")
       .eq("card_id", id)
       .order("scanned_at", { ascending: false })
       .limit(50),
@@ -54,6 +54,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     showPhoto: publicFields.photo,
     hasPin: Boolean(card.pin_hash),
     medicAccess: card.medic_access,
+    seizureTimer: card.seizure_timer_minutes,
     flags: [...card.medical_flags]
       .sort((a, b) => a.position - b.position)
       .map(({ type, note, visible_level }) => ({ type, note, visible_level })),

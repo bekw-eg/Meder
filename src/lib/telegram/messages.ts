@@ -1,5 +1,6 @@
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { formatAstana } from "@/lib/time";
+import { formatDuration, type SeizureEvent } from "@/lib/seizure";
 
 /** Тексты сообщений бота (parse_mode: HTML). Чистые функции — покрыты тестами. */
 
@@ -45,8 +46,7 @@ export function callMessage(personName: string, at: Date, target: CallTarget, co
     return `📞 <b>Срочно:</b> человек рядом с <b>${who}</b> звонит главному контакту${whom} — ${when} (Астана).`;
   }
   return (
-    `🚑 <b>Срочно:</b> человек рядом с <b>${who}</b> вызывает ${target} — ${when} (Астана).
-` +
+    `🚑 <b>Срочно:</b> человек рядом с <b>${who}</b> вызывает ${target} — ${when} (Астана).\n` +
     `Скорее всего, нужна экстренная помощь.`
   );
 }
@@ -87,4 +87,29 @@ export function recipientLinkedMessage(label: string): string {
     `Готово! Вы будете получать уведомления Meder как «${escapeHtml(label)}»: ` +
     "когда кто-то откроет QR-карточку, нажмёт «Позвонить» или отправит геопозицию.\n\nОтключить: /stop"
   );
+}
+
+/** Таймер приступа на карточке: начало и превышение порога — срочно, конец — итог. */
+export function seizureMessage(
+  personName: string,
+  at: Date,
+  event: SeizureEvent,
+  info: { minutes: number; durationS?: number | null },
+): string {
+  const who = escapeHtml(personName);
+  const when = formatAstana(at);
+  if (event === "start") {
+    return (
+      `⏱ <b>Срочно:</b> человек рядом с <b>${who}</b> отметил начало приступа — ${when} (Астана).\n` +
+      `На его экране идёт таймер; если приступ продлится дольше ${info.minutes} мин, ему предложат вызвать 103.`
+    );
+  }
+  if (event === "overdue") {
+    return (
+      `🚑 <b>Срочно:</b> приступ у <b>${who}</b> длится дольше ${info.minutes} мин — ${when} (Астана).\n` +
+      `Человеку рядом показана кнопка вызова 103.`
+    );
+  }
+  const duration = info.durationS != null ? `, длился ${formatDuration(info.durationS)}` : "";
+  return `✅ Приступ у <b>${who}</b> закончился${duration} — ${when} (Астана).`;
 }

@@ -1,4 +1,5 @@
 import type { ScanAccessLevel } from "@/lib/card-view";
+import { formatDuration } from "@/lib/seizure";
 import { formatAstana } from "@/lib/time";
 
 export interface ScanRow {
@@ -10,6 +11,9 @@ export interface ScanRow {
   accuracy_m: number | null;
   contact_called_at?: string | null;
   emergency_called_at?: string | null;
+  seizure_started_at?: string | null;
+  seizure_overdue_at?: string | null;
+  seizure_duration_s?: number | null;
   user_agent_short: string | null;
   cardName?: string;
 }
@@ -55,7 +59,7 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
                     публичный
                   </span>
                 )}
-                {row.contact_called_at || row.emergency_called_at ? (
+                {row.contact_called_at || row.emergency_called_at || row.seizure_started_at ? (
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     {row.contact_called_at ? (
                       <span className="inline-flex rounded-full border border-ink/25 bg-paper px-2.5 py-0.5 text-xs font-bold text-ink">
@@ -65,6 +69,19 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
                     {row.emergency_called_at ? (
                       <span className="inline-flex rounded-full border border-danger bg-danger-soft px-2.5 py-0.5 text-xs font-extrabold text-danger-strong">
                         вызов 103 / 112
+                      </span>
+                    ) : null}
+                    {row.seizure_started_at ? (
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${
+                          row.seizure_overdue_at
+                            ? "border-danger bg-danger-soft text-danger-strong"
+                            : "border-ink/25 bg-paper text-ink"
+                        }`}
+                      >
+                        приступ
+                        {row.seizure_duration_s != null ? ` ${formatDuration(row.seizure_duration_s)}` : ""}
+                        {row.seizure_overdue_at ? " · дольше порога" : ""}
                       </span>
                     ) : null}
                   </span>
