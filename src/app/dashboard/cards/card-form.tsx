@@ -16,6 +16,9 @@ import { FLAG_LABELS, type MedicAccessMode, type MedicalFlagType } from "@/lib/c
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { FLAG_TYPES, LIMITS } from "@/lib/validation/card";
 import { DEFAULT_SEIZURE_MINUTES, SEIZURE_MINUTES_OPTIONS } from "@/lib/seizure";
+import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
+import { ru } from "@/lib/i18n/dictionaries/ru";
+import { CommunicatorIcon } from "@/app/c/[code]/communicator-icons";
 import type { CardFormState } from "./actions";
 
 export interface CardFormInitial {
@@ -32,6 +35,8 @@ export interface CardFormInitial {
   medicAccess: MedicAccessMode;
   /** Порог таймера приступа в минутах; null — таймер выключен. */
   seizureTimer: number | null;
+  /** Картинки коммуникатора на карточке; пусто — выключен. */
+  communicator: CommunicatorItem[];
   flags: { type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
@@ -49,6 +54,7 @@ export const EMPTY_CARD: CardFormInitial = {
   hasPin: false,
   medicAccess: "break_glass",
   seizureTimer: null,
+  communicator: [],
   flags: [],
   contacts: [{ name: "", relation: "", phone: "" }],
 };
@@ -743,6 +749,33 @@ export function CardForm({
             </select>
           </Field>
         </div>
+
+        <fieldset className="space-y-3 border-t border-rule pt-5">
+          <legend className="text-sm font-bold text-ink">Картинки для общения</legend>
+          <p className="text-sm text-muted">
+            Если человек почти не говорит: на карточке появится кнопка с крупными картинками, которые он может показать
+            пальцем. Подписи — на языке того, кто сканирует. Отметьте нужные; ничего не отмечено — кнопки не будет.
+          </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {COMMUNICATOR_ITEMS.map((item) => (
+              <label
+                key={item}
+                className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2 text-sm font-semibold text-ink has-[:checked]:border-ink has-[:checked]:bg-surface"
+              >
+                <input
+                  type="checkbox"
+                  name="communicator"
+                  value={item}
+                  defaultChecked={initial.communicator.includes(item)}
+                  className="size-5 shrink-0 accent-accent"
+                />
+                <CommunicatorIcon item={item} className="size-6 shrink-0" />
+                <span className="min-w-0">{ru.communicator.items[item]}</span>
+              </label>
+            ))}
+          </div>
+          {errors.communicator ? <p className="font-bold text-danger-strong">{errors.communicator}</p> : null}
+        </fieldset>
 
         <div className="rounded-2xl border border-rule bg-paper p-4">
           <label className="flex cursor-pointer items-start gap-3">

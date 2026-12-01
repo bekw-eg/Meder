@@ -32,6 +32,7 @@ function cardColumns(d: CardFormValues, photoPath: string | null) {
     public_fields: { birth_year: d.showBirthYear, photo: Boolean(photoPath) && d.showPhoto },
     medic_access: d.medicAccess,
     seizure_timer_minutes: d.seizureTimer,
+    communicator: d.communicator,
     // Согласие подтверждается при каждом сохранении.
     consent_at: new Date().toISOString(),
   };

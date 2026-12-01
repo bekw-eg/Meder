@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MEDIC_ACCESS_MODES, type MedicalFlagType } from "@/lib/card-view";
 import { parseSeizureMinutes } from "@/lib/seizure";
+import { COMMUNICATOR_ITEMS, normalizeCommunicator } from "@/lib/communicator";
 
 /**
  * Валидация формы карточки. Ограничения совпадают с CHECK-ограничениями
@@ -126,6 +127,10 @@ export const cardFormSchema = z
       .transform((v) => parseSeizureMinutes(v))
       .refine((v) => v !== undefined, "Выберите порог из списка")
       .transform((v) => v ?? null),
+    communicator: z
+      .array(z.enum(COMMUNICATOR_ITEMS, "Неизвестная картинка"))
+      .max(COMMUNICATOR_ITEMS.length)
+      .transform((v) => normalizeCommunicator(v)),
     consent: z.literal(true, "Без согласия карточку сохранить нельзя"),
   })
   .transform((v) => ({
@@ -169,6 +174,7 @@ export function parseCardForm(
     removePin: formData.get("removePin") === "on",
     medicAccess: formData.get("medicAccess") ?? "",
     seizureTimer: formData.get("seizureTimer") ?? "",
+    communicator: formData.getAll("communicator"),
     consent: formData.get("consent") === "on",
   };
 
