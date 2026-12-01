@@ -14,7 +14,7 @@ export async function getOwnCardForQr(cardId: string) {
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("cards")
-    .select("id, person_name, public_code, is_active")
+    .select("id, person_name, public_code, is_active, contacts (name, phone, priority)")
     .eq("id", cardId)
     .maybeSingle();
   return data;
