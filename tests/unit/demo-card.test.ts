@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_MEDIC_PIN, getDemoCard } from "@/lib/demo-card";
+import { getDemoCard } from "@/lib/demo-card";
 import { LOCALES } from "@/lib/i18n";
 
 describe("демо-карточка", () => {
-  it("использует тестовый ПИН 1234", () => {
-    expect(DEMO_MEDIC_PIN).toBe("1234");
-  });
-
   it("разделяет публичные данные и данные для медика на всех языках", () => {
     for (const locale of LOCALES) {
       const { publicView, medicView } = getDemoCard(locale);

@@ -6,7 +6,7 @@
 | # | Этап | Ветка | Объём | Эффорт | Статус |
 |---|---|---|---|---|---|
 | 0 | Синхронизация README, единый `siteUrl()`, редирект со старого домена | `chore/plan-and-readme-sync` | S | low | ✅ |
-| 1 | Break-Glass: доступ медика без ПИН, срочное уведомление | `feat/break-glass` | L | high | ⏳ |
+| 1 | Break-Glass: доступ медика без ПИН, срочное уведомление | `feat/break-glass` | L | high | ✅ (e2e и pgTAP не прогнаны: нет Docker) |
 | 2 | Тихие уведомления / срочные тревоги (звонок, геопозиция, медданные) | `feat/alert-tiers` | M | medium | — |
 | 3 | SMS / WhatsApp с готовым текстом | `feat/quick-message` | S | low | — |
 | 4 | Наклейка «работает без интернета»: призыв, имя, запасной номер | `feat/offline-sticker` | S–M | medium | — |

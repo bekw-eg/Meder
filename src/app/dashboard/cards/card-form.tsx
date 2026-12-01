@@ -12,7 +12,7 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import { FLAG_LABELS, type MedicalFlagType } from "@/lib/card-view";
+import { FLAG_LABELS, type MedicAccessMode, type MedicalFlagType } from "@/lib/card-view";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { FLAG_TYPES, LIMITS } from "@/lib/validation/card";
 import type { CardFormState } from "./actions";
@@ -28,6 +28,7 @@ export interface CardFormInitial {
   showBirthYear: boolean;
   showPhoto: boolean;
   hasPin: boolean;
+  medicAccess: MedicAccessMode;
   flags: { type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
@@ -43,11 +44,25 @@ export const EMPTY_CARD: CardFormInitial = {
   showBirthYear: false,
   showPhoto: false,
   hasPin: false,
+  medicAccess: "break_glass",
   flags: [],
   contacts: [{ name: "", relation: "", phone: "" }],
 };
 
 type Action = (state: CardFormState, formData: FormData) => Promise<CardFormState>;
+
+const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: string }[] = [
+  {
+    value: "break_glass",
+    title: "Экстренный доступ — рекомендуем",
+    text: "Медик нажимает «Я медик» и подтверждает — данные открываются без кода, а вам сразу приходит срочное уведомление в Telegram. Нажать кнопку технически может любой, поэтому каждое такое открытие видно в журнале.",
+  },
+  {
+    value: "pin",
+    title: "Только по ПИН-коду",
+    text: "Данные откроет только тот, кто знает код. Если врач кода не знает и до вас не дозвонились, он их не увидит.",
+  },
+];
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -73,6 +88,7 @@ export function CardForm({
   const [contacts, setContacts] = useState(initial.contacts);
   const [previewName, setPreviewName] = useState(initial.personName);
   const [birthDateValue, setBirthDateValue] = useState(initial.birthDate);
+  const [medicAccess, setMedicAccess] = useState<MedicAccessMode>(initial.medicAccess);
 
   // Локальное состояние фото-превью и отмены/удаления.
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -528,7 +544,7 @@ export function CardForm({
             Медицинские метки
           </h2>
           <p className="mt-1 text-sm font-medium text-muted">
-            Пишите только то, что поможет в экстренной ситуации. По умолчанию метку видит только медик по ПИН-коду.
+            Пишите только то, что поможет в экстренной ситуации. По умолчанию метку видит только медик. Жизненно важное — аллергию на лекарства, кардиостимулятор, инсулин — лучше показать всем сразу.
           </p>
         </div>
 
@@ -567,8 +583,8 @@ export function CardForm({
                     }
                     className={inputStyles}
                   >
-                    <option value="medic">Только медик (по ПИН)</option>
-                    <option value="public">Все, кто отсканировал QR</option>
+                    <option value="medic">Только медик</option>
+                    <option value="public">Все сразу (жизненно важное)</option>
                   </select>
                 </Field>
               </div>
@@ -609,53 +625,87 @@ export function CardForm({
         ) : null}
       </section>
 
-      {/* 5. ПИН-код и согласие */}
-      <section aria-labelledby={id("pin")} className="sticker-card space-y-6 p-5 sm:p-7">
+      {/* 5. Доступ медика и согласие */}
+      <section aria-labelledby={id("medic")} className="sticker-card space-y-6 p-5 sm:p-7">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
-            <div>
-              <h2 id={id("pin")} className="font-display text-lg text-ink sm:text-xl">
-                ПИН-код для медика
-              </h2>
-              <p className="mt-1 text-sm font-medium text-muted">
-                4–8 цифр. Сообщите его врачу заранее или напишите на браслете. Мы храним только зашифрованный хэш —
-                восстановить ПИН нельзя, только задать новый.
-              </p>
-            </div>
-            <span
-              className={`sticker-badge text-xs ${
-                initial.hasPin ? "border-success/35 bg-success-soft text-ink" : "border-rule bg-paper text-muted"
-              }`}
-            >
-              {initial.hasPin ? "ПИН задан" : "ПИН не задан"}
-            </span>
+          <div className="border-b border-rule pb-4">
+            <h2 id={id("medic")} className="font-display text-lg text-ink sm:text-xl">
+              Как медик откроет скрытые данные
+            </h2>
+            <p className="mt-1 text-sm font-medium text-muted">
+              Скрытые метки, все контакты, дата рождения и фото (если оно не открыто всем).
+            </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-            <Field
-              id={id("pinInput")}
-              label={initial.hasPin ? "Новый ПИН" : "ПИН"}
-              hint={initial.hasPin ? "Оставьте пустым, чтобы не менять." : "4–8 цифр."}
-              error={errors.pin}
-            >
-              <input
-                id={id("pinInput")}
-                name="pin"
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                maxLength={8}
-                className={`${inputStyles} font-bold tracking-[0.25em]`}
-                {...invalid("pin")}
-              />
-            </Field>
-            {initial.hasPin ? (
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink">
-                <input type="checkbox" name="removePin" className="size-5 shrink-0 accent-accent" />
-                <span>Убрать ПИН</span>
+          <fieldset className="space-y-3">
+            <legend className="sr-only">Режим доступа медика</legend>
+            {MEDIC_ACCESS_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] p-4 ${
+                  medicAccess === option.value ? "border-ink bg-paper" : "border-rule bg-surface"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="medicAccess"
+                  value={option.value}
+                  checked={medicAccess === option.value}
+                  onChange={() => setMedicAccess(option.value)}
+                  className="mt-1 size-5 shrink-0 accent-accent"
+                />
+                <span>
+                  <span className="block font-bold text-ink">{option.title}</span>
+                  <span className="mt-0.5 block text-sm font-medium text-ink-2">{option.text}</span>
+                </span>
               </label>
-            ) : null}
-          </div>
+            ))}
+          </fieldset>
+          {errors.medicAccess ? <p className="font-bold text-danger-strong">{errors.medicAccess}</p> : null}
+
+          {medicAccess === "pin" ? (
+            <div className="space-y-4 rounded-2xl border border-rule bg-paper p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-muted">
+                  4–8 цифр. Сообщите его врачу заранее. Не пишите ПИН на браслете: его прочитает любой. Мы храним
+                  только зашифрованный хэш — восстановить ПИН нельзя, только задать новый.
+                </p>
+                <span
+                  className={`sticker-badge text-xs ${
+                    initial.hasPin ? "border-success/35 bg-success-soft text-ink" : "border-rule bg-paper text-muted"
+                  }`}
+                >
+                  {initial.hasPin ? "ПИН задан" : "ПИН не задан"}
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+                <Field
+                  id={id("pinInput")}
+                  label={initial.hasPin ? "Новый ПИН" : "ПИН"}
+                  hint={initial.hasPin ? "Оставьте пустым, чтобы не менять." : "4–8 цифр."}
+                  error={errors.pin}
+                >
+                  <input
+                    id={id("pinInput")}
+                    name="pin"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    maxLength={8}
+                    className={`${inputStyles} font-bold tracking-[0.25em]`}
+                    {...invalid("pin")}
+                  />
+                </Field>
+                {initial.hasPin ? (
+                  <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink">
+                    <input type="checkbox" name="removePin" className="size-5 shrink-0 accent-accent" />
+                    <span>Убрать ПИН</span>
+                  </label>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-rule bg-paper p-4">

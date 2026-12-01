@@ -9,6 +9,8 @@ import {
   type CardRecord,
   type ContactRecord,
   type FlagRecord,
+  type MedicAccessMode,
+  type ScanAccessLevel,
 } from "@/lib/card-view";
 
 /**
@@ -20,6 +22,7 @@ export interface LoadedCard {
   photoPath: string | null;
   ownerId: string;
   pinHash: string | null;
+  medicAccess: MedicAccessMode;
   flags: FlagRecord[];
   contacts: ContactRecord[];
 }
@@ -31,7 +34,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
   const { data, error } = await admin
     .from("cards")
     .select(
-      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
     )
     .eq("public_code", code)
     .maybeSingle();
@@ -58,6 +61,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
     photoPath: data.photo_path,
     ownerId: data.owner_id,
     pinHash: data.pin_hash,
+    medicAccess: data.medic_access,
     flags: data.medical_flags,
     contacts: data.contacts,
   };
@@ -79,29 +83,37 @@ export async function resolveCardPhotoForLevel(
  * Повторное открытие карточки с того же типа устройства за это время считаем
  * тем же сканированием: так переключение языка или перезагрузка страницы не
  * плодят записи в журнале, а кнопка геопозиции не теряет свой scanId.
+ * Для экстренного доступа то же окно защищает родителя от повторных тревог,
+ * если медик нажал кнопку дважды.
  */
 const SAME_SCAN_WINDOW_MS = 30_000;
+
+export interface ScanLogResult {
+  id: string | null;
+  /** false — это повтор открытия в пределах окна, уведомлять не нужно. */
+  isNew: boolean;
+}
 
 /** Запись в журнал. Ошибка журнала не должна мешать показать карточку. */
 export async function logScan(
   cardId: string,
-  level: AccessLevel,
+  level: ScanAccessLevel,
   userAgentShort: string | null,
-): Promise<string | null> {
+): Promise<ScanLogResult> {
   try {
     const admin = createAdminClient();
 
-    if (level === "public") {
+    if (level === "public" || level === "emergency") {
       const base = admin
         .from("scan_log")
         .select("id")
         .eq("card_id", cardId)
-        .eq("access_level", "public")
+        .eq("access_level", level)
         .gte("scanned_at", new Date(Date.now() - SAME_SCAN_WINDOW_MS).toISOString());
       const filtered =
         userAgentShort === null ? base.is("user_agent_short", null) : base.eq("user_agent_short", userAgentShort);
       const { data: existing } = await filtered.order("scanned_at", { ascending: false }).limit(1).maybeSingle();
-      if (existing) return existing.id;
+      if (existing) return { id: existing.id, isNew: false };
     }
 
     const { data, error } = await admin
@@ -110,10 +122,11 @@ export async function logScan(
       .select("id")
       .single();
     if (error) throw error;
-    return data.id;
+    return { id: data.id, isNew: true };
   } catch (err) {
     console.error("[public-card] scan log failed", err instanceof Error ? err.message : err);
-    return null;
+    // Без журнала всё равно уведомляем: лучше лишнее сообщение, чем пропущенное.
+    return { id: null, isNew: true };
   }
 }
 

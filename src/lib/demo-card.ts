@@ -1,8 +1,6 @@
 import type { CardView } from "./card-view";
 import type { Locale } from "./i18n";
 
-export const DEMO_MEDIC_PIN = "1234";
-
 const DEMO_CONTENT: Record<Locale, { publicView: CardView; medicView: CardView }> = {
   ru: {
     publicView: {

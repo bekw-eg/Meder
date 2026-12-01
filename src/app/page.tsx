@@ -61,7 +61,7 @@ export default async function Home() {
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper px-3 py-1 text-xs font-semibold text-muted">
                     <ShieldIcon className="size-3.5 shrink-0 text-ink-2" />
-                    <span>{t.heroPreview.medicPinBadge}</span>
+                    <span>{t.heroPreview.medicBadge}</span>
                   </span>
                 </div>
 

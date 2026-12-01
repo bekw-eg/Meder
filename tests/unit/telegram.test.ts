@@ -51,6 +51,15 @@ describe("тексты уведомлений", () => {
     expect(scanMessage("Арман", at, "public")).not.toContain("медика");
   });
 
+  it("экстренный доступ — срочное сообщение, отличное от ПИН", () => {
+    const text = scanMessage("<Арман>", at, "emergency");
+    expect(text).toContain("Срочно");
+    expect(text).toContain("экстренный доступ");
+    expect(text).toContain("&lt;Арман&gt;");
+    expect(text).toContain("01.12.2026 12:30");
+    expect(text).not.toContain("ПИН");
+  });
+
   it("сообщение о местоположении содержит ссылку на карту и точность", () => {
     const text = locationMessage("Арман", at, 51.128207, 71.43042, 23.4);
     expect(text).toContain(mapUrl(51.128207, 71.43042));

@@ -12,6 +12,7 @@ function form(overrides: Record<string, string> = {}) {
     flags: JSON.stringify([{ type: "autism", note: "", visible_level: "public" }]),
     contacts: JSON.stringify([{ name: "Айгерим", relation: "мама", phone: "+7 700 000 00 01" }]),
     pin: "",
+    medicAccess: "break_glass",
     consent: "on",
     ...overrides,
   };
@@ -28,6 +29,18 @@ describe("валидация формы карточки", () => {
     expect(res.data.birthYear).toBe(2017);
     expect(res.data.showBirthYear).toBe(false);
     expect(res.data.pin).toBe("");
+    expect(res.data.medicAccess).toBe("break_glass");
+  });
+
+  it("принимает только известный режим доступа медика", () => {
+    expect(parseCardForm(form({ medicAccess: "pin", pin: "2468" })).success).toBe(true);
+    const res = parseCardForm(form({ medicAccess: "open_to_all" }));
+    expect(res.success).toBe(false);
+    if (res.success) return;
+    expect(res.errors.medicAccess).toBeDefined();
+    const missing = form();
+    missing.delete("medicAccess");
+    expect(parseCardForm(missing).success).toBe(false);
   });
 
   it("требует согласие владельца", () => {

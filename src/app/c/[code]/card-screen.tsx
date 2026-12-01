@@ -1,6 +1,6 @@
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ButtonLink } from "@/components/ui";
-import type { CardView } from "@/lib/card-view";
+import type { CardView, MedicAccessMode } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
 import { birthLine } from "@/lib/i18n/format";
@@ -12,7 +12,6 @@ import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 
 export interface CardDemoConfig {
-  medicPin: string;
   medicView: CardView;
   bannerTitle: string;
   bannerText: string;
@@ -24,12 +23,14 @@ export interface CardDemoConfig {
 export async function CardScreen({
   code,
   view,
+  medicAccess = "pin",
   scanId = null,
   ownerPreview = false,
   demo,
 }: {
   code: string;
   view: CardView;
+  medicAccess?: MedicAccessMode;
   scanId?: string | null;
   ownerPreview?: boolean;
   demo?: CardDemoConfig;
@@ -199,7 +200,7 @@ export async function CardScreen({
         </section>
       ) : null}
 
-      {/* 5. Medic PIN Panel & Emergency Service Numbers */}
+      {/* 5. Medic Access Panel & Emergency Service Numbers */}
       <div className="mt-7">
         <MedicPanel
           code={code}
@@ -207,7 +208,8 @@ export async function CardScreen({
           labels={dict.medic}
           cardLabels={dict.card}
           flagLabels={dict.flags}
-          demo={demo ? { pin: demo.medicPin, view: demo.medicView } : undefined}
+          mode={demo ? "break_glass" : medicAccess}
+          demoView={demo?.medicView}
         />
       </div>
 

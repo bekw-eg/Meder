@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { CardView, MedicalFlagType } from "@/lib/card-view";
+import type { CardView, MedicAccessMode, MedicalFlagType } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
 import { fmt, type Locale } from "@/lib/i18n";
 import { birthDateWithAge } from "@/lib/i18n/format";
@@ -17,22 +17,153 @@ type State =
 
 type FlagLabels = Record<MedicalFlagType, string>;
 
-export function MedicPanel({
-  code,
-  locale,
-  labels,
-  cardLabels,
-  flagLabels,
-  demo,
-}: {
+interface PanelProps {
   code: string;
   locale: Locale;
   labels: MedicLabels;
   cardLabels: Dictionary["card"];
   flagLabels: FlagLabels;
-  demo?: { pin: string; view: CardView };
-}) {
-  const [state, setState] = useState<State>({ status: "closed" });
+  mode: MedicAccessMode;
+  /** Демо-страница: данные медика без сервера, журнала и уведомлений. */
+  demoView?: CardView;
+}
+
+export function MedicPanel(props: PanelProps) {
+  const [unlocked, setUnlocked] = useState<CardView | null>(null);
+
+  if (unlocked) {
+    return (
+      <MedicDetails
+        view={unlocked}
+        locale={props.locale}
+        labels={props.labels}
+        cardLabels={props.cardLabels}
+        flagLabels={props.flagLabels}
+      />
+    );
+  }
+  return props.mode === "break_glass" ? (
+    <BreakGlassPanel {...props} onUnlock={setUnlocked} />
+  ) : (
+    <PinPanel {...props} onUnlock={setUnlocked} />
+  );
+}
+
+/** Ответ сервера на запрос данных медика. */
+async function requestView(url: string, body: unknown): Promise<{ view?: CardView; error?: string }> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const data = (await res.json().catch(() => ({}))) as { view?: CardView; error?: string };
+  if (res.ok && data.view) return { view: data.view };
+  return { error: data.error ?? "generic" };
+}
+
+/**
+ * Break-Glass: кнопка → подтверждение → данные. Без кода, но с явным
+ * предупреждением, что родитель получит срочное уведомление.
+ */
+function BreakGlassPanel({
+  code,
+  labels,
+  demoView,
+  onUnlock,
+}: PanelProps & { onUnlock: (view: CardView) => void }) {
+  const [state, setState] = useState<Exclude<State, { status: "unlocked" }>>({ status: "closed" });
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const textId = useId();
+  const t = labels.breakGlass;
+
+  async function confirm() {
+    if (demoView) {
+      onUnlock(demoView);
+      return;
+    }
+    setState({ status: "loading" });
+    try {
+      const result = await requestView(`/c/${encodeURIComponent(code)}/emergency`, { confirm: true });
+      if (result.view) {
+        onUnlock(result.view);
+        return;
+      }
+      setState({
+        status: "open",
+        error: result.error === "generic" ? t.error : errorText(labels, result.error, t.error),
+      });
+    } catch {
+      setState({ status: "open", error: labels.errors.network });
+    }
+  }
+
+  if (state.status === "closed") {
+    return (
+      <button
+        ref={openButtonRef}
+        type="button"
+        onClick={() => {
+          setState({ status: "open" });
+          requestAnimationFrame(() => titleRef.current?.focus());
+        }}
+        className="sticker-btn sticker-btn-secondary min-h-16 w-full px-5 py-3 text-lg font-extrabold sm:text-xl"
+      >
+        <ShieldIcon />
+        <span>{t.open}</span>
+      </button>
+    );
+  }
+
+  const error = state.status === "open" ? state.error : undefined;
+  const loading = state.status === "loading";
+
+  return (
+    <section aria-labelledby={titleId} aria-describedby={textId} className="sticker-card p-5">
+      <h2 id={titleId} ref={titleRef} tabIndex={-1} className="font-display text-lg text-ink">
+        {t.title}
+      </h2>
+      <p id={textId} className="mt-1.5 font-medium text-ink-2">
+        {t.text}
+      </p>
+      {error ? (
+        <p role="alert" className="mt-2.5 text-sm font-bold text-danger-strong">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row-reverse">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void confirm()}
+          className="sticker-btn sticker-btn-ink min-h-14 flex-1 text-lg font-extrabold"
+        >
+          {loading ? t.loading : t.confirm}
+        </button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setState({ status: "closed" });
+            requestAnimationFrame(() => openButtonRef.current?.focus());
+          }}
+          className="sticker-btn sticker-btn-ghost min-h-14 px-5 text-base font-bold"
+        >
+          {t.cancel}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function PinPanel({
+  code,
+  labels,
+  onUnlock,
+}: PanelProps & { onUnlock: (view: CardView) => void }) {
+  const [state, setState] = useState<Exclude<State, { status: "unlocked" }>>({ status: "closed" });
   const inputRef = useRef<HTMLInputElement>(null);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const inputId = useId();
@@ -45,51 +176,19 @@ export function MedicPanel({
       return;
     }
 
-    if (demo) {
-      if (pin === demo.pin) {
-        setState({ status: "unlocked", view: demo.view });
-        return;
-      }
-      if (inputRef.current) inputRef.current.value = "";
-      setState({ status: "open", error: labels.errors.wrong_pin });
-      requestAnimationFrame(() => inputRef.current?.focus());
-      return;
-    }
-
     setState({ status: "loading" });
     try {
-      const res = await fetch(`/c/${encodeURIComponent(code)}/medic`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
-        cache: "no-store",
-      });
-      const body = (await res.json().catch(() => ({}))) as { view?: CardView; error?: string };
-      if (res.ok && body.view) {
-        setState({ status: "unlocked", view: body.view });
+      const result = await requestView(`/c/${encodeURIComponent(code)}/medic`, { pin });
+      if (result.view) {
+        onUnlock(result.view);
         return;
       }
       if (inputRef.current) inputRef.current.value = "";
-      setState({
-        status: "open",
-        error: errorText(labels, body.error),
-      });
+      setState({ status: "open", error: errorText(labels, result.error) });
     } catch {
       setState({ status: "open", error: labels.errors.network });
     }
     requestAnimationFrame(() => inputRef.current?.focus());
-  }
-
-  if (state.status === "unlocked") {
-    return (
-      <MedicDetails
-        view={state.view}
-        locale={locale}
-        labels={labels}
-        cardLabels={cardLabels}
-        flagLabels={flagLabels}
-      />
-    );
   }
 
   if (state.status === "closed") {
@@ -257,7 +356,7 @@ function MedicDetails({
 }
 
 /** Текст ошибки по коду ответа сервера; неизвестный код — общая ошибка. */
-function errorText(labels: MedicLabels, code: string | undefined): string {
+function errorText(labels: MedicLabels, code: string | undefined, fallback = labels.errors.generic): string {
   const known = labels.errors as Record<string, string>;
-  return (code && known[code]) || labels.errors.generic;
+  return (code && known[code]) || fallback;
 }

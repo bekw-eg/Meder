@@ -40,7 +40,7 @@ insert into auth.identities (
 
 insert into public.cards (
   id, public_code, owner_id, person_name, birth_year, summary,
-  do_list, dont_list, public_fields, pin_hash, is_active, consent_at
+  do_list, dont_list, public_fields, pin_hash, medic_access, is_active, consent_at
 ) values (
   '22222222-2222-4222-8222-222222222222',
   'demo-arman-7Kq2xP9m',
@@ -61,6 +61,9 @@ insert into public.cards (
   '{"birth_year": true}',
   -- scrypt-хэш тестового ПИН 2468
   'scrypt$16384$8$1$us221voDXHW4Zh5vpZfI1w$HXnebKhEoyaHqQ7XdvQ3L4p5Vaj1gWbySMveQRto0tM',
+  -- Режим ПИН: на нём построен основной e2e-сценарий; экстренный доступ
+  -- тест включает сам.
+  'pin',
   true,
   now()
 );

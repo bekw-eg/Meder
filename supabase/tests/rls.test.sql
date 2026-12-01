@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(26);
+select plan(30);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -23,6 +23,11 @@ select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
   'anon не может выполнять ни одну функцию public'
+);
+
+select ok(
+  'emergency' = any(enum_range(null::public.access_level)::text[]),
+  'в журнале есть уровень emergency (экстренный доступ)'
 );
 
 -- Второй пользователь, у которого нет карточек.
@@ -91,6 +96,15 @@ select throws_ok(
 );
 
 select lives_ok(
+  $$ update public.cards set medic_access = 'break_glass' where id = '22222222-2222-4222-8222-222222222222' $$,
+  'владелец переключает режим доступа медика'
+);
+select is(
+  (select medic_access::text from public.cards where id = '22222222-2222-4222-8222-222222222222'),
+  'break_glass', 'режим доступа медика сохранён'
+);
+
+select lives_ok(
   $$ select public.replace_card_details(
        '22222222-2222-4222-8222-222222222222',
        '[{"type": "autism", "note": "", "visible_level": "public"}]',
@@ -110,6 +124,10 @@ select is((select count(*)::int from public.cards), 0, 'чужой пользо�
 select is_empty(
   $$ update public.cards set summary = 'взлом' where id = '22222222-2222-4222-8222-222222222222' returning id $$,
   'чужой пользователь не может изменить карточку'
+);
+select is_empty(
+  $$ update public.cards set medic_access = 'pin' where id = '22222222-2222-4222-8222-222222222222' returning id $$,
+  'чужой пользователь не может сменить режим доступа медика'
 );
 select throws_ok(
   $$ select public.replace_card_details('22222222-2222-4222-8222-222222222222', '[]', '[]') $$,

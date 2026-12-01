@@ -6,10 +6,18 @@
  *
  *  public — любой по QR: имя, главное, «делай / не делай», ОДИН главный
  *           контакт, метки уровня public, поля, разрешённые в public_fields.
- *  medic  — после ПИН-кода: плюс все метки, все контакты, год рождения и фото.
+ *  medic  — после ПИН-кода или экстренного доступа (Break-Glass): плюс все
+ *           метки, все контакты, год рождения и фото.
  */
 
 export type AccessLevel = "public" | "medic";
+
+/** Уровень в журнале: emergency — данные медика открыты кнопкой без ПИН. */
+export type ScanAccessLevel = AccessLevel | "emergency";
+
+/** Как медик получает данные уровня medic (выбирает владелец). */
+export type MedicAccessMode = "break_glass" | "pin";
+export const MEDIC_ACCESS_MODES = ["break_glass", "pin"] as const satisfies readonly MedicAccessMode[];
 
 export type MedicalFlagType =
   | "pacemaker"
