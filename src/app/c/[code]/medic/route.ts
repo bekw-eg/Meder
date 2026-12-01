@@ -23,7 +23,8 @@ function json(body: unknown, status = 200) {
  *
  * - лимит 5 попыток на карточку за 15 минут (считается в БД атомарно);
  * - ПИН сравнивается в постоянное время;
- * - если ПИН не задан, ответ такой же, как при неверном ПИН.
+ * - если ПИН не задан или карточка в режиме экстренного доступа, ответ такой
+ *   же, как при неверном ПИН.
  */
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic">) {
   const { code } = await ctx.params;
@@ -33,6 +34,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic"
 
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
+  if (loaded.medicAccess !== "pin") return json({ error: "wrong_pin" }, 401);
 
   const attempt = await registerPinAttempt(loaded.card.id);
   if (attempt === "limited") return json({ error: "too_many_attempts" }, 429);

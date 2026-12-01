@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { MedicalFlagType } from "@/lib/card-view";
+import { MEDIC_ACCESS_MODES, type MedicalFlagType } from "@/lib/card-view";
 
 /**
  * Валидация формы карточки. Ограничения совпадают с CHECK-ограничениями
@@ -118,6 +118,7 @@ export const cardFormSchema = z
       .default("")
       .refine((v) => v === "" || /^[0-9]{4,8}$/.test(v), "ПИН — от 4 до 8 цифр"),
     removePin: z.boolean(),
+    medicAccess: z.enum(MEDIC_ACCESS_MODES, "Выберите, как медик откроет данные"),
     consent: z.literal(true, "Без согласия карточку сохранить нельзя"),
   })
   .transform((v) => ({
@@ -159,6 +160,7 @@ export function parseCardForm(
     contacts: parseJsonArray(formData.get("contacts")),
     pin: formData.get("pin") ?? "",
     removePin: formData.get("removePin") === "on",
+    medicAccess: formData.get("medicAccess") ?? "",
     consent: formData.get("consent") === "on",
   };
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendLocation, sendMessage } from "@/lib/telegram/api";
+import type { ScanAccessLevel } from "@/lib/card-view";
 import { locationMessage, scanMessage } from "@/lib/telegram/messages";
 
 /**
@@ -16,12 +17,15 @@ async function ownerChatId(ownerId: string): Promise<number | null> {
   return data?.telegram_chat_id ?? null;
 }
 
-/** Открытие карточки. Обычные открытия — не чаще раза в 60 секунд на карточку. */
+/**
+ * Открытие карточки. Обычные открытия — не чаще раза в 60 секунд на карточку.
+ * Экстренный доступ и вход по ПИН уходят всегда (повторы отсекает журнал).
+ */
 export async function notifyScan(params: {
   cardId: string;
   ownerId: string;
   personName: string;
-  level: "public" | "medic";
+  level: ScanAccessLevel;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;

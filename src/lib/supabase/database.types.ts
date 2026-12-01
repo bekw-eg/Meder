@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "cards": {
                   Row: {
-                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
+                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -159,7 +159,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_level": "public"|"medic","medical_flag_type": "pacemaker"|"epilepsy"|"autism"|"cerebral_palsy"|"diabetes"|"allergy"|"other","visibility_level": "public"|"medic"
+            "access_level": "public"|"medic"|"emergency","medic_access_mode": "break_glass"|"pin","medical_flag_type": "pacemaker"|"epilepsy"|"autism"|"cerebral_palsy"|"diabetes"|"allergy"|"other","visibility_level": "public"|"medic"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -275,7 +275,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_level": ["public", "medic"],"medical_flag_type": ["pacemaker", "epilepsy", "autism", "cerebral_palsy", "diabetes", "allergy", "other"],"visibility_level": ["public", "medic"]
+            "access_level": ["public", "medic", "emergency"],"medic_access_mode": ["break_glass", "pin"],"medical_flag_type": ["pacemaker", "epilepsy", "autism", "cerebral_palsy", "diabetes", "allergy", "other"],"visibility_level": ["public", "medic"]
           }
         }
 } as const

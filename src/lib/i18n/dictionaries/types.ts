@@ -29,7 +29,7 @@ export interface Dictionary {
     reassurance: string;
     heroPreview: {
       statusBadge: string;
-      medicPinBadge: string;
+      medicBadge: string;
       personName: string;
       personHint: string;
       doItem: string;
@@ -96,6 +96,15 @@ export interface Dictionary {
     birthDate: string;
     noFlags: string;
     allContacts: string;
+    breakGlass: {
+      open: string;
+      title: string;
+      text: string;
+      confirm: string;
+      cancel: string;
+      loading: string;
+      error: string;
+    };
     errors: {
       wrong_pin: string;
       too_many_attempts: string;
@@ -104,6 +113,7 @@ export interface Dictionary {
       unavailable: string;
       generic: string;
       network: string;
+      not_available: string;
     };
   };
   location: {

@@ -79,6 +79,40 @@ test("лимит попыток ПИН: после 5 неверных вводо
   await expect(page.getByRole("heading", { name: "Данные для медика" })).toHaveCount(0);
 });
 
+test("экстренный доступ: медик открывает данные без кода, владелец видит это в журнале", async ({ page, request }) => {
+  await resetDemoState("break_glass");
+
+  await page.goto(`/c/${DEMO.code}`);
+  await expect(page.getByText("вальпроевая")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Я медик — ввести код" })).toHaveCount(0);
+
+  // Кнопка → предупреждение о срочном уведомлении → данные.
+  await page.getByRole("button", { name: "Я медик — открыть медданные" }).click();
+  await expect(page.getByRole("heading", { name: "Открыть медицинские данные?" })).toBeVisible();
+  await expect(page.getByText(/срочное уведомление/)).toBeVisible();
+  await page.getByRole("button", { name: "Да, открыть" }).click();
+  await expect(page.getByRole("heading", { name: "Данные для медика" })).toBeVisible();
+  await expect(page.getByText(/вальпроевая кислота/)).toBeVisible();
+
+  // В этом режиме ПИН не работает, а без подтверждения данные не отдаются.
+  const byPin = await request.post(`/c/${DEMO.code}/medic`, { data: { pin: DEMO.pin } });
+  expect(byPin.status()).toBe(401);
+  const noConfirm = await request.post(`/c/${DEMO.code}/emergency`, { data: {} });
+  expect(noConfirm.status()).toBe(400);
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(DEMO.ownerEmail);
+  await page.getByLabel("Пароль").fill(DEMO.ownerPassword);
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("table tbody tr").filter({ hasText: "экстренный доступ" })).toHaveCount(1);
+});
+
+test("экстренный доступ выключен в режиме ПИН", async ({ request }) => {
+  const res = await request.post(`/c/${DEMO.code}/emergency`, { data: { confirm: true } });
+  expect(res.status()).toBe(403);
+});
+
 test("отозванная карточка и несуществующий код выглядят одинаково", async ({ page, request }) => {
   const missing = await page.goto("/c/doesNotExist12345");
   expect(missing?.status()).toBe(404);

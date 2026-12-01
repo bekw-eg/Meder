@@ -1,9 +1,10 @@
+import type { ScanAccessLevel } from "@/lib/card-view";
 import { formatAstana } from "@/lib/time";
 
 export interface ScanRow {
   id: string;
   scanned_at: string;
-  access_level: "public" | "medic";
+  access_level: ScanAccessLevel;
   lat: number | null;
   lng: number | null;
   accuracy_m: number | null;
@@ -39,7 +40,11 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
               <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatAstana(row.scanned_at)}</td>
               {showCard ? <td className="px-4 py-3 font-bold">{row.cardName}</td> : null}
               <td className="px-4 py-3">
-                {row.access_level === "medic" ? (
+                {row.access_level === "emergency" ? (
+                  <span className="inline-flex rounded-full border border-danger bg-danger-soft px-2.5 py-0.5 text-xs font-extrabold text-danger-strong">
+                    экстренный доступ
+                  </span>
+                ) : row.access_level === "medic" ? (
                   <span className="inline-flex rounded-full border border-danger/35 bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger-strong">
                     медик (ПИН)
                   </span>

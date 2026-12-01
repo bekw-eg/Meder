@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CardScreen } from "@/app/c/[code]/card-screen";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { DEMO_MEDIC_PIN, getDemoCard } from "@/lib/demo-card";
+import { getDemoCard } from "@/lib/demo-card";
 import { getDict } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +24,6 @@ export default async function DemoPage() {
         code="demo"
         view={publicView}
         demo={{
-          medicPin: DEMO_MEDIC_PIN,
           medicView,
           bannerTitle: dict.demo.bannerTitle,
           bannerText: dict.demo.bannerText,

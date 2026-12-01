@@ -22,7 +22,7 @@ export const en: Dictionary = {
     reassurance: "Free · works without an app · 2-minute setup",
     heroPreview: {
       statusBadge: "Emergency card",
-      medicPinBadge: "Medic PIN",
+      medicBadge: "Medic access",
       personName: "Arman, 9 y.o.",
       personHint: "Autism · non-verbal, loud noise can overwhelm",
       doItem: "Speak calmly, show this screen and give one step of space",
@@ -36,7 +36,7 @@ export const en: Dictionary = {
     steps: [
       {
         title: "A parent fills in the card",
-        text: "The key point about the person in 1–2 sentences, what to do and what not to do, who to call. Medical details can be hidden behind a PIN for medics.",
+        text: "The key point about the person in 1–2 sentences, what to do and what not to do, who to call. Medical details are hidden from passers-by: a medic opens them with one tap, and you get an alert right away.",
       },
       {
         title: "Prints the QR",
@@ -75,7 +75,7 @@ export const en: Dictionary = {
       },
       {
         q: "What is public and what stays hidden?",
-        a: "Anyone sees only the name, short what-to-do / what-not-to-do guidance, and the main contact. Medical details, birth year, and extra contacts are locked behind a medic PIN.",
+        a: "Anyone sees only the name, short what-to-do / what-not-to-do guidance, and the main contact. Medical details, birth year, and extra contacts are hidden: a medic opens them with the emergency access button (you get an urgent alert right away) or with a PIN, if you chose that mode.",
       },
       {
         q: "What if the sticker or bracelet is lost?",
@@ -91,10 +91,10 @@ export const en: Dictionary = {
   demo: {
     metaTitle: "Emergency card example",
     metaDescription:
-      "Interactive demo of a Meder QR emergency card: help instructions, safe demo call/location buttons and medic PIN 1234.",
+      "Interactive demo of a Meder QR emergency card: help instructions, safe demo call/location buttons and emergency medic access.",
     bannerTitle: "Interactive card example",
     bannerText:
-      "This is an example emergency card. Try tapping the buttons and entering medic PIN 1234.",
+      "This is an example emergency card. Try tapping the buttons, including “I'm a medic”.",
     createCta: "Create your own card",
     callDemoMessage:
       "Demo mode: on a real card, this immediately starts a call to +7 700 000 00 00.",
@@ -113,7 +113,7 @@ export const en: Dictionary = {
     dontTitle: "What not to do",
     flagsTitle: "Important to know",
     footerNote:
-      "This card was filled in by a parent or a close person. Medical data is hidden and available to a medic with a code. If the parent has connected Telegram, they get a message when the card is opened. Your location is never sent unless you tap the button and allow it.",
+      "This card was filled in by a parent or a close person. Medical data is hidden from casual view: a medic can open it, and the parent learns about it right away. If the parent has connected Telegram, they get a message when the card is opened. Your location is never sent unless you tap the button and allow it.",
     yearOfBirth: "Born {year}",
     ageApprox: "(about {age} {unit})",
     ageUnitOne: "years old",
@@ -125,7 +125,7 @@ export const en: Dictionary = {
   medic: {
     open: "I'm a medic — enter code",
     label: "Medic code",
-    hint: "The parent gives you the code, or it is written on the bracelet.",
+    hint: "The parent or a close person gives you the code.",
     submit: "Show medical data",
     cancel: "Cancel",
     loading: "Checking…",
@@ -134,6 +134,15 @@ export const en: Dictionary = {
     birthDate: "Date of birth: {date}",
     noFlags: "No medical flags listed.",
     allContacts: "All contacts",
+    breakGlass: {
+      open: "I'm a medic — open medical data",
+      title: "Open medical data?",
+      text: "Open it only if the person needs help. The parent gets an urgent alert right away, and the access is recorded in the log.",
+      confirm: "Yes, open",
+      cancel: "Cancel",
+      loading: "Opening…",
+      error: "Could not open the data. Please try again.",
+    },
     errors: {
       wrong_pin: "The code is wrong. Check the digits and try again.",
       too_many_attempts: "Too many attempts. Try again in 15 minutes.",
@@ -142,6 +151,7 @@ export const en: Dictionary = {
       unavailable: "The service is temporarily unavailable. Try again later.",
       generic: "Could not check the code. Please try again.",
       network: "No connection. Please try again.",
+      not_available: "Emergency access is turned off for this card.",
     },
   },
   location: {
@@ -194,9 +204,9 @@ export const en: Dictionary = {
           {
             text: "The card: the person's name, the key point, what to do and what not to do, year of birth (if you entered it), medical flags and contacts.",
           },
-          { text: "The medic PIN — only as a scrypt hash. We do not know the PIN itself." },
+          { text: "The medic PIN (if you chose that mode) — only as a scrypt hash. We do not know the PIN itself." },
           {
-            text: "The card's open log: time, access level (regular or medic), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
+            text: "The card's open log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
           },
           { text: "If you connect Telegram — the id of your chat with the bot, to send notifications." },
         ],
@@ -214,7 +224,7 @@ export const en: Dictionary = {
             lead: "Anyone who scanned the QR:",
             text: "the name, the key point, “what to do / what not to do”, the main contact and whatever you marked as visible to everyone.",
           },
-          { lead: "A medic with the PIN:", text: "additionally all medical flags, all contacts and the year of birth." },
+          { lead: "A medic:", text: "additionally all medical flags, all contacts and the year of birth. In emergency access mode the data opens with the “I'm a medic” button, no code — technically anyone can tap it, so every such opening is logged and sent to you as an urgent alert at once. In PIN mode — only with the code." },
           { lead: "You:", text: "everything, including the open log." },
           {
             text: "Data is stored in a Supabase database with row-level access rules: other Meder users cannot see your cards.",
@@ -230,7 +240,7 @@ export const en: Dictionary = {
       {
         title: "If the QR is lost or stolen",
         paragraphs: [
-          "In the dashboard you can switch the QR off or issue a new code — the old one stops working immediately. A stranger with the code sees only what you allowed everyone to see; medical details are behind the PIN.",
+          "In the dashboard you can switch the QR off or issue a new code — the old one stops working immediately. A stranger with the code sees only what you allowed everyone to see; medical details open only via emergency access (with an alert to you) or with the PIN.",
         ],
       },
       {

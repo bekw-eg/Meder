@@ -33,7 +33,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
   const ua = (await headers()).get("user-agent");
   let scanId: string | null = null;
   if (!isOwnerPreview && !isLikelyBot(ua)) {
-    scanId = await logScan(loaded.card.id, "public", shortUserAgent(ua));
+    scanId = (await logScan(loaded.card.id, "public", shortUserAgent(ua))).id;
     // Уведомление уходит уже после ответа: карточка открывается без ожидания Telegram.
     after(() =>
       notifyScan({
@@ -47,5 +47,13 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
 
   const photoUrl = await resolveCardPhotoForLevel(loaded, "public");
   const view = buildCardView({ ...loaded.card, photo_url: photoUrl }, loaded.flags, loaded.contacts, "public");
-  return <CardScreen code={code} view={view} scanId={scanId} ownerPreview={isOwnerPreview} />;
+  return (
+    <CardScreen
+      code={code}
+      view={view}
+      medicAccess={loaded.medicAccess}
+      scanId={scanId}
+      ownerPreview={isOwnerPreview}
+    />
+  );
 }

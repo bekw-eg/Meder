@@ -12,6 +12,7 @@ import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/vali
 export type CardFormState = { errors?: FieldErrors };
 
 const GENERIC_ERROR = "Не удалось сохранить карточку. Попробуйте ещё раз.";
+const PIN_REQUIRED = "Для режима «Только по ПИН-коду» задайте ПИН или выберите экстренный доступ.";
 
 function extractPhotoFile(formData: FormData): File | null {
   const entry = formData.get("photo");
@@ -29,6 +30,7 @@ function cardColumns(d: CardFormValues, photoPath: string | null) {
     do_list: d.doList,
     dont_list: d.dontList,
     public_fields: { birth_year: d.showBirthYear, photo: Boolean(photoPath) && d.showPhoto },
+    medic_access: d.medicAccess,
     // Согласие подтверждается при каждом сохранении.
     consent_at: new Date().toISOString(),
   };
@@ -39,6 +41,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   const parsed = parseCardForm(formData);
   if (!parsed.success) return { errors: parsed.errors };
   const d = parsed.data;
+  if (d.medicAccess === "pin" && !d.pin) return { errors: { pin: PIN_REQUIRED } };
 
   const photoFile = extractPhotoFile(formData);
   let uploadedPath: string | null = null;
@@ -48,7 +51,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
     uploadedPath = upload.path;
   }
 
-  const pinHash = d.pin ? await hashPin(d.pin) : null;
+  const pinHash = d.medicAccess === "pin" && d.pin ? await hashPin(d.pin) : null;
 
   let cardId: string | null = null;
   // Коллизия 16-символьного случайного кода практически невозможна, но обрабатываем её.
@@ -98,13 +101,17 @@ export async function updateCard(
 
   const { data: existing, error: fetchError } = await supabase
     .from("cards")
-    .select("photo_path")
+    .select("photo_path, pin_hash")
     .eq("id", cardId)
     .maybeSingle();
   if (fetchError || !existing) {
     console.error("[cards] load existing failed", fetchError?.message);
     return { errors: { form: GENERIC_ERROR } };
   }
+
+  // В режиме ПИН без кода медик не открыл бы данные вовсе.
+  const willHavePin = Boolean(d.pin) || (Boolean(existing.pin_hash) && !d.removePin);
+  if (d.medicAccess === "pin" && !willHavePin) return { errors: { pin: PIN_REQUIRED } };
 
   const oldPhotoPath = existing.photo_path;
   const photoFile = extractPhotoFile(formData);
@@ -121,8 +128,11 @@ export async function updateCard(
   }
 
   const patch: TablesUpdate<"cards"> = cardColumns(d, nextPhotoPath);
-  if (d.removePin) patch.pin_hash = null;
-  else if (d.pin) patch.pin_hash = await hashPin(d.pin);
+  // ПИН меняем только в режиме ПИН: в экстренном режиме поле скрыто.
+  if (d.medicAccess === "pin") {
+    if (d.removePin) patch.pin_hash = null;
+    else if (d.pin) patch.pin_hash = await hashPin(d.pin);
+  }
 
   // RLS гарантирует, что обновится только своя карточка.
   const { data, error } = await supabase.from("cards").update(patch).eq("id", cardId).select("id").maybeSingle();

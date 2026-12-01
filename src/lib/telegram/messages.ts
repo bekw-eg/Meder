@@ -1,3 +1,4 @@
+import type { ScanAccessLevel } from "@/lib/card-view";
 import { formatAstana } from "@/lib/time";
 
 /** Тексты сообщений бота (parse_mode: HTML). Чистые функции — покрыты тестами. */
@@ -10,9 +11,16 @@ export function mapUrl(lat: number, lng: number): string {
   return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
-export function scanMessage(personName: string, at: Date, level: "public" | "medic"): string {
+export function scanMessage(personName: string, at: Date, level: ScanAccessLevel): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
+  if (level === "emergency") {
+    return (
+      `🚨 <b>Срочно:</b> медицинские данные <b>${who}</b> открыли через экстренный доступ — ${when} (Астана).
+` +
+      `Скорее всего, человеку нужна помощь и рядом медик. Держите телефон под рукой: вам могут позвонить.`
+    );
+  }
   if (level === "medic") {
     return `🩺 Карточку <b>${who}</b> открыли с ПИН-кодом медика — ${when} (Астана).`;
   }

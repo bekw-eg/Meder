@@ -11,9 +11,10 @@ export const DEMO = {
 
 /**
  * Возвращает демо-карточку в исходное состояние: сбрасывает счётчик попыток ПИН,
- * журнал и антидребезг. Работает только с локальным Supabase.
+ * журнал и антидребезг, ставит режим доступа медика (по умолчанию — ПИН, как в seed).
+ * Работает только с локальным Supabase.
  */
-export async function resetDemoState(): Promise<void> {
+export async function resetDemoState(medicAccess: "pin" | "break_glass" = "pin"): Promise<void> {
   const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
   assertLocal(url);
 
@@ -28,7 +29,7 @@ export async function resetDemoState(): Promise<void> {
   const res = await fetch(`${url}/rest/v1/cards?id=eq.${DEMO.cardId}`, {
     method: "PATCH",
     headers,
-    body: JSON.stringify({ last_notified_at: null, is_active: true, public_code: DEMO.code }),
+    body: JSON.stringify({ last_notified_at: null, is_active: true, public_code: DEMO.code, medic_access: medicAccess }),
   });
   if (!res.ok) throw new Error(`reset card: ${res.status} ${await res.text()}`);
 }
