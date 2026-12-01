@@ -62,6 +62,7 @@ export interface Dictionary {
     bannerTitle: string;
     bannerText: string;
     createCta: string;
+    messageDemoMessage: string;
     callDemoMessage: string;
     locationDemoMessage: string;
   };
@@ -71,6 +72,12 @@ export interface Dictionary {
     previewBanner: string;
     photoAlt: string;
     call: string;
+    messageHint: string;
+    messageText: string;
+    smsButton: string;
+    whatsappButton: string;
+    smsAriaLabel: string;
+    whatsappAriaLabel: string;
     noContact: string;
     doTitle: string;
     dontTitle: string;

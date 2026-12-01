@@ -8,6 +8,8 @@ import { getDict } from "@/lib/i18n/server";
 import { DemoCallButton } from "./demo-call-button";
 import { EmergencyNumbers } from "./emergency-numbers";
 import { PhoneIcon } from "./icons";
+import { QuickMessage } from "./quick-message";
+import { smsHref, whatsappHref } from "@/lib/quick-message";
 import { TrackedCallLink } from "./tracked-call-link";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
@@ -18,6 +20,7 @@ export interface CardDemoConfig {
   bannerText: string;
   createCta: string;
   callDemoMessage: string;
+  messageDemoMessage: string;
   locationDemoMessage: string;
 }
 
@@ -44,6 +47,8 @@ export async function CardScreen({
     ? `${fmt(t.call, { name: primary.name })}${primary.relation ? ` (${primary.relation})` : ""}`
     : "";
   const showLocation = Boolean(scanId || demo?.locationDemoMessage);
+  const messageText = fmt(t.messageText, { name: view.personName });
+  const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
@@ -120,6 +125,26 @@ export async function CardScreen({
               <span className="min-w-0 break-words">{callLabel}</span>
             </TrackedCallLink>
           )
+        ) : null}
+        {primary ? (
+          <QuickMessage
+            hint={t.messageHint}
+            sms={{
+              href: smsHref(primary.phone, messageText),
+              label: t.smsButton,
+              ariaLabel: fmt(t.smsAriaLabel, { name: primary.name }),
+            }}
+            whatsapp={
+              whatsappLink
+                ? {
+                    href: whatsappLink,
+                    label: t.whatsappButton,
+                    ariaLabel: fmt(t.whatsappAriaLabel, { name: primary.name }),
+                  }
+                : null
+            }
+            demoMessage={demo?.messageDemoMessage}
+          />
         ) : (
           <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-4 font-bold text-danger-strong">
             {t.noContact}
