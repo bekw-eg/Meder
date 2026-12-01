@@ -8,6 +8,8 @@ export interface ScanRow {
   lat: number | null;
   lng: number | null;
   accuracy_m: number | null;
+  contact_called_at?: string | null;
+  emergency_called_at?: string | null;
   user_agent_short: string | null;
   cardName?: string;
 }
@@ -53,6 +55,20 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
                     публичный
                   </span>
                 )}
+                {row.contact_called_at || row.emergency_called_at ? (
+                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    {row.contact_called_at ? (
+                      <span className="inline-flex rounded-full border border-ink/25 bg-paper px-2.5 py-0.5 text-xs font-bold text-ink">
+                        звонили контакту
+                      </span>
+                    ) : null}
+                    {row.emergency_called_at ? (
+                      <span className="inline-flex rounded-full border border-danger bg-danger-soft px-2.5 py-0.5 text-xs font-extrabold text-danger-strong">
+                        вызов 103 / 112
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
               </td>
               <td className="px-4 py-3">
                 {row.lat !== null && row.lng !== null ? (

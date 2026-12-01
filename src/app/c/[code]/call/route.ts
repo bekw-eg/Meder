@@ -1,0 +1,61 @@
+import { after, NextResponse } from "next/server";
+import { z } from "zod";
+import { notifyCall } from "@/lib/notify";
+import { loadActiveCard } from "@/lib/public-card";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * POST /c/[code]/call { scanId, target } — сканирующий нажал «Позвонить»
+ * (target: contact) или 103 / 112. Приходит через navigator.sendBeacon, звонок
+ * не ждёт ответа. Отметка ставится в его открытии карточки один раз на каждый
+ * вид звонка, только тогда владельцу уходит срочное уведомление.
+ */
+const bodySchema = z.object({
+  scanId: z.uuid(),
+  target: z.enum(["contact", "103", "112"]),
+});
+
+// Отметить звонок можно в течение часа после открытия карточки (как геопозицию).
+const SCAN_TTL_MS = 60 * 60 * 1000;
+
+function json(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">) {
+  const { code } = await ctx.params;
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "bad_request" }, 400);
+  const { scanId, target } = parsed.data;
+
+  const loaded = await loadActiveCard(code);
+  if (!loaded) return json({ error: "not_found" }, 404);
+
+  const column = target === "contact" ? "contact_called_at" : "emergency_called_at";
+  const now = new Date().toISOString();
+  const patch = target === "contact" ? { contact_called_at: now } : { emergency_called_at: now };
+  const { data: updated, error } = await createAdminClient()
+    .from("scan_log")
+    .update(patch)
+    .eq("id", scanId)
+    .eq("card_id", loaded.card.id)
+    .is(column, null)
+    .gte("scanned_at", new Date(Date.now() - SCAN_TTL_MS).toISOString())
+    .select("id")
+    .maybeSingle();
+  if (error) return json({ error: "unavailable" }, 503);
+  if (!updated) return json({ status: "already_noted" });
+
+  const primary = [...loaded.contacts].sort((a, b) => a.priority - b.priority)[0];
+  after(() =>
+    notifyCall({
+      ownerId: loaded.ownerId,
+      personName: loaded.card.person_name,
+      target,
+      contactName: target === "contact" ? (primary?.name ?? null) : null,
+    }),
+  );
+  return json({ status: "noted" });
+}

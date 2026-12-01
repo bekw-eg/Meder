@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(30);
+select plan(31);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -68,6 +68,10 @@ select is((select count(*)::int from public.contacts), 2, 'владелец ви
 select throws_ok(
   $$ insert into public.scan_log (card_id) values ('22222222-2222-4222-8222-222222222222') $$,
   '42501', null, 'владелец не может писать в scan_log'
+);
+select throws_ok(
+  $$ update public.scan_log set emergency_called_at = now() $$,
+  '42501', null, 'владелец не может подделать отметку о звонке в журнале'
 );
 select throws_ok(
   $$ update public.profiles set telegram_chat_id = 42 $$,

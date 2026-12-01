@@ -26,7 +26,23 @@ export function scanMessage(personName: string, at: Date, level: ScanAccessLevel
   }
   return (
     `Карточку <b>${who}</b> открыли — ${when} (Астана).\n` +
-    `Если человек рядом нажмёт «Отправить местоположение», координаты придут сюда.`
+    `Это тихое уведомление. Если человек рядом позвонит, откроет медданные или отправит местоположение, придёт срочное сообщение.`
+  );
+}
+
+export type CallTarget = "contact" | "103" | "112";
+
+export function callMessage(personName: string, at: Date, target: CallTarget, contactName: string | null): string {
+  const who = escapeHtml(personName);
+  const when = formatAstana(at);
+  if (target === "contact") {
+    const whom = contactName ? ` — ${escapeHtml(contactName)}` : "";
+    return `📞 <b>Срочно:</b> человек рядом с <b>${who}</b> звонит главному контакту${whom} — ${when} (Астана).`;
+  }
+  return (
+    `🚑 <b>Срочно:</b> человек рядом с <b>${who}</b> вызывает ${target} — ${when} (Астана).
+` +
+    `Скорее всего, нужна экстренная помощь.`
   );
 }
 

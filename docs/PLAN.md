@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|
 | 0 | Синхронизация README, единый `siteUrl()`, редирект со старого домена | `chore/plan-and-readme-sync` | S | low | ✅ |
 | 1 | Break-Glass: доступ медика без ПИН, срочное уведомление | `feat/break-glass` | L | high | ✅ (e2e и pgTAP не прогнаны: нет Docker) |
-| 2 | Тихие уведомления / срочные тревоги (звонок, геопозиция, медданные) | `feat/alert-tiers` | M | medium | — |
+| 2 | Тихие уведомления / срочные тревоги (звонок, геопозиция, медданные) | `feat/alert-tiers` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
 | 3 | SMS / WhatsApp с готовым текстом | `feat/quick-message` | S | low | — |
 | 4 | Наклейка «работает без интернета»: призыв, имя, запасной номер | `feat/offline-sticker` | S–M | medium | — |
 | 5 | Питч-документы: Break-Glass, аудитория, B2C+B2B, дорожная карта | `docs/pitch-update` | S | medium | — |

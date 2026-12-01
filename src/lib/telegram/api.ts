@@ -42,12 +42,17 @@ async function call(method: string, payload: Record<string, unknown>): Promise<b
   }
 }
 
-export function sendMessage(chatId: number, text: string): Promise<boolean> {
+/**
+ * silent — сообщение приходит без звука (обычное открытие карточки).
+ * Срочные события (звонок, медданные, геопозиция) шлются со звуком.
+ */
+export function sendMessage(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<boolean> {
   return call("sendMessage", {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
     link_preview_options: { is_disabled: true },
+    ...(options.silent ? { disable_notification: true } : {}),
   });
 }
 

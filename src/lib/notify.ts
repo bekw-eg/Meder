@@ -3,7 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendLocation, sendMessage } from "@/lib/telegram/api";
 import type { ScanAccessLevel } from "@/lib/card-view";
-import { locationMessage, scanMessage } from "@/lib/telegram/messages";
+import { callMessage, locationMessage, scanMessage, type CallTarget } from "@/lib/telegram/messages";
 
 /**
  * Уведомления владельцу. Все функции глотают ошибки: сбой Telegram или БД
@@ -42,9 +42,29 @@ export async function notifyScan(params: {
       if (!claimed) return; // антидребезг
     }
 
-    await sendMessage(chatId, scanMessage(params.personName, new Date(), params.level));
+    // Обычное открытие — тихо; медик и экстренный доступ — со звуком.
+    await sendMessage(chatId, scanMessage(params.personName, new Date(), params.level), {
+      silent: params.level === "public",
+    });
   } catch (err) {
     console.error("[notify] scan notification failed", err instanceof Error ? err.message : err);
+  }
+}
+
+/** Сканирующий нажал «Позвонить» или 103/112 — срочно, со звуком. */
+export async function notifyCall(params: {
+  ownerId: string;
+  personName: string;
+  target: CallTarget;
+  contactName: string | null;
+}): Promise<void> {
+  try {
+    if (!isTelegramConfigured()) return;
+    const chatId = await ownerChatId(params.ownerId);
+    if (!chatId) return;
+    await sendMessage(chatId, callMessage(params.personName, new Date(), params.target, params.contactName));
+  } catch (err) {
+    console.error("[notify] call notification failed", err instanceof Error ? err.message : err);
   }
 }
 

@@ -15,7 +15,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, user_agent_short, cards (person_name)")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
   ]);

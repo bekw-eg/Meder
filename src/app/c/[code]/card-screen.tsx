@@ -8,6 +8,7 @@ import { getDict } from "@/lib/i18n/server";
 import { DemoCallButton } from "./demo-call-button";
 import { EmergencyNumbers } from "./emergency-numbers";
 import { PhoneIcon } from "./icons";
+import { TrackedCallLink } from "./tracked-call-link";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 
@@ -108,13 +109,16 @@ export async function CardScreen({
           demo ? (
             <DemoCallButton label={callLabel} demoMessage={demo.callDemoMessage} />
           ) : (
-            <a
+            <TrackedCallLink
               href={telHref(primary.phone)}
+              code={code}
+              scanId={scanId}
+              target="contact"
               className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
             >
               <PhoneIcon className="size-6 shrink-0" />
               <span className="min-w-0 break-words">{callLabel}</span>
-            </a>
+            </TrackedCallLink>
           )
         ) : (
           <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-4 font-bold text-danger-strong">
@@ -213,7 +217,7 @@ export async function CardScreen({
         />
       </div>
 
-      <EmergencyNumbers />
+      <EmergencyNumbers code={code} scanId={scanId} />
 
       <p className="mt-8 text-sm font-medium text-muted">{t.footerNote}</p>
     </main>
