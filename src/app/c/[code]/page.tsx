@@ -41,6 +41,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
         ownerId: loaded.ownerId,
         personName: loaded.card.person_name,
         level: "public",
+        missing: loaded.missing,
       }),
     );
   }
@@ -53,6 +54,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
       view={view}
       medicAccess={loaded.medicAccess}
       seizureMinutes={loaded.seizureMinutes}
+      missing={loaded.missing}
       scanId={scanId}
       ownerPreview={isOwnerPreview}
     />

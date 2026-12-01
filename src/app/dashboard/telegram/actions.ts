@@ -6,6 +6,9 @@ import { generateLinkCode } from "@/lib/codes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendMessage } from "@/lib/telegram/api";
 import { BOT_TEXT } from "@/lib/telegram/messages";
+import { INVITE_TTL_MS, MAX_RECIPIENTS, normalizeLabel } from "@/lib/telegram/recipients";
+import { recipientChats, sendToAll } from "@/lib/notify";
+import { isUuid } from "@/lib/owner-cards";
 
 export type LinkCodeState = { code?: string; expiresAt?: string; error?: string };
 export type TestState = { result?: "sent" | "failed" | "not_linked" };
@@ -18,7 +21,12 @@ export async function createLinkCode(): Promise<LinkCodeState> {
   const admin = createAdminClient();
 
   // Старые неиспользованные коды больше не нужны.
-  await admin.from("telegram_link_codes").delete().eq("owner_id", user.id).is("used_at", null);
+  await admin
+    .from("telegram_link_codes")
+    .delete()
+    .eq("owner_id", user.id)
+    .is("used_at", null)
+    .is("recipient_label", null);
 
   const code = generateLinkCode();
   const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString();
@@ -41,10 +49,62 @@ export async function unlinkTelegram(): Promise<void> {
 }
 
 export async function sendTestMessage(): Promise<TestState> {
-  const { supabase, user } = await requireUser();
-  const { data } = await supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).maybeSingle();
-  if (!data?.telegram_chat_id) return { result: "not_linked" };
+  const { user } = await requireUser();
   if (!isTelegramConfigured()) return { result: "failed" };
-  const ok = await sendMessage(data.telegram_chat_id, BOT_TEXT.test);
+  const chats = await recipientChats(user.id);
+  if (chats.length === 0) return { result: "not_linked" };
+  const ok = await sendToAll(chats, (chatId) => sendMessage(chatId, BOT_TEXT.test));
   return { result: ok ? "sent" : "failed" };
+}
+
+export type InviteState = { code?: string; label?: string; expiresAt?: string; error?: string };
+
+/** Одноразовая ссылка для второго родителя, бабушки, учителя… */
+export async function createRecipientInvite(_prev: InviteState, formData: FormData): Promise<InviteState> {
+  const { supabase, user } = await requireUser();
+  const label = normalizeLabel(formData.get("label"));
+  if (!label) return { error: "Укажите, кто это: например, «Папа» или «Бабушка» (до 40 символов)." };
+
+  const admin = createAdminClient();
+  const now = new Date().toISOString();
+  // Просроченные и использованные приглашения больше не нужны.
+  await admin.from("telegram_link_codes").delete().eq("owner_id", user.id).not("recipient_label", "is", null).lt("expires_at", now);
+
+  const [{ count: recipients }, { count: pending }] = await Promise.all([
+    supabase.from("telegram_recipients").select("id", { count: "exact", head: true }),
+    admin
+      .from("telegram_link_codes")
+      .select("code", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .not("recipient_label", "is", null)
+      .is("used_at", null),
+  ]);
+  if ((recipients ?? 0) >= MAX_RECIPIENTS) {
+    return { error: `Уже ${MAX_RECIPIENTS} получателей — удалите кого-то, чтобы пригласить нового.` };
+  }
+  if ((pending ?? 0) >= MAX_RECIPIENTS) {
+    return { error: "Слишком много неиспользованных приглашений. Они действуют сутки — попробуйте позже." };
+  }
+
+  const code = generateLinkCode();
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+  const { error } = await admin
+    .from("telegram_link_codes")
+    .insert({ code, owner_id: user.id, expires_at: expiresAt, recipient_label: label });
+  if (error) {
+    console.error("[telegram] create invite failed", error.message);
+    return { error: "Не удалось создать приглашение. Попробуйте ещё раз." };
+  }
+  return { code, label, expiresAt };
+}
+
+export async function removeRecipient(id: string): Promise<void> {
+  if (!isUuid(id)) return;
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("telegram_recipients").delete().eq("id", id);
+  if (error) {
+    console.error("[telegram] remove recipient failed", error.message);
+    throw new Error("Не удалось удалить получателя");
+  }
+  revalidatePath("/dashboard/telegram");
 }

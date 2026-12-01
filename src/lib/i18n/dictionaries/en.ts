@@ -109,6 +109,9 @@ export const en: Dictionary = {
       "Preview: you are the owner of this card. This view is not logged and not sent to Telegram, so the “Send my location” button is hidden.",
     photoAlt: "Photo: {name}",
     call: "Call: {name}",
+    missingTitle: "This person is missing — family is searching",
+    missingText:
+      "Please stay with them and call using the button below. If you can, send your location — the parents will see it on a map right away.",
     messageHint: "Can't get through? Send a ready-made message:",
     messageText: "Hello! I'm writing via the Meder QR card: I'm with {name} right now. Please call me back at this number.",
     smsButton: "SMS",
@@ -234,7 +237,7 @@ export const en: Dictionary = {
           {
             text: "The card's open log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
           },
-          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications." },
+          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications. If you invite other recipients — their chat ids and the names you gave them." },
         ],
       },
       {

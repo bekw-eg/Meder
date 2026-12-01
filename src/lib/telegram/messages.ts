@@ -12,7 +12,7 @@ export function mapUrl(lat: number, lng: number): string {
   return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
-export function scanMessage(personName: string, at: Date, level: ScanAccessLevel): string {
+export function scanMessage(personName: string, at: Date, level: ScanAccessLevel, missing = false): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
   if (level === "emergency") {
@@ -23,6 +23,12 @@ export function scanMessage(personName: string, at: Date, level: ScanAccessLevel
   }
   if (level === "medic") {
     return `🩺 Карточку <b>${who}</b> открыли с ПИН-кодом медика — ${when} (Астана).`;
+  }
+  if (missing) {
+    return (
+      `🚨 <b>Режим «Пропал»:</b> карточку <b>${who}</b> только что открыли — ${when} (Астана).\n` +
+      `Похоже, кто-то сейчас рядом. На странице ему предложено позвонить вам и отправить местоположение.`
+    );
   }
   return (
     `Карточку <b>${who}</b> открыли — ${when} (Астана).\n` +
@@ -63,16 +69,25 @@ export const BOT_TEXT = {
   linked:
     "Готово! Telegram привязан к вашему кабинету Meder. Сюда будут приходить сообщения, когда кто-то откроет вашу карточку.",
   badCode:
-    "Код не подошёл или устарел. Откройте в кабинете Meder раздел «Telegram» и получите новый код (он действует 15 минут).",
+    "Код не подошёл или устарел. Попросите новую ссылку: она создаётся в кабинете Meder, в разделе «Telegram».",
   help:
     "Это бот Meder. Он присылает уведомления, когда кто-то открывает QR-карточку.\n\n" +
     "Чтобы подключить уведомления, откройте в кабинете Meder раздел «Telegram» и нажмите ссылку оттуда.\n" +
     "Отключить уведомления: /stop",
-  stopped: "Уведомления отключены. Подключить снова можно в кабинете Meder.",
-  notLinked: "Этот чат не привязан ни к одному кабинету Meder.",
+  stopped: "Уведомления отключены. Подключить снова можно по новой ссылке из кабинета Meder.",
+  notLinked: "Этот чат не получает уведомлений Meder.",
+  tooManyRecipients: "У этого кабинета уже максимум получателей. Попросите владельца удалить кого-то в кабинете Meder.",
   privateOnly: "Подключать уведомления можно только в личном чате с ботом.",
   test: "Тестовое сообщение Meder: уведомления работают.",
 } as const;
+
+/** Ответ приглашённому получателю после /start. */
+export function recipientLinkedMessage(label: string): string {
+  return (
+    `Готово! Вы будете получать уведомления Meder как «${escapeHtml(label)}»: ` +
+    "когда кто-то откроет QR-карточку, нажмёт «Позвонить» или отправит геопозицию.\n\nОтключить: /stop"
+  );
+}
 
 /** Таймер приступа на карточке: начало и превышение порога — срочно, конец — итог. */
 export function seizureMessage(

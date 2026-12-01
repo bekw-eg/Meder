@@ -2,12 +2,14 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(33);
+select plan(42);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
 delete from public.pin_attempts where card_id = '22222222-2222-4222-8222-222222222222';
 update public.cards set last_notified_at = null where id = '22222222-2222-4222-8222-222222222222';
+insert into public.telegram_recipients (owner_id, chat_id, label)
+values ('11111111-1111-4111-8111-111111111111', 777, 'Папа');
 
 -- ---------------------------------------------------------------- общие права
 select is_empty(
@@ -90,6 +92,16 @@ select throws_ok(
      values ('no-consent-code-1', '11111111-1111-4111-8111-111111111111', 'Без согласия') $$,
   '42501', null, 'карточку нельзя создать без согласия (consent_at)'
 );
+select is((select count(*)::int from public.telegram_recipients), 1, 'владелец видит своих получателей');
+select throws_ok(
+  $$ select chat_id from public.telegram_recipients $$,
+  '42501', null, 'владелец не видит chat_id получателей'
+);
+select throws_ok(
+  $$ insert into public.telegram_recipients (owner_id, chat_id, label)
+     values ('11111111-1111-4111-8111-111111111111', 42, 'Чужой чат') $$,
+  '42501', null, 'владелец не может сам добавить чат получателя'
+);
 select throws_ok(
   $$ select * from public.pin_attempts $$,
   '42501', null, 'владелец не видит pin_attempts'
@@ -110,6 +122,11 @@ select lives_ok(
 select is(
   (select medic_access::text from public.cards where id = '22222222-2222-4222-8222-222222222222'),
   'break_glass', 'режим доступа медика сохранён'
+);
+
+select lives_ok(
+  $$ update public.cards set missing_since = now() where id = '22222222-2222-4222-8222-222222222222' $$,
+  'владелец включает режим «Пропал»'
 );
 
 select lives_ok(
@@ -139,6 +156,10 @@ select is_empty(
   'чужой пользователь не может изменить карточку'
 );
 select is_empty(
+  $$ update public.cards set missing_since = null where id = '22222222-2222-4222-8222-222222222222' returning id $$,
+  'чужой пользователь не может выключить режим «Пропал»'
+);
+select is_empty(
   $$ update public.cards set medic_access = 'pin' where id = '22222222-2222-4222-8222-222222222222' returning id $$,
   'чужой пользователь не может сменить режим доступа медика'
 );
@@ -146,6 +167,25 @@ select throws_ok(
   $$ select public.replace_card_details('22222222-2222-4222-8222-222222222222', '[]', '[]') $$,
   'P0002', null, 'чужой пользователь не может заменить контакты'
 );
+
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub": "33333333-3333-4333-8333-333333333333", "role": "authenticated"}', true);
+select is((select count(*)::int from public.telegram_recipients), 0, 'чужой пользователь не видит получателей');
+select is_empty(
+  $$ delete from public.telegram_recipients returning id $$,
+  'чужой пользователь не может удалить получателя'
+);
+
+select set_config('request.jwt.claims',
+  '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}', true);
+select lives_ok(
+  $$ delete from public.telegram_recipients where label = 'Папа' $$,
+  'владелец удаляет получателя'
+);
+select is((select count(*)::int from public.telegram_recipients), 0, 'получатель удалён');
 
 reset role;
 

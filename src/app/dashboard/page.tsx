@@ -1,5 +1,6 @@
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { MissingToggle } from "./missing-toggle";
 import { ScanLog, type ScanRow } from "./scan-log";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const [{ data: cards, error }, { data: scans }] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, person_name, public_code, is_active, pin_hash, updated_at")
+      .select("id, person_name, public_code, is_active, pin_hash, missing_since, updated_at")
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
@@ -59,6 +60,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   <p className="mt-2 text-sm font-semibold text-muted">
                     {card.pin_hash ? "ПИН для медика задан" : "ПИН для медика не задан"}
                   </p>
+                  {card.missing_since ? (
+                    <div className="mt-4">
+                      <MissingToggle cardId={card.id} missingSince={card.missing_since} isActive={card.is_active} />
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="mt-5 flex flex-wrap gap-2.5">
@@ -77,6 +83,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     >
                       Как видят по QR ↗
                     </ButtonLink>
+                  ) : null}
+                  {!card.missing_since ? (
+                    <MissingToggle cardId={card.id} missingSince={null} isActive={card.is_active} />
                   ) : null}
                 </div>
               </li>

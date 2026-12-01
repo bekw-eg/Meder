@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "cards": {
                   Row: {
-                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string
+                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"missing_since": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"missing_since"?: string | null,"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"missing_since"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -121,18 +121,38 @@ isOneToOne: false
                   ]
                 },"telegram_link_codes": {
                   Row: {
-                    "code": string,"created_at": string,"expires_at": string,"owner_id": string,"used_at": string | null
+                    "code": string,"created_at": string,"expires_at": string,"owner_id": string,"recipient_label": string | null,"used_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"expires_at": string,"owner_id": string,"used_at"?: string | null
+                    "code": string,"created_at"?: string,"expires_at": string,"owner_id": string,"recipient_label"?: string | null,"used_at"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"used_at"?: string | null
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"recipient_label"?: string | null,"used_at"?: string | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "telegram_link_codes_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_recipients": {
+                  Row: {
+                    "chat_id": number,"created_at": string,"id": string,"label": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chat_id": number,"created_at"?: string,"id"?: string,"label": string,"owner_id": string
+                  }
+                  Update: {
+                    "chat_id"?: number,"created_at"?: string,"id"?: string,"label"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_recipients_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
