@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(31);
+select plan(33);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -109,6 +109,11 @@ select is(
 );
 
 select lives_ok(
+  $$ update public.cards set missing_since = now() where id = '22222222-2222-4222-8222-222222222222' $$,
+  'владелец включает режим «Пропал»'
+);
+
+select lives_ok(
   $$ select public.replace_card_details(
        '22222222-2222-4222-8222-222222222222',
        '[{"type": "autism", "note": "", "visible_level": "public"}]',
@@ -128,6 +133,10 @@ select is((select count(*)::int from public.cards), 0, 'чужой пользо�
 select is_empty(
   $$ update public.cards set summary = 'взлом' where id = '22222222-2222-4222-8222-222222222222' returning id $$,
   'чужой пользователь не может изменить карточку'
+);
+select is_empty(
+  $$ update public.cards set missing_since = null where id = '22222222-2222-4222-8222-222222222222' returning id $$,
+  'чужой пользователь не может выключить режим «Пропал»'
 );
 select is_empty(
   $$ update public.cards set medic_access = 'pin' where id = '22222222-2222-4222-8222-222222222222' returning id $$,

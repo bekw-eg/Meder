@@ -30,6 +30,7 @@ export async function CardScreen({
   medicAccess = "pin",
   scanId = null,
   ownerPreview = false,
+  missing = false,
   demo,
 }: {
   code: string;
@@ -37,6 +38,8 @@ export async function CardScreen({
   medicAccess?: MedicAccessMode;
   scanId?: string | null;
   ownerPreview?: boolean;
+  /** Режим «Пропал»: призыв наверху, геопозиция сразу под звонком. */
+  missing?: boolean;
   demo?: CardDemoConfig;
 }) {
   const { locale, dict } = await getDict();
@@ -49,6 +52,9 @@ export async function CardScreen({
   const showLocation = Boolean(scanId || demo?.locationDemoMessage);
   const messageText = fmt(t.messageText, { name: view.personName });
   const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
+  const locationButton = (
+    <LocationButton code={code} scanId={scanId} labels={dict.location} demoMessage={demo?.locationDemoMessage} />
+  );
 
   return (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
@@ -74,6 +80,19 @@ export async function CardScreen({
         >
           {t.previewBanner}
         </p>
+      ) : null}
+
+      {missing ? (
+        <section
+          role="alert"
+          aria-labelledby="missing-title"
+          className="mb-5 rounded-2xl border-2 border-danger bg-danger-soft p-4 sm:p-5"
+        >
+          <h2 id="missing-title" className="font-display text-xl text-danger-strong sm:text-2xl">
+            {t.missingTitle}
+          </h2>
+          <p className="mt-1.5 text-base font-semibold text-ink sm:text-lg">{t.missingText}</p>
+        </section>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -152,6 +171,8 @@ export async function CardScreen({
         )}
       </div>
 
+      {showLocation && missing ? <div className="mt-5">{locationButton}</div> : null}
+
       {/* 3. Critical Action Guidance Immediately Below Primary CTA */}
       {view.doList.length > 0 ? (
         <section aria-labelledby="do" className="mt-6">
@@ -202,16 +223,7 @@ export async function CardScreen({
       ) : null}
 
       {/* 4. Secondary Actions & Public Medical Flags */}
-      {showLocation ? (
-        <div className="mt-7">
-          <LocationButton
-            code={code}
-            scanId={scanId}
-            labels={dict.location}
-            demoMessage={demo?.locationDemoMessage}
-          />
-        </div>
-      ) : null}
+      {showLocation && !missing ? <div className="mt-7">{locationButton}</div> : null}
 
       {view.flags.length > 0 ? (
         <section aria-labelledby="flags" className="mt-7">

@@ -204,6 +204,22 @@ export async function setCardActive(cardId: string, active: boolean): Promise<vo
   redirect(`/dashboard/cards/${cardId}/qr?done=${active ? "activated" : "revoked"}`);
 }
 
+/** Режим «Пропал»: включить (сейчас) или выключить («Нашёлся»). */
+export async function setCardMissing(cardId: string, missing: boolean): Promise<void> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("cards")
+    .update({ missing_since: missing ? new Date().toISOString() : null })
+    .eq("id", cardId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[cards] set missing failed", error?.message);
+    throw new Error("Не удалось изменить режим «Пропал»");
+  }
+  revalidatePath("/dashboard");
+}
+
 export async function deleteCard(cardId: string): Promise<void> {
   const { supabase } = await requireUser();
   const { data: existing } = await supabase.from("cards").select("photo_path").eq("id", cardId).maybeSingle();

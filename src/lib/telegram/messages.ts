@@ -11,18 +11,23 @@ export function mapUrl(lat: number, lng: number): string {
   return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
-export function scanMessage(personName: string, at: Date, level: ScanAccessLevel): string {
+export function scanMessage(personName: string, at: Date, level: ScanAccessLevel, missing = false): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
   if (level === "emergency") {
     return (
-      `🚨 <b>Срочно:</b> медицинские данные <b>${who}</b> открыли через экстренный доступ — ${when} (Астана).
-` +
+      `🚨 <b>Срочно:</b> медицинские данные <b>${who}</b> открыли через экстренный доступ — ${when} (Астана).\n` +
       `Скорее всего, человеку нужна помощь и рядом медик. Держите телефон под рукой: вам могут позвонить.`
     );
   }
   if (level === "medic") {
     return `🩺 Карточку <b>${who}</b> открыли с ПИН-кодом медика — ${when} (Астана).`;
+  }
+  if (missing) {
+    return (
+      `🚨 <b>Режим «Пропал»:</b> карточку <b>${who}</b> только что открыли — ${when} (Астана).\n` +
+      `Похоже, кто-то сейчас рядом. На странице ему предложено позвонить вам и отправить местоположение.`
+    );
   }
   return (
     `Карточку <b>${who}</b> открыли — ${when} (Астана).\n` +

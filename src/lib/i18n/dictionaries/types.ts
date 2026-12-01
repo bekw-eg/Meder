@@ -72,6 +72,8 @@ export interface Dictionary {
     previewBanner: string;
     photoAlt: string;
     call: string;
+    missingTitle: string;
+    missingText: string;
     messageHint: string;
     messageText: string;
     smsButton: string;

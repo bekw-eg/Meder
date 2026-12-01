@@ -26,6 +26,8 @@ export async function notifyScan(params: {
   ownerId: string;
   personName: string;
   level: ScanAccessLevel;
+  /** Режим «Пропал»: обычное открытие тоже срочное. */
+  missing?: boolean;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
@@ -42,9 +44,10 @@ export async function notifyScan(params: {
       if (!claimed) return; // антидребезг
     }
 
-    // Обычное открытие — тихо; медик и экстренный доступ — со звуком.
-    await sendMessage(chatId, scanMessage(params.personName, new Date(), params.level), {
-      silent: params.level === "public",
+    // Обычное открытие — тихо; медик, экстренный доступ и режим «Пропал» — со звуком.
+    const missing = params.missing === true;
+    await sendMessage(chatId, scanMessage(params.personName, new Date(), params.level, missing), {
+      silent: params.level === "public" && !missing,
     });
   } catch (err) {
     console.error("[notify] scan notification failed", err instanceof Error ? err.message : err);
