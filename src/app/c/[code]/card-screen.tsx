@@ -13,6 +13,8 @@ import { smsHref, whatsappHref } from "@/lib/quick-message";
 import { TrackedCallLink } from "./tracked-call-link";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
+import { SeizureTimer } from "./seizure-timer";
+import { DEFAULT_SEIZURE_MINUTES } from "@/lib/seizure";
 
 export interface CardDemoConfig {
   medicView: CardView;
@@ -30,6 +32,7 @@ export async function CardScreen({
   medicAccess = "pin",
   scanId = null,
   ownerPreview = false,
+  seizureMinutes = null,
   demo,
 }: {
   code: string;
@@ -37,6 +40,8 @@ export async function CardScreen({
   medicAccess?: MedicAccessMode;
   scanId?: string | null;
   ownerPreview?: boolean;
+  /** Порог таймера приступа; null — кнопки таймера нет. */
+  seizureMinutes?: number | null;
   demo?: CardDemoConfig;
 }) {
   const { locale, dict } = await getDict();
@@ -47,6 +52,7 @@ export async function CardScreen({
     ? `${fmt(t.call, { name: primary.name })}${primary.relation ? ` (${primary.relation})` : ""}`
     : "";
   const showLocation = Boolean(scanId || demo?.locationDemoMessage);
+  const timerMinutes = demo ? DEFAULT_SEIZURE_MINUTES : seizureMinutes;
   const messageText = fmt(t.messageText, { name: view.personName });
   const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
 
@@ -151,6 +157,18 @@ export async function CardScreen({
           </p>
         )}
       </div>
+
+      {timerMinutes ? (
+        <div className="mt-5">
+          <SeizureTimer
+            code={code}
+            scanId={scanId}
+            minutes={timerMinutes}
+            labels={dict.seizure}
+            demo={Boolean(demo)}
+          />
+        </div>
+      ) : null}
 
       {/* 3. Critical Action Guidance Immediately Below Primary CTA */}
       {view.doList.length > 0 ? (

@@ -23,6 +23,8 @@ export interface LoadedCard {
   ownerId: string;
   pinHash: string | null;
   medicAccess: MedicAccessMode;
+  /** Порог таймера приступа в минутах; null — таймер выключен. */
+  seizureMinutes: number | null;
   flags: FlagRecord[];
   contacts: ContactRecord[];
 }
@@ -34,7 +36,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
   const { data, error } = await admin
     .from("cards")
     .select(
-      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
     )
     .eq("public_code", code)
     .maybeSingle();
@@ -62,6 +64,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
     ownerId: data.owner_id,
     pinHash: data.pin_hash,
     medicAccess: data.medic_access,
+    seizureMinutes: data.seizure_timer_minutes,
     flags: data.medical_flags,
     contacts: data.contacts,
   };

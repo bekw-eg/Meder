@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MEDIC_ACCESS_MODES, type MedicalFlagType } from "@/lib/card-view";
+import { parseSeizureMinutes } from "@/lib/seizure";
 
 /**
  * Валидация формы карточки. Ограничения совпадают с CHECK-ограничениями
@@ -119,6 +120,12 @@ export const cardFormSchema = z
       .refine((v) => v === "" || /^[0-9]{4,8}$/.test(v), "ПИН — от 4 до 8 цифр"),
     removePin: z.boolean(),
     medicAccess: z.enum(MEDIC_ACCESS_MODES, "Выберите, как медик откроет данные"),
+    seizureTimer: z
+      .string()
+      .default("")
+      .transform((v) => parseSeizureMinutes(v))
+      .refine((v) => v !== undefined, "Выберите порог из списка")
+      .transform((v) => v ?? null),
     consent: z.literal(true, "Без согласия карточку сохранить нельзя"),
   })
   .transform((v) => ({
@@ -161,6 +168,7 @@ export function parseCardForm(
     pin: formData.get("pin") ?? "",
     removePin: formData.get("removePin") === "on",
     medicAccess: formData.get("medicAccess") ?? "",
+    seizureTimer: formData.get("seizureTimer") ?? "",
     consent: formData.get("consent") === "on",
   };
 

@@ -52,6 +52,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
       code={code}
       view={view}
       medicAccess={loaded.medicAccess}
+      seizureMinutes={loaded.seizureMinutes}
       scanId={scanId}
       ownerPreview={isOwnerPreview}
     />

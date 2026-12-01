@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(31);
+select plan(33);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -74,6 +74,10 @@ select throws_ok(
   '42501', null, 'владелец не может подделать отметку о звонке в журнале'
 );
 select throws_ok(
+  $$ update public.scan_log set seizure_started_at = now() $$,
+  '42501', null, 'владелец не может подделать отметку о приступе в журнале'
+);
+select throws_ok(
   $$ update public.profiles set telegram_chat_id = 42 $$,
   '42501', null, 'владелец не может сам подставить telegram_chat_id'
 );
@@ -106,6 +110,11 @@ select lives_ok(
 select is(
   (select medic_access::text from public.cards where id = '22222222-2222-4222-8222-222222222222'),
   'break_glass', 'режим доступа медика сохранён'
+);
+
+select lives_ok(
+  $$ update public.cards set seizure_timer_minutes = 5 where id = '22222222-2222-4222-8222-222222222222' $$,
+  'владелец включает таймер приступа'
 );
 
 select lives_ok(

@@ -3,7 +3,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendLocation, sendMessage } from "@/lib/telegram/api";
 import type { ScanAccessLevel } from "@/lib/card-view";
-import { callMessage, locationMessage, scanMessage, type CallTarget } from "@/lib/telegram/messages";
+import { callMessage, locationMessage, scanMessage, seizureMessage, type CallTarget } from "@/lib/telegram/messages";
+import type { SeizureEvent } from "@/lib/seizure";
 
 /**
  * Уведомления владельцу. Все функции глотают ошибки: сбой Telegram или БД
@@ -65,6 +66,28 @@ export async function notifyCall(params: {
     await sendMessage(chatId, callMessage(params.personName, new Date(), params.target, params.contactName));
   } catch (err) {
     console.error("[notify] call notification failed", err instanceof Error ? err.message : err);
+  }
+}
+
+/** Таймер приступа на карточке: начало, превышение порога, конец. Всё со звуком. */
+export async function notifySeizure(params: {
+  ownerId: string;
+  personName: string;
+  event: SeizureEvent;
+  minutes: number;
+  durationS?: number | null;
+}): Promise<void> {
+  try {
+    if (!isTelegramConfigured()) return;
+    const chatId = await ownerChatId(params.ownerId);
+    if (!chatId) return;
+    const text = seizureMessage(params.personName, new Date(), params.event, {
+      minutes: params.minutes,
+      durationS: params.durationS,
+    });
+    await sendMessage(chatId, text);
+  } catch (err) {
+    console.error("[notify] seizure notification failed", err instanceof Error ? err.message : err);
   }
 }
 

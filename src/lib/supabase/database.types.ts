@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "cards": {
                   Row: {
-                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"summary": string,"updated_at": string
+                    "birth_date": string | null,"birth_year": number | null,"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"summary"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"birth_year"?: number | null,"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"scan_log": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"user_agent_short": string | null
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null
                   }
                   Relationships: [
                     {

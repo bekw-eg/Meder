@@ -123,6 +123,20 @@ export interface Dictionary {
       not_available: string;
     };
   };
+  seizure: {
+    open: string;
+    title: string;
+    thresholdNote: string;
+    overdueTitle: string;
+    call103: string;
+    steps: string[];
+    stop: string;
+    doneTitle: string;
+    doneText: string;
+    close: string;
+    demoSkip: string;
+    demoNote: string;
+  };
   location: {
     button: string;
     locating: string;
@@ -156,4 +170,5 @@ export interface Dictionary {
 }
 
 export type MedicLabels = Dictionary["medic"];
+export type SeizureLabels = Dictionary["seizure"];
 export type LocationLabels = Dictionary["location"];
