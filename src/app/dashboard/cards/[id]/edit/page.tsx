@@ -1,3 +1,4 @@
+import { normalizeCommunicator } from "@/lib/communicator";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
@@ -24,7 +25,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -55,6 +56,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     hasPin: Boolean(card.pin_hash),
     medicAccess: card.medic_access,
     seizureTimer: card.seizure_timer_minutes,
+    communicator: normalizeCommunicator(card.communicator),
     flags: [...card.medical_flags]
       .sort((a, b) => a.position - b.position)
       .map(({ type, note, visible_level }) => ({ type, note, visible_level })),

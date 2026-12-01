@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(42);
+select plan(44);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -132,6 +132,15 @@ select lives_ok(
 select lives_ok(
   $$ update public.cards set seizure_timer_minutes = 5 where id = '22222222-2222-4222-8222-222222222222' $$,
   'владелец включает таймер приступа'
+);
+
+select lives_ok(
+  $$ update public.cards set communicator = '{pain,drink,help}' where id = '22222222-2222-4222-8222-222222222222' $$,
+  'владелец выбирает картинки коммуникатора'
+);
+select throws_ok(
+  $$ update public.cards set communicator = '{pizza}' where id = '22222222-2222-4222-8222-222222222222' $$,
+  '23514', null, 'неизвестную картинку коммуникатора сохранить нельзя'
 );
 
 select lives_ok(

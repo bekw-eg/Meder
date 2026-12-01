@@ -1,3 +1,4 @@
+import type { CommunicatorItem } from "@/lib/communicator";
 import type { MedicalFlagType } from "@/lib/card-view";
 
 export interface PrivacyItem {
@@ -139,6 +140,14 @@ export interface Dictionary {
     demoSkip: string;
     demoNote: string;
   };
+  communicator: {
+    open: string;
+    title: string;
+    hint: string;
+    back: string;
+    close: string;
+    items: Record<CommunicatorItem, string>;
+  };
   location: {
     button: string;
     locating: string;
@@ -172,5 +181,6 @@ export interface Dictionary {
 }
 
 export type MedicLabels = Dictionary["medic"];
+export type CommunicatorLabels = Dictionary["communicator"];
 export type SeizureLabels = Dictionary["seizure"];
 export type LocationLabels = Dictionary["location"];

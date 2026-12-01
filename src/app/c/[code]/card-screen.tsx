@@ -14,6 +14,8 @@ import { TrackedCallLink } from "./tracked-call-link";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 import { SeizureTimer } from "./seizure-timer";
+import { Communicator } from "./communicator";
+import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
 import { DEFAULT_SEIZURE_MINUTES } from "@/lib/seizure";
 
 export interface CardDemoConfig {
@@ -34,6 +36,7 @@ export async function CardScreen({
   ownerPreview = false,
   missing = false,
   seizureMinutes = null,
+  communicator = [],
   demo,
 }: {
   code: string;
@@ -45,6 +48,8 @@ export async function CardScreen({
   missing?: boolean;
   /** Порог таймера приступа; null — кнопки таймера нет. */
   seizureMinutes?: number | null;
+  /** Картинки коммуникатора; пусто — кнопки нет. */
+  communicator?: CommunicatorItem[];
   demo?: CardDemoConfig;
 }) {
   const { locale, dict } = await getDict();
@@ -56,6 +61,7 @@ export async function CardScreen({
     : "";
   const showLocation = Boolean(scanId || demo?.locationDemoMessage);
   const timerMinutes = demo ? DEFAULT_SEIZURE_MINUTES : seizureMinutes;
+  const communicatorItems = demo ? [...COMMUNICATOR_ITEMS] : communicator;
   const messageText = fmt(t.messageText, { name: view.personName });
   const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
   const locationButton = (
@@ -238,6 +244,12 @@ export async function CardScreen({
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {communicatorItems.length > 0 ? (
+        <div className="mt-7">
+          <Communicator items={communicatorItems} labels={dict.communicator} />
+        </div>
       ) : null}
 
       {/* 4. Secondary Actions & Public Medical Flags */}

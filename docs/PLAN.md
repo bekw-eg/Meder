@@ -14,7 +14,7 @@
 | 6 | Несколько получателей уведомлений | `feat/multi-recipients` | L | high | ✅ (pgTAP не прогнан: нет Docker) |
 | 7 | Режим «Пропал» | `feat/missing-mode` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
 | 8 | Таймер приступа | `feat/seizure-timer` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
-| 9 | Коммуникатор с картинками | `feat/communicator` | M | low–medium | — |
+| 9 | Коммуникатор с картинками | `feat/communicator` | M | low–medium | ✅ (pgTAP не прогнан: нет Docker) |
 
 Обязательные: 0–5. Желательные: 6–7. По возможности: 8–9.
 Только дорожная карта: NFC-носители, автоперевод карточки, интеграция с 103/112, B2B-кабинет.
