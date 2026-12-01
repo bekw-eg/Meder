@@ -13,7 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function DemoPage() {
+export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
+  const { missing } = await searchParams;
   const { locale, dict } = await getDict();
   const { publicView, medicView } = getDemoCard(locale);
 
@@ -23,6 +24,7 @@ export default async function DemoPage() {
       <CardScreen
         code="demo"
         view={publicView}
+        missing={missing === "1"}
         demo={{
           medicView,
           bannerTitle: dict.demo.bannerTitle,

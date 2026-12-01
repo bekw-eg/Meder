@@ -38,6 +38,8 @@ export async function notifyScan(params: {
   ownerId: string;
   personName: string;
   level: ScanAccessLevel;
+  /** Режим «Пропал»: обычное открытие тоже срочное. */
+  missing?: boolean;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;

@@ -52,6 +52,14 @@ describe("тексты уведомлений", () => {
     expect(scanMessage("Арман", at, "public")).not.toContain("медика");
   });
 
+  it("режим «Пропал»: обычное открытие — срочный текст, медик — без изменений", () => {
+    const text = scanMessage("<Арман>", at, "public", true);
+    expect(text).toContain("Режим «Пропал»");
+    expect(text).toContain("&lt;Арман&gt;");
+    expect(text).not.toContain("тихое");
+    expect(scanMessage("Арман", at, "medic", true)).toBe(scanMessage("Арман", at, "medic"));
+  });
+
   it("экстренный доступ — срочное сообщение, отличное от ПИН", () => {
     const text = scanMessage("<Арман>", at, "emergency");
     expect(text).toContain("Срочно");

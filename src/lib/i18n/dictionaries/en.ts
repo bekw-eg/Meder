@@ -109,6 +109,9 @@ export const en: Dictionary = {
       "Preview: you are the owner of this card. This view is not logged and not sent to Telegram, so the “Send my location” button is hidden.",
     photoAlt: "Photo: {name}",
     call: "Call: {name}",
+    missingTitle: "This person is missing — family is searching",
+    missingText:
+      "Please stay with them and call using the button below. If you can, send your location — the parents will see it on a map right away.",
     messageHint: "Can't get through? Send a ready-made message:",
     messageText: "Hello! I'm writing via the Meder QR card: I'm with {name} right now. Please call me back at this number.",
     smsButton: "SMS",
