@@ -121,18 +121,38 @@ isOneToOne: false
                   ]
                 },"telegram_link_codes": {
                   Row: {
-                    "code": string,"created_at": string,"expires_at": string,"owner_id": string,"used_at": string | null
+                    "code": string,"created_at": string,"expires_at": string,"owner_id": string,"recipient_label": string | null,"used_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"expires_at": string,"owner_id": string,"used_at"?: string | null
+                    "code": string,"created_at"?: string,"expires_at": string,"owner_id": string,"recipient_label"?: string | null,"used_at"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"used_at"?: string | null
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"owner_id"?: string,"recipient_label"?: string | null,"used_at"?: string | null
                   }
                   Relationships: [
                     {
       foreignKeyName: "telegram_link_codes_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_recipients": {
+                  Row: {
+                    "chat_id": number,"created_at": string,"id": string,"label": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chat_id": number,"created_at"?: string,"id"?: string,"label": string,"owner_id": string
+                  }
+                  Update: {
+                    "chat_id"?: number,"created_at"?: string,"id"?: string,"label"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_recipients_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"

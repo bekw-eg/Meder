@@ -215,7 +215,7 @@ export const en: Dictionary = {
           {
             text: "The card's open log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
           },
-          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications." },
+          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications. If you invite other recipients — their chat ids and the names you gave them." },
         ],
       },
       {

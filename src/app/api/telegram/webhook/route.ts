@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendMessage } from "@/lib/telegram/api";
-import { BOT_TEXT } from "@/lib/telegram/messages";
+import { BOT_TEXT, recipientLinkedMessage } from "@/lib/telegram/messages";
+import { MAX_RECIPIENTS } from "@/lib/telegram/recipients";
 import { parseUpdate, type BotCommand } from "@/lib/telegram/updates";
 
 export const dynamic = "force-dynamic";
@@ -56,11 +57,16 @@ async function handleMessage(chatId: number, chatType: string, command: BotComma
       .eq("code", command.code)
       .is("used_at", null)
       .gt("expires_at", new Date().toISOString())
-      .select("owner_id")
+      .select("owner_id, recipient_label")
       .maybeSingle();
 
     if (!codeRow) {
       await sendMessage(chatId, BOT_TEXT.badCode);
+      return;
+    }
+
+    if (codeRow.recipient_label) {
+      await addRecipient(chatId, codeRow.owner_id, codeRow.recipient_label);
       return;
     }
 
@@ -77,14 +83,38 @@ async function handleMessage(chatId: number, chatType: string, command: BotComma
   }
 
   if (command.kind === "stop") {
-    const { data } = await admin
-      .from("profiles")
-      .update({ telegram_chat_id: null })
-      .eq("telegram_chat_id", chatId)
-      .select("id");
-    await sendMessage(chatId, data && data.length > 0 ? BOT_TEXT.stopped : BOT_TEXT.notLinked);
+    // Отписка и от своего кабинета, и от всех чужих, куда чат был приглашён.
+    const [owner, recipient] = await Promise.all([
+      admin.from("profiles").update({ telegram_chat_id: null }).eq("telegram_chat_id", chatId).select("id"),
+      admin.from("telegram_recipients").delete().eq("chat_id", chatId).select("id"),
+    ]);
+    const stopped = (owner.data?.length ?? 0) + (recipient.data?.length ?? 0) > 0;
+    await sendMessage(chatId, stopped ? BOT_TEXT.stopped : BOT_TEXT.notLinked);
     return;
   }
 
   await sendMessage(chatId, BOT_TEXT.help);
+}
+
+/** Приглашённый получатель: повторное приглашение того же чата обновляет имя. */
+async function addRecipient(chatId: number, ownerId: string, label: string) {
+  const admin = createAdminClient();
+  const { data: existing, error: listError } = await admin
+    .from("telegram_recipients")
+    .select("chat_id")
+    .eq("owner_id", ownerId);
+  if (listError) throw listError;
+
+  const already = (existing ?? []).some((r) => r.chat_id === chatId);
+  if (!already && (existing ?? []).length >= MAX_RECIPIENTS) {
+    await sendMessage(chatId, BOT_TEXT.tooManyRecipients);
+    return;
+  }
+
+  const { error } = await admin
+    .from("telegram_recipients")
+    .upsert({ owner_id: ownerId, chat_id: chatId, label }, { onConflict: "owner_id,chat_id" });
+  if (error) throw error;
+
+  await sendMessage(chatId, recipientLinkedMessage(label));
 }
