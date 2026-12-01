@@ -96,6 +96,7 @@ export const en: Dictionary = {
     bannerText:
       "This is an example emergency card. Try tapping the buttons, including “I'm a medic”.",
     createCta: "Create your own card",
+    messageDemoMessage: "Demo mode: on a real card, this opens SMS or WhatsApp with a ready-made message to the parent.",
     callDemoMessage:
       "Demo mode: on a real card, this immediately starts a call to +7 700 000 00 00.",
     locationDemoMessage:
@@ -108,6 +109,12 @@ export const en: Dictionary = {
       "Preview: you are the owner of this card. This view is not logged and not sent to Telegram, so the “Send my location” button is hidden.",
     photoAlt: "Photo: {name}",
     call: "Call: {name}",
+    messageHint: "Can't get through? Send a ready-made message:",
+    messageText: "Hello! I'm writing via the Meder QR card: I'm with {name} right now. Please call me back at this number.",
+    smsButton: "SMS",
+    whatsappButton: "WhatsApp",
+    smsAriaLabel: "Text by SMS: {name}",
+    whatsappAriaLabel: "Message on WhatsApp: {name}",
     noContact: "No contact is listed. Call 112.",
     doTitle: "What to do",
     dontTitle: "What not to do",

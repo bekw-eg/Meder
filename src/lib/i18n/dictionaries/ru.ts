@@ -96,6 +96,7 @@ export const ru: Dictionary = {
     bannerText:
       "Это пример экстренной карточки. Попробуйте нажать кнопки, в том числе «Я медик».",
     createCta: "Создать свою карточку",
+    messageDemoMessage: "Демо-режим: на реальной карточке откроется SMS или WhatsApp с готовым текстом для родителя.",
     callDemoMessage:
       "Демо-режим: на реальной карточке здесь сразу начнётся звонок на номер +7 700 000 00 00.",
     locationDemoMessage:
@@ -108,6 +109,12 @@ export const ru: Dictionary = {
       "Предпросмотр: вы владелец карточки. Это открытие не записано в журнал и не отправлено в Telegram, поэтому кнопка «Отправить местоположение» скрыта.",
     photoAlt: "Фото: {name}",
     call: "Позвонить: {name}",
+    messageHint: "Не получается позвонить? Отправьте готовое сообщение:",
+    messageText: "Здравствуйте! Пишу по QR-карточке Meder: я сейчас рядом с {name}. Пожалуйста, перезвоните мне на этот номер.",
+    smsButton: "SMS",
+    whatsappButton: "WhatsApp",
+    smsAriaLabel: "Написать SMS: {name}",
+    whatsappAriaLabel: "Написать в WhatsApp: {name}",
     noContact: "Контакт для связи не указан. Звоните 112.",
     doTitle: "Что делать",
     dontTitle: "Чего не делать",

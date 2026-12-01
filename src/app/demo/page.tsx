@@ -29,6 +29,7 @@ export default async function DemoPage() {
           bannerText: dict.demo.bannerText,
           createCta: dict.demo.createCta,
           callDemoMessage: dict.demo.callDemoMessage,
+          messageDemoMessage: dict.demo.messageDemoMessage,
           locationDemoMessage: dict.demo.locationDemoMessage,
         }}
       />
