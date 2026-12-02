@@ -2,22 +2,28 @@ import Link from "next/link";
 import { PhoneIcon, ShieldIcon } from "@/app/c/[code]/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { ButtonLink } from "@/components/ui";
+import { Alert, ButtonLink } from "@/components/ui";
 import { siteUrl } from "@/lib/env";
 import { getDict } from "@/lib/i18n/server";
 import { qrSvg } from "@/lib/qr";
 
-export default async function Home() {
-  const { locale, dict } = await getDict();
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const [{ locale, dict }, params] = await Promise.all([getDict(), searchParams]);
   const t = dict.landing;
   const demoQrSvg = await qrSvg(`${siteUrl()}/demo`);
   const previewInitial = Array.from(t.heroPreview.personName.trim())[0] ?? "M";
+  const accountDeleted = params.account === "deleted";
 
   return (
     <>
       <SiteHeader />
 
       <main id="main" className="flex-1">
+        {accountDeleted ? (
+          <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+            <Alert tone="success">{dict.common.accountDeleted}</Alert>
+          </div>
+        ) : null}
         {/* Hero Stage: mobile-first copy + CTA above the fold, clickable phone card preview + desktop QR */}
         <section className="mx-auto max-w-5xl px-4 py-7 sm:px-6 sm:py-12 lg:py-16">
           <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12">

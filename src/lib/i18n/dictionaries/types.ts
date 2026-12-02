@@ -21,6 +21,7 @@ export interface Dictionary {
     login: string;
     backHome: string;
     dashboardRuOnly: string;
+    accountDeleted: string;
   };
   landing: {
     title: string;

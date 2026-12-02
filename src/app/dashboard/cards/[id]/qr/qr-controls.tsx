@@ -20,7 +20,7 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
 
   return (
     <div className="grid gap-5 sm:grid-cols-2">
-      <div className="sticker-card sticker-hover p-5">
+      <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">Выпустить новый код</h3>
         <p className="mt-2 text-sm font-medium text-muted">
           Старые наклейки сразу перестанут работать. Используйте, если QR потерян
@@ -44,7 +44,7 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
         </div>
       </div>
 
-      <div className="sticker-card sticker-hover p-5">
+      <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">{isActive ? "Временно отключить QR" : "Включить QR"}</h3>
         <p className="mt-2 text-sm font-medium text-muted">
           {isActive

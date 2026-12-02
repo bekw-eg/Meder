@@ -36,7 +36,7 @@ export default async function AccountPage() {
 
       <section
         aria-labelledby="delete-title"
-        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 shadow-xs sm:p-6"
+        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 sm:p-6"
       >
         <h2 id="delete-title" className="font-display text-xl text-danger-strong">
           Удалить аккаунт и все данные

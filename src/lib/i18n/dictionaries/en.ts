@@ -12,6 +12,7 @@ export const en: Dictionary = {
     login: "Sign in",
     backHome: "← Back to home",
     dashboardRuOnly: "The parent dashboard is currently available in Russian only.",
+    accountDeleted: "Your account and all cards have been permanently deleted.",
   },
   landing: {
     title: "A QR card that speaks when a person can’t",
