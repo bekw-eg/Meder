@@ -3,19 +3,17 @@
 @import "./base.css" layer(base);
 
 @layer components {
-  /* --- Tactile Physical Cards (Static, No False Hover) --- */
+  /* --- Static Surface Cards (Separated by Background Tone & Border, No Shadow) --- */
   .sticker-card {
     background: var(--color-surface);
     color: var(--color-ink);
     border: 1.5px solid var(--color-rule);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
   }
 
   .sticker-diecut-photo {
     border: 1.5px solid var(--color-rule);
     border-radius: var(--radius-photo);
-    box-shadow: var(--shadow-card-sm);
     overflow: hidden;
     background: var(--color-slot);
   }
@@ -76,50 +74,29 @@
     background: var(--color-accent);
     color: var(--color-accent-ink);
     border: 1.5px solid var(--color-accent);
-    box-shadow: 0 2px 6px oklch(44% 0.095 224 / 0.24);
-  }
-
-  .sticker-btn-primary:hover:not(:disabled) {
-    background: var(--color-accent-deep);
-    border-color: var(--color-accent-deep);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 14px oklch(44% 0.095 224 / 0.28);
   }
 
   .sticker-btn-primary:active:not(:disabled) {
     transform: translateY(0);
-    box-shadow: var(--shadow-press);
+    background: var(--color-accent-deep);
+    border-color: var(--color-accent-deep);
   }
 
   .sticker-btn-secondary {
     background: var(--color-surface);
     color: var(--color-ink);
     border: 1.5px solid var(--color-line);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .sticker-btn-secondary:hover:not(:disabled) {
-    background: var(--color-paper-2);
-    border-color: var(--color-muted);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-card);
   }
 
   .sticker-btn-secondary:active:not(:disabled) {
     transform: translateY(0);
-    box-shadow: var(--shadow-press);
+    background: var(--color-paper-2);
   }
 
   .sticker-btn-ghost {
     background: transparent;
     color: var(--color-ink);
     border: 1.5px solid var(--color-rule);
-    box-shadow: none;
-  }
-
-  .sticker-btn-ghost:hover:not(:disabled) {
-    background: var(--color-paper-2);
-    border-color: var(--color-line);
   }
 
   .sticker-btn-ghost:active:not(:disabled) {
@@ -130,31 +107,18 @@
     background: var(--color-danger);
     color: var(--color-accent-ink);
     border: 1.5px solid var(--color-danger);
-    box-shadow: 0 3px 10px oklch(50% 0.195 24 / 0.28);
-  }
-
-  .sticker-btn-danger:hover:not(:disabled) {
-    background: var(--color-danger-strong);
-    border-color: var(--color-danger-strong);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px oklch(50% 0.195 24 / 0.34);
   }
 
   .sticker-btn-danger:active:not(:disabled) {
     transform: translateY(0);
-    box-shadow: var(--shadow-press);
+    background: var(--color-danger-strong);
+    border-color: var(--color-danger-strong);
   }
 
   .sticker-btn-danger-outline {
     background: var(--color-surface);
     color: var(--color-danger-strong);
     border: 1.5px solid oklch(68% 0.14 24);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .sticker-btn-danger-outline:hover:not(:disabled) {
-    background: var(--color-danger-soft);
-    border-color: var(--color-danger);
   }
 
   .sticker-btn-danger-outline:active:not(:disabled) {
@@ -165,17 +129,11 @@
     background: var(--color-ink);
     color: var(--color-paper);
     border: 1.5px solid var(--color-ink);
-    box-shadow: var(--shadow-card-sm);
-  }
-
-  .sticker-btn-ink:hover:not(:disabled) {
-    background: var(--color-ink-2);
-    border-color: var(--color-ink-2);
-    transform: translateY(-1px);
   }
 
   .sticker-btn-ink:active:not(:disabled) {
     transform: translateY(0);
+    background: var(--color-ink-2);
   }
 
   .sticker-btn-dark-nav {
@@ -184,13 +142,49 @@
     border: 1.5px solid oklch(42% 0.02 238);
   }
 
-  .sticker-btn-dark-nav:hover:not(:disabled) {
-    background: oklch(35% 0.022 238);
-    border-color: oklch(55% 0.02 238);
-  }
-
   .sticker-btn-dark-nav:active:not(:disabled) {
     background: oklch(26% 0.02 238);
+  }
+
+  @media (hover: hover) {
+    .sticker-btn-primary:hover:not(:disabled) {
+      background: var(--color-accent-deep);
+      border-color: var(--color-accent-deep);
+      transform: translateY(-1px);
+    }
+
+    .sticker-btn-secondary:hover:not(:disabled) {
+      background: var(--color-paper-2);
+      border-color: var(--color-muted);
+      transform: translateY(-1px);
+    }
+
+    .sticker-btn-ghost:hover:not(:disabled) {
+      background: var(--color-paper-2);
+      border-color: var(--color-line);
+    }
+
+    .sticker-btn-danger:hover:not(:disabled) {
+      background: var(--color-danger-strong);
+      border-color: var(--color-danger-strong);
+      transform: translateY(-1px);
+    }
+
+    .sticker-btn-danger-outline:hover:not(:disabled) {
+      background: var(--color-danger-soft);
+      border-color: var(--color-danger);
+    }
+
+    .sticker-btn-ink:hover:not(:disabled) {
+      background: var(--color-ink-2);
+      border-color: var(--color-ink-2);
+      transform: translateY(-1px);
+    }
+
+    .sticker-btn-dark-nav:hover:not(:disabled) {
+      background: oklch(35% 0.022 238);
+      border-color: oklch(55% 0.02 238);
+    }
   }
 
   /* --- Badges & Rules --- */

@@ -31,7 +31,7 @@ export function ButtonLink({
 }
 
 export const inputStyles =
-  "block min-h-12 w-full rounded-xl border-[1.5px] border-line bg-surface px-3.5 py-2.5 text-base font-medium text-ink shadow-xs placeholder:text-muted/70 focus:border-accent focus:bg-surface aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/50 transition-colors";
+  "block min-h-12 w-full rounded-xl border-[1.5px] border-line bg-surface px-3.5 py-2.5 text-base font-medium text-ink placeholder:text-muted/70 focus:border-accent focus:bg-surface aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/50 transition-colors";
 
 export function Field({
   id,
@@ -84,7 +84,7 @@ export function Alert({
     <div
       id={id}
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-2xl border-[1.5px] p-4 font-medium shadow-xs ${styles}`}
+      className={`rounded-2xl border-[1.5px] p-4 font-medium ${styles}`}
     >
       {children}
     </div>
