@@ -25,6 +25,8 @@ export const LIMITS = {
   listItem: 120,
   flags: 10,
   flagNote: 300,
+  medications: 500,
+  rescueMeds: 300,
   contacts: 5,
   contactName: 80,
   relation: 40,
@@ -109,6 +111,25 @@ export const cardFormSchema = z
     showBirthYear: z.boolean(),
     showPhoto: z.boolean(),
     removePhoto: z.boolean(),
+    weightKg: z
+      .string()
+      .trim()
+      .default("")
+      .transform((v) => v.replace(",", "."))
+      .refine((v) => v === "" || (/^\d{1,3}(\.\d)?$/.test(v) && Number(v) >= 1 && Number(v) <= 250), {
+        message: "Укажите вес от 1 до 250 кг (например, 28 или 28.5)",
+      })
+      .transform((v) => (v === "" ? null : Number(v))),
+    medications: z
+      .string()
+      .trim()
+      .max(LIMITS.medications, `Не больше ${LIMITS.medications} символов`)
+      .default(""),
+    rescueMeds: z
+      .string()
+      .trim()
+      .max(LIMITS.rescueMeds, `Не больше ${LIMITS.rescueMeds} символов`)
+      .default(""),
     flags: z.array(flagSchema).max(LIMITS.flags, `Не больше ${LIMITS.flags} меток`),
     contacts: z
       .array(contactSchema)
@@ -168,6 +189,9 @@ export function parseCardForm(
     showBirthYear: formData.get("showBirthYear") === "on",
     showPhoto: formData.get("showPhoto") === "on",
     removePhoto: formData.get("removePhoto") === "1",
+    weightKg: formData.get("weightKg") ?? "",
+    medications: formData.get("medications") ?? "",
+    rescueMeds: formData.get("rescueMeds") ?? "",
     flags: parseJsonArray(formData.get("flags")),
     contacts: parseJsonArray(formData.get("contacts")),
     pin: formData.get("pin") ?? "",

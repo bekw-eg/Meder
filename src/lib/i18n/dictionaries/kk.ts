@@ -109,6 +109,7 @@ export const kk: Dictionary = {
   card: {
     pageTitle: "Шұғыл карточка",
     badge: "Шұғыл карточка · Meder",
+    medicJump: "Дәрігерге ↓",
     previewBanner:
       "Алдын ала қарау: сіз карточканың иесісіз. Бұл ашылу журналға жазылмайды және Telegram-ға жіберілмейді, сондықтан «Орналасқан жерімді жіберу» түймесі жасырылған.",
     photoAlt: "Фото: {name}",
@@ -146,6 +147,11 @@ export const kk: Dictionary = {
     resultTitle: "Дәрігерге арналған деректер",
     birthYear: "Туған жылы: {year}",
     birthDate: "Туған күні: {date}",
+    weight: "Салмағы: {kg} кг",
+    updatedAt: "Жаңартылды: {date}",
+    criticalTitle: "Аса маңызды (аллергия / қарсы көрсетілімдер)",
+    rescueMedsTitle: "Өзімен бірге шұғыл дәрі",
+    medicationsTitle: "Тұрақты дәрілер",
     noFlags: "Медициналық белгілер көрсетілмеген.",
     allContacts: "Барлық контактілер",
     breakGlass: {
@@ -186,6 +192,18 @@ export const kk: Dictionary = {
     close: "Жабу",
     demoSkip: "Демо: {minutes} минутқа алға өткізу",
     demoNote: "Демо-режим: ата-анаға ештеңе жіберілмейді.",
+    notesTitle: "Дәрігерге белгілеп қойыңыз (міндетті емес)",
+    noteFall: "Құлау немесе басынан соққы алу",
+    noteBreathing: "Ерні көгерді / тыныс алуы қиындады",
+    noteRepeated: "Қатарынан қайталанған ұстама",
+    summaryHeading: "Жедел жәрдем дәрігеріне ақпарат",
+    startedLabel: "Басталуы: {time}",
+    endedLabel: "Аяқталуы: {time}",
+    durationLabel: "Ұзақтығы: {duration}",
+    overdueBadge: "{minutes} мин шегінен асты",
+    lastBanner: "Соңғы ұстама: {time} · {duration}",
+    showDoctor: "Дәрігерге көрсету",
+    clearSummary: "Тазалау",
   },
   communicator: {
     open: "Сөйлесуге арналған суреттер",

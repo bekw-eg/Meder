@@ -7,7 +7,7 @@ import { birthLine } from "@/lib/i18n/format";
 import { getDict } from "@/lib/i18n/server";
 import { DemoCallButton } from "./demo-call-button";
 import { EmergencyNumbers } from "./emergency-numbers";
-import { PhoneIcon } from "./icons";
+import { PhoneIcon, ShieldIcon } from "./icons";
 import { QuickMessage } from "./quick-message";
 import { smsHref, whatsappHref } from "@/lib/quick-message";
 import { TrackedCallLink } from "./tracked-call-link";
@@ -107,11 +107,20 @@ export async function CardScreen({
         </section>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="sticker-badge border-rule bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-2 sm:text-sm">
-          <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
-          <span>{t.badge}</span>
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="sticker-badge border-rule bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-2 sm:text-sm">
+            <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
+            <span>{t.badge}</span>
+          </p>
+          <a
+            href="#medic-panel"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/30 bg-brand-soft px-3 py-1 text-xs font-bold text-accent-deep transition-colors hover:border-accent/55 hover:bg-accent-2 sm:text-sm"
+          >
+            <ShieldIcon className="size-3.5 shrink-0" />
+            <span>{t.medicJump}</span>
+          </a>
+        </div>
         {!demo ? <LanguageSwitcher /> : null}
       </div>
 
@@ -272,7 +281,7 @@ export async function CardScreen({
       ) : null}
 
       {/* 5. Medic Access Panel & Emergency Service Numbers */}
-      <div className="mt-7">
+      <div id="medic-panel" className="mt-7 scroll-mt-5">
         <MedicPanel
           code={code}
           locale={locale}

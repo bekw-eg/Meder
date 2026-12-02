@@ -70,6 +70,7 @@ export interface Dictionary {
   card: {
     pageTitle: string;
     badge: string;
+    medicJump: string;
     previewBanner: string;
     photoAlt: string;
     call: string;
@@ -104,6 +105,11 @@ export interface Dictionary {
     resultTitle: string;
     birthYear: string;
     birthDate: string;
+    weight: string;
+    updatedAt: string;
+    criticalTitle: string;
+    rescueMedsTitle: string;
+    medicationsTitle: string;
     noFlags: string;
     allContacts: string;
     breakGlass: {
@@ -139,6 +145,18 @@ export interface Dictionary {
     close: string;
     demoSkip: string;
     demoNote: string;
+    notesTitle: string;
+    noteFall: string;
+    noteBreathing: string;
+    noteRepeated: string;
+    summaryHeading: string;
+    startedLabel: string;
+    endedLabel: string;
+    durationLabel: string;
+    overdueBadge: string;
+    lastBanner: string;
+    showDoctor: string;
+    clearSummary: string;
   };
   communicator: {
     open: string;

@@ -108,7 +108,7 @@ export function Communicator({ items, labels }: { items: CommunicatorItem[]; lab
                   id={`${titleId}-${item}`}
                   type="button"
                   onClick={() => setShown(item)}
-                  className="sticker-card sticker-hover flex min-h-36 w-full flex-col items-center justify-center gap-2.5 p-3 text-ink"
+                  className="sticker-card flex min-h-36 w-full cursor-pointer flex-col items-center justify-center gap-2.5 p-3 text-ink transition-colors hover:border-accent hover:bg-brand-soft"
                 >
                   <CommunicatorIcon item={item} className="size-14" />
                   <span className="text-center text-lg font-bold leading-tight">{labels.items[item]}</span>

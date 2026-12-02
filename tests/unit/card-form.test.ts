@@ -116,4 +116,24 @@ describe("валидация формы карточки", () => {
     expect(res.data.showPhoto).toBe(true);
     expect(res.data.removePhoto).toBe(true);
   });
+
+  it("валидирует вес (с точкой или запятой) и клинические лекарства", () => {
+    const ok = parseCardForm(
+      form({
+        weightKg: "28,5",
+        medications: "Леветирацетам 250 мг",
+        rescueMeds: "Буколам 5 мг в рюкзаке",
+      }),
+    );
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.weightKg).toBe(28.5);
+      expect(ok.data.medications).toBe("Леветирацетам 250 мг");
+      expect(ok.data.rescueMeds).toBe("Буколам 5 мг в рюкзаке");
+    }
+
+    expect(parseCardForm(form({ weightKg: "0" })).success).toBe(false);
+    expect(parseCardForm(form({ weightKg: "300" })).success).toBe(false);
+    expect(parseCardForm(form({ weightKg: "много" })).success).toBe(false);
+  });
 });

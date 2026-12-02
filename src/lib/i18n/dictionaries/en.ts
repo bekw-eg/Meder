@@ -105,6 +105,7 @@ export const en: Dictionary = {
   card: {
     pageTitle: "Emergency card",
     badge: "Emergency card · Meder",
+    medicJump: "For medics ↓",
     previewBanner:
       "Preview: you are the owner of this card. This view is not logged and not sent to Telegram, so the “Send my location” button is hidden.",
     photoAlt: "Photo: {name}",
@@ -142,6 +143,11 @@ export const en: Dictionary = {
     resultTitle: "Data for medics",
     birthYear: "Year of birth: {year}",
     birthDate: "Date of birth: {date}",
+    weight: "Weight: {kg} kg",
+    updatedAt: "Updated: {date}",
+    criticalTitle: "Critical alert (allergy / contraindications)",
+    rescueMedsTitle: "Emergency medication on hand",
+    medicationsTitle: "Regular medications",
     noFlags: "No medical flags listed.",
     allContacts: "All contacts",
     breakGlass: {
@@ -182,6 +188,18 @@ export const en: Dictionary = {
     close: "Close",
     demoSkip: "Demo: skip ahead {minutes} min",
     demoNote: "Demo mode: nothing is sent to the parents.",
+    notesTitle: "Note for the medic (optional)",
+    noteFall: "Fall or head injury",
+    noteBreathing: "Blue lips or breathing difficulty",
+    noteRepeated: "Repeated seizure in a row",
+    summaryHeading: "Summary for the ambulance crew",
+    startedLabel: "Started: {time}",
+    endedLabel: "Ended: {time}",
+    durationLabel: "Duration: {duration}",
+    overdueBadge: "Exceeded {minutes} min threshold",
+    lastBanner: "Last seizure: {time} · {duration}",
+    showDoctor: "Show to medic",
+    clearSummary: "Clear",
   },
   communicator: {
     open: "Picture cards to communicate",

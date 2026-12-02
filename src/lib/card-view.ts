@@ -28,6 +28,8 @@ export type MedicalFlagType =
   | "allergy"
   | "other";
 
+export const CRITICAL_FLAG_TYPES: ReadonlySet<MedicalFlagType> = new Set(["allergy", "pacemaker"]);
+
 export interface CardRecord {
   id: string;
   person_name: string;
@@ -38,6 +40,10 @@ export interface CardRecord {
   do_list: string[];
   dont_list: string[];
   public_fields: unknown;
+  weight_kg?: number | null;
+  medications?: string;
+  rescue_meds?: string;
+  updated_at?: string | null;
 }
 
 export interface FlagRecord {
@@ -63,6 +69,10 @@ export interface CardView {
   birthYear: number | null;
   birthDate: string | null;
   photoUrl: string | null;
+  weightKg: number | null;
+  medications: string;
+  rescueMeds: string;
+  updatedAt: string | null;
   flags: { type: MedicalFlagType; note: string }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
@@ -104,6 +114,10 @@ export function buildCardView(
     birthYear: isMedic || publicFields.birth_year ? card.birth_year : null,
     birthDate: isMedic || publicFields.birth_year ? (card.birth_date ?? null) : null,
     photoUrl: isMedic || publicFields.photo ? card.photo_url : null,
+    weightKg: isMedic ? (card.weight_kg ?? null) : null,
+    medications: isMedic ? (card.medications ?? "") : "",
+    rescueMeds: isMedic ? (card.rescue_meds ?? "") : "",
+    updatedAt: isMedic ? (card.updated_at ?? null) : null,
     // Только нужные поля — без id, card_id, visible_level и т. п.
     flags: visibleFlags.map((f) => ({ type: f.type, note: f.note })),
     contacts: visibleContacts.map((c) => ({ name: c.name, relation: c.relation, phone: c.phone })),

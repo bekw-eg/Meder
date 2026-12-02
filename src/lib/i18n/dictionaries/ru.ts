@@ -105,6 +105,7 @@ export const ru: Dictionary = {
   card: {
     pageTitle: "Экстренная карточка",
     badge: "Экстренная карточка · Meder",
+    medicJump: "Для медика ↓",
     previewBanner:
       "Предпросмотр: вы владелец карточки. Это открытие не записано в журнал и не отправлено в Telegram, поэтому кнопка «Отправить местоположение» скрыта.",
     photoAlt: "Фото: {name}",
@@ -142,6 +143,11 @@ export const ru: Dictionary = {
     resultTitle: "Данные для медика",
     birthYear: "Год рождения: {year}",
     birthDate: "Дата рождения: {date}",
+    weight: "Вес: {kg} кг",
+    updatedAt: "Обновлено: {date}",
+    criticalTitle: "Критически важно (аллергия / противопоказания)",
+    rescueMedsTitle: "Экстренный препарат с собой",
+    medicationsTitle: "Постоянные лекарства",
     noFlags: "Медицинские метки не указаны.",
     allContacts: "Все контакты",
     breakGlass: {
@@ -182,6 +188,18 @@ export const ru: Dictionary = {
     close: "Закрыть",
     demoSkip: "Демо: перемотать на {minutes} мин",
     demoNote: "Демо-режим: родителям ничего не отправляется.",
+    notesTitle: "Отметьте для врача (необязательно)",
+    noteFall: "Падение или удар головой",
+    noteBreathing: "Посинели губы / трудное дыхание",
+    noteRepeated: "Повторный приступ подряд",
+    summaryHeading: "Сводка для врача скорой",
+    startedLabel: "Начало: {time}",
+    endedLabel: "Окончание: {time}",
+    durationLabel: "Длительность: {duration}",
+    overdueBadge: "Превышен порог {minutes} мин",
+    lastBanner: "Последний приступ: {time} · {duration}",
+    showDoctor: "Показать врачу",
+    clearSummary: "Сбросить",
   },
   communicator: {
     open: "Картинки для общения",

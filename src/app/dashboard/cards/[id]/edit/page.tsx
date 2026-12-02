@@ -25,7 +25,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -57,6 +57,9 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     medicAccess: card.medic_access,
     seizureTimer: card.seizure_timer_minutes,
     communicator: normalizeCommunicator(card.communicator),
+    weightKg: card.weight_kg != null ? String(card.weight_kg) : "",
+    medications: card.medications,
+    rescueMeds: card.rescue_meds,
     flags: [...card.medical_flags]
       .sort((a, b) => a.position - b.position)
       .map(({ type, note, visible_level }) => ({ type, note, visible_level })),
@@ -125,7 +128,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
 
       <section
         aria-labelledby="danger-title"
-        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 shadow-xs sm:p-6"
+        className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 sm:p-6"
       >
         <h2 id="danger-title" className="font-display text-xl text-danger-strong">
           Удалить карточку

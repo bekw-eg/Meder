@@ -6,19 +6,20 @@ import { ScanLog, type ScanRow } from "./scan-log";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const params = await searchParams;
 
-  const [{ data: cards, error }, { data: scans }] = await Promise.all([
+  const [{ data: cards, error }, { data: scans }, { data: profile }] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, person_name, public_code, is_active, pin_hash, missing_since, updated_at")
+      .select("id, person_name, public_code, is_active, pin_hash, medic_access, missing_since, updated_at")
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
       .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
+    supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).maybeSingle(),
   ]);
 
   if (error) throw new Error("Не удалось загрузить карточки");
@@ -28,10 +29,32 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     cardName: card?.person_name ?? "",
   }));
 
+  const hasCards = Boolean(cards && cards.length > 0);
+  const telegramLinked = Boolean(profile?.telegram_chat_id);
+
   return (
     <div className="space-y-12">
       {params.deleted ? <Alert tone="success">Карточка удалена вместе с журналом.</Alert> : null}
       {params.password === "changed" ? <Alert tone="success">Пароль изменён.</Alert> : null}
+
+      {hasCards && !telegramLinked ? (
+        <section
+          aria-label="Настройка уведомлений"
+          className="flex flex-col gap-3.5 rounded-2xl border-[1.5px] border-accent/35 bg-brand-soft p-5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="font-display text-base font-bold text-ink sm:text-lg">
+              Подключите Telegram перед печатью наклеек
+            </p>
+            <p className="mt-1 text-sm font-medium text-ink-2">
+              Тогда вы сразу узнаете, если карточку открыли, позвонили или запустили таймер приступа, и сможете проверить работу тестовым сообщением.
+            </p>
+          </div>
+          <ButtonLink href="/dashboard/telegram" variant="primary" className="min-h-11 shrink-0 px-4 text-sm">
+            Подключить Telegram
+          </ButtonLink>
+        </section>
+      ) : null}
 
       <section aria-labelledby="cards-title">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -58,7 +81,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     )}
                   </div>
                   <p className="mt-2 text-sm font-semibold text-muted">
-                    {card.pin_hash ? "ПИН для медика задан" : "ПИН для медика не задан"}
+                    {card.medic_access === "break_glass"
+                      ? "Экстренный доступ для медика"
+                      : card.pin_hash
+                        ? "Доступ медика по ПИН-коду"
+                        : "ПИН для медика не задан"}
                   </p>
                   {card.missing_since ? (
                     <div className="mt-4">
