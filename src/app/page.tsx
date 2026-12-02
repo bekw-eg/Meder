@@ -142,44 +142,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </h2>
             </div>
 
-            <ol className="mt-8 grid gap-5 sm:grid-cols-2">
+            <ol className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {t.steps.map((step, i) => (
-                <li key={step.title} className="sticker-card flex flex-col p-6">
-                  <span aria-hidden="true" className="font-display text-sm font-bold tracking-wider text-accent">
+                <li key={step.title} className="sticker-card flex flex-col p-5">
+                  <span aria-hidden="true" className="font-display text-xs font-bold tracking-wider text-accent">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="font-display mt-3 text-lg text-ink sm:text-xl">{step.title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-ink-2">{step.text}</p>
-
-                  {i === 1 ? (
-                    <div
-                      aria-hidden="true"
-                      className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-line bg-paper px-3 py-2.5"
-                    >
-                      <div
-                        className="size-11 shrink-0 overflow-hidden rounded-xl border border-rule bg-white p-1 [&>svg]:block [&>svg]:size-full"
-                        dangerouslySetInnerHTML={{ __html: demoQrSvg }}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-ink">Meder · {t.stepPreviews.stickerTitle}</p>
-                        <p className="mt-0.5 text-xs font-medium text-muted">{t.stepPreviews.stickerCaption}</p>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {i === 3 ? (
-                    <div
-                      aria-hidden="true"
-                      className="mt-4 rounded-xl border border-rule bg-paper px-3.5 py-2.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-accent">{t.stepPreviews.tgSender}</span>
-                        <span className="text-muted">{t.stepPreviews.tgTime}</span>
-                      </div>
-                      <p className="mt-1 text-xs font-semibold text-ink">{t.stepPreviews.tgTitle}</p>
-                      <p className="mt-0.5 text-xs text-muted">{t.stepPreviews.tgMeta}</p>
-                    </div>
-                  ) : null}
+                  <h3 className="font-display mt-2.5 text-lg text-ink">{step.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-2 sm:text-base">{step.text}</p>
                 </li>
               ))}
             </ol>

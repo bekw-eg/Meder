@@ -12,11 +12,7 @@ export default function NewCardPage() {
         ← Мои карточки
       </ButtonLink>
       <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">Новая карточка</h1>
-      <p className="mt-2 max-w-2xl text-base font-medium text-muted">
-        Заполните только то, что поможет незнакомому человеку в первые минуты.
-        Всё можно изменить позже.
-      </p>
-      <div className="mt-7">
+      <div className="mt-6">
         <CardForm action={createCard} initial={EMPTY_CARD} submitLabel="Создать карточку" />
       </div>
     </div>

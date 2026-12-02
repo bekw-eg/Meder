@@ -110,7 +110,6 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         <h2 id="log-title" className="font-display text-xl text-ink">
           Журнал открытий
         </h2>
-        <p className="mt-1 text-sm font-medium text-muted">Последние 50 открытий этой карточки.</p>
         <div className="mt-4">
           <ScanLog rows={scans ?? []} />
         </div>
@@ -132,9 +131,8 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         <h2 id="danger-title" className="font-display text-xl text-danger-strong">
           Удалить карточку
         </h2>
-        <p className="mt-2 font-medium text-ink">
-          Карточка, контакты, метки и журнал будут удалены навсегда. QR-код перестанет
-          работать.
+        <p className="mt-1.5 text-sm font-medium text-ink">
+          Удалит карточку и журнал навсегда, QR-код перестанет работать.
         </p>
         <div className="mt-4">
           <DeleteCardButton cardId={card.id} />

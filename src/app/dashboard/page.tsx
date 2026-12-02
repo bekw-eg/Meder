@@ -44,10 +44,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         >
           <div className="min-w-0">
             <p className="font-display text-base font-bold text-ink sm:text-lg">
-              Подключите Telegram перед печатью наклеек
+              Подключите уведомления в Telegram
             </p>
-            <p className="mt-1 text-sm font-medium text-ink-2">
-              Тогда вы сразу узнаете, если карточку открыли, позвонили или запустили таймер приступа, и сможете проверить работу тестовым сообщением.
+            <p className="mt-0.5 text-sm font-medium text-ink-2">
+              Чтобы сразу узнавать об открытиях, звонках и геопозиции.
             </p>
           </div>
           <ButtonLink href="/dashboard/telegram" variant="primary" className="min-h-11 shrink-0 px-4 text-sm">
@@ -120,11 +120,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           </ul>
         ) : (
           <div className="sticker-card mt-7 p-6">
-            <p className="text-lg font-semibold text-ink">
-              Карточек пока нет. Создайте первую — это займёт около 5 минут.
-            </p>
+            <p className="text-lg font-semibold text-ink">Карточек пока нет.</p>
             <div className="mt-4">
-              <ButtonLink href="/dashboard/cards/new">Создать карточку</ButtonLink>
+              <ButtonLink href="/dashboard/cards/new">Создать первую карточку</ButtonLink>
             </div>
           </div>
         )}
@@ -134,8 +132,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <h2 id="log-title" className="font-display text-2xl text-ink">
           Последние открытия
         </h2>
-        <p className="mt-1.5 text-sm font-medium text-muted">20 последних сканирований всех ваших карточек.</p>
-        <div className="mt-5">
+        <div className="mt-4">
           <ScanLog rows={scanRows} showCard />
         </div>
       </section>

@@ -28,9 +28,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <div lang="ru" className="sticker-card p-6 sm:p-7">
           <h1 className="font-display text-2xl text-ink">Кабинет родителя</h1>
-          <p className="mt-2 text-sm font-medium text-muted">
-            Здесь вы создаёте карточку, печатаете QR и смотрите, когда карточку
-            открывали.
+          <p className="mt-1.5 text-sm font-medium text-muted">
+            Карточки, печать QR и журнал открытий.
           </p>
           <div className="mt-6">
             <AuthForms next={next} linkError={linkError} initialMode={initialMode} />

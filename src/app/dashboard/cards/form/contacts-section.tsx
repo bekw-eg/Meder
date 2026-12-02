@@ -37,7 +37,7 @@ export function ContactsSection({
             Кому звонить
           </h2>
           <p className="mt-1 text-sm font-medium text-muted">
-            Первый контакт — главный: его кнопку «Позвонить» видят все. Остальные видит только медик.
+            Первый номер виден всем по QR, остальные — медику.
           </p>
         </div>
       </div>

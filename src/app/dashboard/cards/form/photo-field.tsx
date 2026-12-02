@@ -92,8 +92,8 @@ export function PhotoField({
         </label>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-ink">Фотография</p>
-          <p className="mt-0.5 text-sm text-muted">Необязательно. JPG, PNG или WebP, до 5 МБ.</p>
+          <p className="text-sm font-bold text-ink">Фото</p>
+          <p className="mt-0.5 text-xs text-muted">JPG, PNG, WebP до 5 МБ</p>
 
           <input
             ref={fileInputRef}
@@ -136,7 +136,7 @@ export function PhotoField({
               defaultChecked={defaultShowPhoto}
               className="size-4.5 shrink-0 accent-accent"
             />
-            <span>Показывать фото всем по QR (иначе — только медику)</span>
+            <span>Показывать фото всем по QR</span>
           </label>
         </div>
       </div>

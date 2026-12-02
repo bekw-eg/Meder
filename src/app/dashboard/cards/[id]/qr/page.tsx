@@ -58,10 +58,6 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           ← Мои карточки
         </ButtonLink>
         <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">QR для печати: {card.person_name}</h1>
-        <p className="mt-2 max-w-2xl text-base font-medium text-muted">
-          По умолчанию на наклейке нет имени и диагноза — только код. Всё остальное
-          человек увидит, когда отсканирует.
-        </p>
       </div>
 
       {message ? (
@@ -132,12 +128,8 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
             </div>
           </fieldset>
           <fieldset className="border-t border-rule pt-4">
-            <legend className="font-display text-lg text-ink">Если нет интернета</legend>
-            <p className="mt-1 text-sm font-medium text-muted">
-              Без связи QR не откроется. Эти строки прочитают и без него — но их увидит
-              любой, кто посмотрит на наклейку.
-            </p>
-            <label className="mt-3 flex items-center gap-2.5 font-semibold text-ink">
+            <legend className="font-display text-lg text-ink">Текст на самой наклейке (работает без интернета)</legend>
+            <label className="mt-2.5 flex items-center gap-2.5 font-semibold text-ink">
               <input type="checkbox" name="name" value="1" defaultChecked={options.name !== null} className="size-5 accent-accent" />
               Имя: «{firstName(card.person_name)}»
             </label>
@@ -191,8 +183,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           </a>
         </div>
         <p className="no-print text-sm font-medium text-muted">
-          PDF: нажмите «Печать» и выберите «Сохранить как PDF» в списке принтеров.
-          После печати обязательно проверьте наклейку камерой телефона.
+          Для PDF выберите «Сохранить как PDF» в окне печати. После печати проверьте QR камерой.
         </p>
       </section>
 

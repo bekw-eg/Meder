@@ -23,11 +23,9 @@ export function LinkTelegram({ botUsername }: { botUsername: string }) {
   return (
     <section className="sticker-card space-y-4 p-5 sm:p-6">
       <h2 className="font-display text-xl text-ink">Подключить</h2>
-      <ol className="list-decimal space-y-1.5 pl-5 font-medium text-ink-2">
-        <li>Нажмите «Получить ссылку».</li>
-        <li>Откройте ссылку — Telegram запустит бота @{botUsername}.</li>
-        <li>Нажмите «Start» в чате. Готово — обновите эту страницу.</li>
-      </ol>
+      <p className="text-sm font-medium text-ink-2">
+        Получите одноразовую ссылку, откройте бота @{botUsername} и нажмите «Start».
+      </p>
 
       {state.error ? <Alert>{state.error}</Alert> : null}
 
@@ -100,11 +98,10 @@ export function Recipients({
   return (
     <section aria-labelledby="recipients-title" className="sticker-card space-y-4 p-5 sm:p-6">
       <h2 id="recipients-title" className="font-display text-xl text-ink">
-        Кто ещё получает уведомления
+        Дополнительные получатели
       </h2>
-      <p className="font-medium text-ink-2">
-        Второй родитель, бабушка, учитель — до {max} человек. Им придут те же сообщения,
-        что и вам: об открытии карточки, звонках и геопозиции.
+      <p className="text-sm font-medium text-muted">
+        Второй родитель, бабушка или учитель — до {max} человек.
       </p>
 
       {recipients.length > 0 ? (

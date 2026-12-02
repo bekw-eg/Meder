@@ -49,8 +49,7 @@ export function FlagsClinicalSection({
           Медицинские метки
         </h2>
         <p className="mt-1 text-sm font-medium text-muted">
-          Пишите только то, что поможет в экстренной ситуации. По умолчанию метку видит только медик. Жизненно важное —
-          аллергию на лекарства, кардиостимулятор, инсулин — лучше показать всем сразу.
+          По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.
         </p>
       </div>
 
@@ -138,17 +137,9 @@ export function FlagsClinicalSection({
             Видит только медик
           </span>
         </div>
-        <p className="text-sm font-medium text-muted">
-          Необязательно, но помогает бригаде рассчитать дозировку и быстро найти экстренный препарат.
-        </p>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field
-            id={id("weightKg")}
-            label="Вес (кг)"
-            hint="Для расчёта дозировок. Например: 28."
-            error={errors.weightKg}
-          >
+          <Field id={id("weightKg")} label="Вес (кг)" error={errors.weightKg}>
             <input
               id={id("weightKg")}
               name="weightKg"
@@ -163,17 +154,13 @@ export function FlagsClinicalSection({
           </Field>
 
           <div className="sm:col-span-2">
-            <Field
-              id={id("rescueMeds")}
-              label="Экстренный препарат с собой и где лежит"
-              hint="Например: «В переднем кармане рюкзака — Буколам 5 мг» или «ЭпиПен 0.15 мг»."
-              error={errors.rescueMeds}
-            >
+            <Field id={id("rescueMeds")} label="Экстренный препарат с собой" error={errors.rescueMeds}>
               <input
                 id={id("rescueMeds")}
                 name="rescueMeds"
                 type="text"
                 maxLength={LIMITS.rescueMeds}
+                placeholder="В кармане рюкзака — Буколам 5 мг / ЭпиПен"
                 value={rescueMeds}
                 onChange={(e) => onRescueMedsChange(e.target.value)}
                 className={inputStyles}
@@ -183,12 +170,7 @@ export function FlagsClinicalSection({
           </div>
         </div>
 
-        <Field
-          id={id("medications")}
-          label="Постоянные лекарства и дозировки"
-          hint="Что человек принимает каждый день, чтобы врач учёл совместимость."
-          error={errors.medications}
-        >
+        <Field id={id("medications")} label="Постоянные лекарства" error={errors.medications}>
           <textarea
             id={id("medications")}
             name="medications"

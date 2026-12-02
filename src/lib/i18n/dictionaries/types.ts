@@ -43,14 +43,6 @@ export interface Dictionary {
     };
     howTitle: string;
     steps: { title: string; text: string }[];
-    stepPreviews: {
-      stickerTitle: string;
-      stickerCaption: string;
-      tgSender: string;
-      tgTime: string;
-      tgTitle: string;
-      tgMeta: string;
-    };
     faqTitle: string;
     faq: { q: string; a: string }[];
     noTrackTitle: string;

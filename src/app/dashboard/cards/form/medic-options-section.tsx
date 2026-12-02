@@ -12,13 +12,13 @@ import type { FieldErrors } from "@/lib/validation/card";
 const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: string }[] = [
   {
     value: "break_glass",
-    title: "Экстренный доступ — рекомендуем",
-    text: "Медик нажимает «Я медик» и подтверждает — данные открываются без кода, а вам сразу приходит срочное уведомление в Telegram. Нажать кнопку технически может любой, поэтому каждое такое открытие видно в журнале.",
+    title: "Экстренный доступ (рекомендуем)",
+    text: "Врач открывает данные без кода, а вам сразу приходит срочное уведомление.",
   },
   {
     value: "pin",
     title: "Только по ПИН-коду",
-    text: "Данные откроет только тот, кто знает код. Если врач кода не знает и до вас не дозвонились, он их не увидит.",
+    text: "Откроет только тот, кто знает ваш код из 4–8 цифр.",
   },
 ];
 
@@ -50,21 +50,16 @@ export function MedicOptionsSection({
   return (
     <section aria-labelledby={id("medic")} className="sticker-card space-y-6 p-5 sm:p-7">
       <div className="space-y-4">
-        <div className="border-b border-rule pb-4">
-          <h2 id={id("medic")} className="font-display text-lg text-ink sm:text-xl">
-            Как медик откроет скрытые данные
-          </h2>
-          <p className="mt-1 text-sm font-medium text-muted">
-            Скрытые метки, вес, лекарства, все контакты, дата рождения и фото (если оно не открыто всем).
-          </p>
-        </div>
+        <h2 id={id("medic")} className="font-display border-b border-rule pb-4 text-lg text-ink sm:text-xl">
+          Доступ медика и инструменты
+        </h2>
 
-        <fieldset className="space-y-3">
+        <fieldset className="space-y-2.5">
           <legend className="sr-only">Режим доступа медика</legend>
           {MEDIC_ACCESS_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className={`flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] p-4 ${
+              className={`flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] p-3.5 ${
                 medicAccess === option.value ? "border-ink bg-paper" : "border-rule bg-surface"
               }`}
             >
@@ -78,7 +73,7 @@ export function MedicOptionsSection({
               />
               <span>
                 <span className="block font-bold text-ink">{option.title}</span>
-                <span className="mt-0.5 block text-sm font-medium text-ink-2">{option.text}</span>
+                <span className="mt-0.5 block text-sm text-ink-2">{option.text}</span>
               </span>
             </label>
           ))}
@@ -86,12 +81,9 @@ export function MedicOptionsSection({
         {errors.medicAccess ? <p className="font-bold text-danger-strong">{errors.medicAccess}</p> : null}
 
         {medicAccess === "pin" ? (
-          <div className="space-y-4 rounded-2xl border border-rule bg-paper p-4">
+          <div className="space-y-3 rounded-2xl border border-rule bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium text-muted">
-                4–8 цифр. Сообщите его врачу заранее. Не пишите ПИН на браслете: его прочитает любой. Мы храним только
-                зашифрованный хэш — восстановить ПИН нельзя, только задать новый.
-              </p>
+              <p className="text-sm font-medium text-muted">Не пишите ПИН на самой наклейке.</p>
               <span
                 className={`sticker-badge text-xs ${
                   hasPin ? "border-success/35 bg-success-soft text-ink" : "border-rule bg-paper text-muted"
@@ -104,8 +96,8 @@ export function MedicOptionsSection({
             <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
               <Field
                 id={id("pinInput")}
-                label={hasPin ? "Новый ПИН" : "ПИН"}
-                hint={hasPin ? "Оставьте пустым, чтобы не менять." : "4–8 цифр."}
+                label={hasPin ? "Новый ПИН" : "ПИН (4–8 цифр)"}
+                hint={hasPin ? "Оставьте пустым, чтобы не менять." : undefined}
                 error={errors.pin}
               >
                 <input
@@ -130,19 +122,11 @@ export function MedicOptionsSection({
         ) : null}
       </div>
 
-      <div className="space-y-3 border-t border-rule pt-5">
+      <div className="border-t border-rule pt-5">
         <Field
           id={id("seizureTimer")}
-          label="Таймер приступа на карточке"
-          hint={
-            <>
-              Кнопка «Начался приступ»: человек рядом засекает время, видит короткие правила, а после порога — кнопку
-              вызова 103. Вам приходят срочные уведомления о начале, превышении порога и конце приступа.{" "}
-              <strong className="text-ink">Кнопку видит любой, кто отсканирует QR</strong> — по ней можно понять, что у
-              человека бывают приступы. Обычно скорую вызывают, если приступ длится дольше {DEFAULT_SEIZURE_MINUTES}{" "}
-              минут; уточните порог у своего врача.
-            </>
-          }
+          label="Таймер приступа"
+          hint="Секундомер и кнопка вызова 103 прямо на карточке."
           error={errors.seizureTimer}
         >
           <select
@@ -153,22 +137,19 @@ export function MedicOptionsSection({
             className={inputStyles}
             {...invalid("seizureTimer")}
           >
-            <option value="">Не показывать</option>
+            <option value="">Выключен</option>
             {SEIZURE_MINUTES_OPTIONS.map((m) => (
               <option key={m} value={m}>
-                Показывать, вызывать 103 после {m} мин{m === DEFAULT_SEIZURE_MINUTES ? " (обычно)" : ""}
+                Вызывать 103 после {m} мин{m === DEFAULT_SEIZURE_MINUTES ? " (обычно)" : ""}
               </option>
             ))}
           </select>
         </Field>
       </div>
 
-      <fieldset className="space-y-3 border-t border-rule pt-5">
+      <fieldset className="space-y-2.5 border-t border-rule pt-5">
         <legend className="text-sm font-bold text-ink">Картинки для общения</legend>
-        <p className="text-sm text-muted">
-          Если человек почти не говорит: на карточке появится кнопка с крупными картинками, которые он может показать
-          пальцем. Подписи — на языке того, кто сканирует. Отметьте нужные; ничего не отмечено — кнопки не будет.
-        </p>
+        <p className="text-sm text-muted">Крупные пиктограммы, которые человек может показать пальцем.</p>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {COMMUNICATOR_ITEMS.map((item) => (
             <label
@@ -203,15 +184,14 @@ export function MedicOptionsSection({
             className="mt-1 size-5 shrink-0 accent-accent"
             {...invalid("consent")}
           />
-          <span className="text-sm font-semibold text-ink sm:text-base">
-            Я — сам этот человек, его родитель или законный представитель. Я согласен(на), что эти данные хранятся в
-            Meder и показываются по QR-коду так, как указано выше. Подробнее — в{" "}
+          <span className="text-sm font-semibold text-ink">
+            Я — сам этот человек или законный представитель и согласен с{" "}
             <Link
               href="/privacy"
               target="_blank"
               className="font-extrabold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
             >
-              политике конфиденциальности
+              политикой конфиденциальности
             </Link>
             .
           </span>

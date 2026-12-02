@@ -250,7 +250,7 @@ export function CardForm({
         <Field
           id={id("summary")}
           label="Главное в 1–2 фразах"
-          hint="Это первое, что прочитает человек рядом. Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся»."
+          hint="Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся»."
           error={errors.summary}
         >
           <textarea
@@ -267,12 +267,11 @@ export function CardForm({
           />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
           <div>
             <Field
               id={id("birthDate")}
               label="Дата рождения"
-              hint="Необязательно. День, месяц и год."
               error={errors.birthDate ?? errors.birthYear}
             >
               <input
@@ -290,14 +289,12 @@ export function CardForm({
             {!birthDateValue && initial.birthYear ? (
               <>
                 <input type="hidden" name="birthYear" value={initial.birthYear} />
-                <p className="mt-1.5 text-xs font-medium text-muted">
-                  Сейчас сохранён только год: {initial.birthYear}
-                </p>
+                <p className="mt-1.5 text-xs font-medium text-muted">Год: {initial.birthYear}</p>
               </>
             ) : null}
           </div>
 
-          <Field id={id("showBirthYear")} label="Кто видит дату" hint="Иначе её видит только медик.">
+          <Field id={id("showBirthYear")} label="Видимость даты">
             <label
               htmlFor={id("showBirthYear")}
               className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-muted"
@@ -331,7 +328,7 @@ export function CardForm({
             </span>
             <span className="text-xs font-bold uppercase tracking-wide text-muted">Рекомендовано</span>
           </div>
-          <Field id={id("doList")} label="Что делать" hint="Каждый пункт с новой строки, до 10." error={errors.doList}>
+          <Field id={id("doList")} label="Что делать" hint="По пункту на строку." error={errors.doList}>
             <textarea
               ref={doRef}
               id={id("doList")}
@@ -360,7 +357,7 @@ export function CardForm({
           <Field
             id={id("dontList")}
             label="Чего не делать"
-            hint="Каждый пункт с новой строки, до 10."
+            hint="По пункту на строку."
             error={errors.dontList}
           >
             <textarea

@@ -22,9 +22,8 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">Выпустить новый код</h3>
-        <p className="mt-2 text-sm font-medium text-muted">
-          Старые наклейки сразу перестанут работать. Используйте, если QR потерян
-          или его сфотографировал посторонний.
+        <p className="mt-1.5 text-sm font-medium text-muted">
+          Старые наклейки сразу перестанут работать.
         </p>
         <div className="mt-4">
           {confirm === "reissue" ? (
@@ -46,9 +45,9 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
 
       <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">{isActive ? "Временно отключить QR" : "Включить QR"}</h3>
-        <p className="mt-2 text-sm font-medium text-muted">
+        <p className="mt-1.5 text-sm font-medium text-muted">
           {isActive
-            ? "Код останется прежним, но карточка по нему не откроется, пока вы не включите её снова."
+            ? "Карточка не откроется, пока не включите снова."
             : "Карточка снова будет открываться по текущему коду."}
         </p>
         <div className="mt-4">
