@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MEDIC_ACCESS_MODES, type MedicalFlagType } from "@/lib/card-view";
+import { normalizePhoneForSave, validatePhone } from "@/lib/phone";
 import { parseSeizureMinutes } from "@/lib/seizure";
 import { COMMUNICATOR_ITEMS, normalizeCommunicator } from "@/lib/communicator";
 
@@ -32,8 +33,6 @@ export const LIMITS = {
   relation: 40,
 } as const;
 
-const PHONE = /^\+?[0-9][0-9 ()-]{4,22}$/;
-
 const flagSchema = z.object({
   type: z.enum(FLAG_TYPES, "Выберите тип метки"),
   note: z.string().trim().max(LIMITS.flagNote, `Не больше ${LIMITS.flagNote} символов`).default(""),
@@ -46,7 +45,13 @@ const contactSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(PHONE, "Телефон: цифры, пробелы, скобки, дефис; можно + в начале"),
+    .superRefine((val, ctx) => {
+      const err = validatePhone(val);
+      if (err) {
+        ctx.addIssue({ code: "custom", message: err });
+      }
+    })
+    .transform((val) => normalizePhoneForSave(val)),
 });
 
 const lines = (label: string) =>
