@@ -38,7 +38,7 @@ export function LinkTelegram({ botUsername }: { botUsername: string }) {
           </a>
           <p className="text-sm font-medium text-muted">
             Или отправьте боту сообщение:{" "}
-            <code className="break-all rounded-md border border-ink bg-paper-2 px-2 py-0.5 font-mono font-bold text-ink">
+            <code className="break-all rounded-xl border border-rule bg-paper-2 px-2 py-0.5 font-mono font-bold text-ink">
               /start {state.code}
             </code>
             <br />
@@ -59,7 +59,7 @@ export function LinkedTelegram() {
   const [pending, startTransition] = useTransition();
 
   return (
-    <section className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft space-y-4 p-5 text-ink shadow-xs sm:p-6">
+    <section className="rounded-2xl border-[1.5px] border-success/35 bg-success-soft space-y-4 p-5 text-ink sm:p-6">
       <h2 className="font-display text-xl text-ink">Telegram подключён</h2>
       <p className="font-semibold">Уведомления об открытии ваших карточек приходят в чат с ботом.</p>
       {test.result === "sent" ? <Alert tone="success">Тестовое сообщение отправлено — проверьте Telegram.</Alert> : null}

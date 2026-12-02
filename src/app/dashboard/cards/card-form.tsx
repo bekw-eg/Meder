@@ -17,6 +17,7 @@ import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { FLAG_TYPES, LIMITS } from "@/lib/validation/card";
 import { DEFAULT_SEIZURE_MINUTES, SEIZURE_MINUTES_OPTIONS } from "@/lib/seizure";
 import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
+import { CARD_TEMPLATES, type CardTemplate } from "@/lib/card-templates";
 import { ru } from "@/lib/i18n/dictionaries/ru";
 import { CommunicatorIcon } from "@/app/c/[code]/communicator-icons";
 import type { CardFormState } from "./actions";
@@ -37,6 +38,9 @@ export interface CardFormInitial {
   seizureTimer: number | null;
   /** Картинки коммуникатора на карточке; пусто — выключен. */
   communicator: CommunicatorItem[];
+  weightKg: string;
+  medications: string;
+  rescueMeds: string;
   flags: { type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
@@ -55,6 +59,9 @@ export const EMPTY_CARD: CardFormInitial = {
   medicAccess: "break_glass",
   seizureTimer: null,
   communicator: [],
+  weightKg: "",
+  medications: "",
+  rescueMeds: "",
   flags: [],
   contacts: [{ name: "", relation: "", phone: "" }],
 };
@@ -99,6 +106,17 @@ export function CardForm({
   const [previewName, setPreviewName] = useState(initial.personName);
   const [birthDateValue, setBirthDateValue] = useState(initial.birthDate);
   const [medicAccess, setMedicAccess] = useState<MedicAccessMode>(initial.medicAccess);
+  const [summary, setSummary] = useState(initial.summary);
+  const [doList, setDoList] = useState(initial.doList);
+  const [dontList, setDontList] = useState(initial.dontList);
+  const [seizureTimer, setSeizureTimer] = useState<string>(
+    initial.seizureTimer === null ? "" : String(initial.seizureTimer),
+  );
+  const [communicator, setCommunicator] = useState<CommunicatorItem[]>(initial.communicator);
+  const [weightKg, setWeightKg] = useState(initial.weightKg);
+  const [medications, setMedications] = useState(initial.medications);
+  const [rescueMeds, setRescueMeds] = useState(initial.rescueMeds);
+  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
 
   // Локальное состояние фото-превью и отмены/удаления.
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -217,6 +235,26 @@ export function CardForm({
     setRemovePhoto(true);
   }
 
+  function applyTemplate(tpl: CardTemplate) {
+    const hasDraft = Boolean(summary.trim() || doList.trim() || dontList.trim());
+    if (hasDraft && !window.confirm(`Заменить тексты карточки шаблоном «${tpl.label}»? Контакты и имя сохранятся.`)) {
+      return;
+    }
+    setSummary(tpl.summary);
+    setDoList(tpl.doList);
+    setDontList(tpl.dontList);
+    setFlags(tpl.flags);
+    setSeizureTimer(tpl.seizureTimer === null ? "" : String(tpl.seizureTimer));
+    setCommunicator(tpl.communicator);
+    if (!medications.trim()) setMedications(tpl.medications);
+    if (!rescueMeds.trim()) setRescueMeds(tpl.rescueMeds);
+    setAppliedTemplate(tpl.label);
+    requestAnimationFrame(() => {
+      autoGrowElement(summaryRef.current, 92);
+      syncGuidanceHeights();
+    });
+  }
+
   function invalid(name: string) {
     return errors[name]
       ? { "aria-invalid": true as const, "aria-describedby": `${id(name)}-error` }
@@ -240,6 +278,34 @@ export function CardForm({
 
       {errorCount > 0 ? <Alert>{errors.form ?? "Проверьте поля, отмеченные ниже."}</Alert> : null}
 
+      {/* Быстрый старт по готовому шаблону */}
+      <section aria-labelledby={id("templates")} className="sticker-card space-y-3 p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id={id("templates")} className="font-display text-base text-ink sm:text-lg">
+            Быстрый старт по шаблону
+          </h2>
+          <span className="text-xs font-medium text-muted">Необязательно — можно заполнить вручную</span>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {CARD_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => applyTemplate(tpl)}
+              className="flex min-h-14 cursor-pointer flex-col items-start justify-between rounded-xl border-[1.5px] border-rule bg-paper px-3.5 py-2.5 text-left transition-colors hover:border-accent hover:bg-brand-soft"
+            >
+              <span className="text-sm font-bold text-ink">{tpl.label}</span>
+              <span className="mt-1 text-xs font-medium leading-snug text-muted">{tpl.description}</span>
+            </button>
+          ))}
+        </div>
+        {appliedTemplate ? (
+          <p role="status" className="text-sm font-semibold text-accent-deep">
+            Применён шаблон «{appliedTemplate}» — отредактируйте формулировки под вашего ребёнка.
+          </p>
+        ) : null}
+      </section>
+
       {/* 1. Основное */}
       <section aria-labelledby={id("main")} className="sticker-card space-y-6 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
@@ -254,7 +320,7 @@ export function CardForm({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <label
               htmlFor={id("photo")}
-              className="group relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-line bg-surface shadow-xs transition-colors hover:border-accent"
+              className="group relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-line bg-surface transition-colors hover:border-accent"
               aria-label={displayedPhotoUrl ? "Заменить фото" : "Загрузить фото"}
             >
               {displayedPhotoUrl ? (
@@ -352,7 +418,8 @@ export function CardForm({
             name="summary"
             rows={3}
             maxLength={LIMITS.summary}
-            defaultValue={initial.summary}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
             onInput={(e) => autoGrowElement(e.currentTarget, 92)}
             className={`${inputStyles} min-h-[5.75rem] resize-none overflow-hidden leading-relaxed`}
             {...invalid("summary")}
@@ -426,7 +493,8 @@ export function CardForm({
               id={id("doList")}
               name="doList"
               rows={4}
-              defaultValue={initial.doList}
+              value={doList}
+              onChange={(e) => setDoList(e.target.value)}
               onInput={syncGuidanceHeights}
               placeholder={"Говорите спокойно\nПомогите отойти от шума"}
               className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
@@ -435,7 +503,7 @@ export function CardForm({
           </Field>
         </div>
 
-        <div className="flex flex-col rounded-2xl border-[1.5px] border-danger/30 bg-danger-soft/50 p-5 shadow-xs">
+        <div className="flex flex-col rounded-2xl border-[1.5px] border-danger/30 bg-danger-soft/50 p-5">
           <div className="mb-3 flex items-center gap-2">
             <span
               aria-hidden="true"
@@ -456,7 +524,8 @@ export function CardForm({
               id={id("dontList")}
               name="dontList"
               rows={4}
-              defaultValue={initial.dontList}
+              value={dontList}
+              onChange={(e) => setDontList(e.target.value)}
               onInput={syncGuidanceHeights}
               placeholder={"Не удерживайте за руки\nНе светите в глаза"}
               className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
@@ -633,6 +702,81 @@ export function CardForm({
             + Добавить метку
           </Button>
         ) : null}
+
+        {/* Клинические детали для врача скорой (всегда скрыты от случайного взгляда) */}
+        <div className="space-y-4 border-t border-rule pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-base text-ink sm:text-lg">
+              Данные для врача скорой
+            </h3>
+            <span className="sticker-badge border-accent/30 bg-brand-soft text-xs text-accent-deep">
+              Видит только медик
+            </span>
+          </div>
+          <p className="text-sm font-medium text-muted">
+            Необязательно, но помогает бригаде рассчитать дозировку и быстро найти экстренный препарат.
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field
+              id={id("weightKg")}
+              label="Вес (кг)"
+              hint="Для расчёта дозировок. Например: 28."
+              error={errors.weightKg}
+            >
+              <input
+                id={id("weightKg")}
+                name="weightKg"
+                type="text"
+                inputMode="decimal"
+                placeholder="28"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                className={inputStyles}
+                {...invalid("weightKg")}
+              />
+            </Field>
+
+            <div className="sm:col-span-2">
+              <Field
+                id={id("rescueMeds")}
+                label="Экстренный препарат с собой и где лежит"
+                hint="Например: «В переднем кармане рюкзака — Буколам 5 мг» или «ЭпиПен 0.15 мг»."
+                error={errors.rescueMeds}
+              >
+                <input
+                  id={id("rescueMeds")}
+                  name="rescueMeds"
+                  type="text"
+                  maxLength={LIMITS.rescueMeds}
+                  value={rescueMeds}
+                  onChange={(e) => setRescueMeds(e.target.value)}
+                  className={inputStyles}
+                  {...invalid("rescueMeds")}
+                />
+              </Field>
+            </div>
+          </div>
+
+          <Field
+            id={id("medications")}
+            label="Постоянные лекарства и дозировки"
+            hint="Что человек принимает каждый день, чтобы врач учёл совместимость."
+            error={errors.medications}
+          >
+            <textarea
+              id={id("medications")}
+              name="medications"
+              rows={2}
+              maxLength={LIMITS.medications}
+              value={medications}
+              onChange={(e) => setMedications(e.target.value)}
+              placeholder="Например: Леветирацетам 250 мг 2 раза в день"
+              className={`${inputStyles} min-h-[4.75rem] leading-relaxed`}
+              {...invalid("medications")}
+            />
+          </Field>
+        </div>
       </section>
 
       {/* 5. Доступ медика и согласие */}
@@ -736,7 +880,8 @@ export function CardForm({
             <select
               id={id("seizureTimer")}
               name="seizureTimer"
-              defaultValue={initial.seizureTimer === null ? "" : String(initial.seizureTimer)}
+              value={seizureTimer}
+              onChange={(e) => setSeizureTimer(e.target.value)}
               className={inputStyles}
               {...invalid("seizureTimer")}
             >
@@ -766,7 +911,12 @@ export function CardForm({
                   type="checkbox"
                   name="communicator"
                   value={item}
-                  defaultChecked={initial.communicator.includes(item)}
+                  checked={communicator.includes(item)}
+                  onChange={(e) =>
+                    setCommunicator((prev) =>
+                      e.target.checked ? [...prev, item] : prev.filter((x) => x !== item),
+                    )
+                  }
                   className="size-5 shrink-0 accent-accent"
                 />
                 <CommunicatorIcon item={item} className="size-6 shrink-0" />

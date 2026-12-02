@@ -41,7 +41,7 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
   const { data, error } = await admin
     .from("cards")
     .select(
-      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
     )
     .eq("public_code", code)
     .maybeSingle();
@@ -64,6 +64,10 @@ export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
       do_list: data.do_list,
       dont_list: data.dont_list,
       public_fields: data.public_fields,
+      weight_kg: data.weight_kg,
+      medications: data.medications,
+      rescue_meds: data.rescue_meds,
+      updated_at: data.updated_at,
     },
     photoPath: data.photo_path,
     ownerId: data.owner_id,

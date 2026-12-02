@@ -10,6 +10,8 @@ export interface StickerContact {
   priority: number;
 }
 
+export type StickerLang = "bilingual" | "ru" | "kk";
+
 export interface StickerOptions {
   /** Имя на наклейке (первое слово из имени в карточке) или null. */
   name: string | null;
@@ -23,6 +25,13 @@ type Params = Record<string, string | string[] | undefined>;
 
 function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/** Язык текста на печатной наклейке. По умолчанию — двуязычный (KK + RU). */
+export function parseStickerLang(params: Params): StickerLang {
+  const raw = single(params.lang);
+  if (raw === "ru" || raw === "kk" || raw === "bilingual") return raw;
+  return "bilingual";
 }
 
 export function firstName(personName: string): string {

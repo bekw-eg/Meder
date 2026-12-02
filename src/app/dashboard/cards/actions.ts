@@ -33,6 +33,9 @@ function cardColumns(d: CardFormValues, photoPath: string | null) {
     medic_access: d.medicAccess,
     seizure_timer_minutes: d.seizureTimer,
     communicator: d.communicator,
+    weight_kg: d.weightKg,
+    medications: d.medications,
+    rescue_meds: d.rescueMeds,
     // Согласие подтверждается при каждом сохранении.
     consent_at: new Date().toISOString(),
   };

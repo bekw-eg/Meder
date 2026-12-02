@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstName, parseStickerOptions } from "@/lib/sticker";
+import { firstName, parseStickerLang, parseStickerOptions } from "@/lib/sticker";
 
 const contacts = [
   { name: "Ерлан", phone: "+7 700 000 00 02", priority: 2 },
@@ -27,5 +27,13 @@ describe("наклейка без интернета", () => {
       expect(parseStickerOptions({ phone }, "Арман", contacts).phone).toBeNull();
     }
     expect(parseStickerOptions({ name: "yes" }, "Арман", contacts).name).toBeNull();
+  });
+
+  it("язык наклейки: по умолчанию двуязычный, мусор сбрасывается", () => {
+    expect(parseStickerLang({})).toBe("bilingual");
+    expect(parseStickerLang({ lang: "ru" })).toBe("ru");
+    expect(parseStickerLang({ lang: "kk" })).toBe("kk");
+    expect(parseStickerLang({ lang: "bilingual" })).toBe("bilingual");
+    expect(parseStickerLang({ lang: "de" })).toBe("bilingual");
   });
 });

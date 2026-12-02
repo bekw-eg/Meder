@@ -18,6 +18,10 @@ const card: CardRecord = {
   do_list: ["Говорите спокойно"],
   dont_list: ["Не кричите"],
   public_fields: { birth_year: false, photo: false },
+  weight_kg: 28,
+  medications: "Леветирацетам 250 мг",
+  rescue_meds: "Буколам 5 мг в рюкзаке",
+  updated_at: "2026-11-20T10:00:00Z",
 };
 
 const flags: FlagRecord[] = [
@@ -40,11 +44,17 @@ describe("фильтрация карточки по уровню доступа
     expect(JSON.stringify(view)).not.toContain("Папа");
   });
 
-  it("публичный уровень: скрывает год рождения и фото, если владелец их не открыл", () => {
+  it("публичный уровень: скрывает год рождения, фото и клинические поля медика", () => {
     const view = buildCardView(card, flags, contacts, "public");
     expect(view.birthYear).toBeNull();
     expect(view.birthDate).toBeNull();
     expect(view.photoUrl).toBeNull();
+    expect(view.weightKg).toBeNull();
+    expect(view.medications).toBe("");
+    expect(view.rescueMeds).toBe("");
+    expect(view.updatedAt).toBeNull();
+    expect(JSON.stringify(view)).not.toContain("Леветирацетам");
+    expect(JSON.stringify(view)).not.toContain("Буколам");
   });
 
   it("публичный уровень: показывает поля, открытые в public_fields", () => {
@@ -59,12 +69,16 @@ describe("фильтрация карточки по уровню доступа
     expect(view.photoUrl).toBe("https://example.com/p.jpg");
   });
 
-  it("медик видит все метки, все контакты по приоритету и год рождения", () => {
+  it("медик видит все метки, контакты, год рождения, вес, лекарства и дату обновления", () => {
     const view = buildCardView(card, flags, contacts, "medic");
     expect(view.flags.map((f) => f.type)).toEqual(["autism", "epilepsy"]);
     expect(view.contacts.map((c) => c.name)).toEqual(["Мама", "Папа"]);
     expect(view.birthYear).toBe(2017);
     expect(view.birthDate).toBe("2017-05-14");
+    expect(view.weightKg).toBe(28);
+    expect(view.medications).toBe("Леветирацетам 250 мг");
+    expect(view.rescueMeds).toBe("Буколам 5 мг в рюкзаке");
+    expect(view.updatedAt).toBe("2026-11-20T10:00:00Z");
   });
 
   it("никогда не отдаёт служебные поля", () => {

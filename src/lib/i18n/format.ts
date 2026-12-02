@@ -87,3 +87,10 @@ export function birthLine(
   }
   return ageLine(card, birthYear, now.getFullYear());
 }
+
+/** ISO-дата обновления карточки → локализованная дата (без времени). */
+export function formatUpdatedDate(locale: Locale, iso: string): string | null {
+  const datePart = iso.slice(0, 10);
+  if (!parseIsoDateParts(datePart)) return null;
+  return formatBirthDate(locale, datePart);
+}
