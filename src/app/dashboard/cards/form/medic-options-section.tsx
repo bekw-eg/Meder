@@ -105,8 +105,12 @@ export function MedicOptionsSection({
                   name="pin"
                   type="password"
                   inputMode="numeric"
+                  pattern="[0-9]*"
                   autoComplete="new-password"
                   maxLength={8}
+                  onInput={(e) => {
+                    e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "");
+                  }}
                   className={`${inputStyles} font-bold tracking-[0.25em]`}
                   {...invalid("pin")}
                 />

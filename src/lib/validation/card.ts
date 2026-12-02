@@ -19,6 +19,18 @@ export const FLAG_TYPES = [
   "other",
 ] as const satisfies readonly MedicalFlagType[];
 
+/** Оставляет в поле веса только цифры (до 3 знаков и не более 1 знака после точки/запятой). */
+export function sanitizeWeightInput(raw: string): string {
+  const cleaned = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+  if (!cleaned) return "";
+  const [intRaw = "", ...rest] = cleaned.split(".");
+  const intPart = intRaw.replace(/^0+(?=\d)/, "").slice(0, 3);
+  if (rest.length === 0) return intPart;
+  if (!intPart) return rest.join("").slice(0, 3);
+  const decPart = rest.join("").slice(0, 1);
+  return `${intPart}.${decPart}`;
+}
+
 export const LIMITS = {
   personName: 80,
   summary: 300,

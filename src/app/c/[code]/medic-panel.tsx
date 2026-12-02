@@ -230,6 +230,9 @@ function PinPanel({
         pattern="[0-9]*"
         maxLength={8}
         required
+        onInput={(e) => {
+          e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "");
+        }}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         disabled={loading}

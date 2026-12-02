@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCardForm } from "@/lib/validation/card";
+import { parseCardForm, sanitizeWeightInput } from "@/lib/validation/card";
 
 function form(overrides: Record<string, string> = {}) {
   const fd = new FormData();
@@ -135,5 +135,10 @@ describe("валидация формы карточки", () => {
     expect(parseCardForm(form({ weightKg: "0" })).success).toBe(false);
     expect(parseCardForm(form({ weightKg: "300" })).success).toBe(false);
     expect(parseCardForm(form({ weightKg: "много" })).success).toBe(false);
+
+    expect(sanitizeWeightInput("67выфпювыжэпю")).toBe("67");
+    expect(sanitizeWeightInput("abc")).toBe("");
+    expect(sanitizeWeightInput("28,59")).toBe("28.5");
+    expect(sanitizeWeightInput("1234")).toBe("123");
   });
 });

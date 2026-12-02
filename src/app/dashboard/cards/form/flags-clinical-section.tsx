@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Button, Field, inputStyles } from "@/components/ui";
 import { FLAG_LABELS, type MedicalFlagType } from "@/lib/card-view";
-import { FLAG_TYPES, LIMITS, type FieldErrors } from "@/lib/validation/card";
+import { FLAG_TYPES, LIMITS, sanitizeWeightInput, type FieldErrors } from "@/lib/validation/card";
 
 export interface FlagDraft {
   type: MedicalFlagType;
@@ -38,8 +39,17 @@ export function FlagsClinicalSection({
   onMedicationsChange: (v: string) => void;
   onRescueMedsChange: (v: string) => void;
 }) {
-  function invalid(path: string) {
-    return errors[path] ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
+  const [weightTouched, setWeightTouched] = useState(false);
+
+  const parsedWeight = weightKg.trim() === "" ? null : Number(weightKg.replace(",", "."));
+  const clientWeightError =
+    weightTouched && parsedWeight !== null && (Number.isNaN(parsedWeight) || parsedWeight < 1 || parsedWeight > 250)
+      ? "Укажите вес от 1 до 250 кг"
+      : undefined;
+  const weightError = errors.weightKg ?? clientWeightError;
+
+  function invalid(path: string, hasErr = Boolean(errors[path])) {
+    return hasErr ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
   }
 
   return (
@@ -139,17 +149,19 @@ export function FlagsClinicalSection({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id={id("weightKg")} label="Вес (кг)" error={errors.weightKg}>
+          <Field id={id("weightKg")} label="Вес (кг)" error={weightError}>
             <input
               id={id("weightKg")}
               name="weightKg"
               type="text"
               inputMode="decimal"
+              maxLength={5}
               placeholder="28"
               value={weightKg}
-              onChange={(e) => onWeightChange(e.target.value)}
-              className={inputStyles}
-              {...invalid("weightKg")}
+              onChange={(e) => onWeightChange(sanitizeWeightInput(e.target.value))}
+              onBlur={() => setWeightTouched(true)}
+              className={`${inputStyles} tabular-nums`}
+              {...invalid("weightKg", Boolean(weightError))}
             />
           </Field>
 
