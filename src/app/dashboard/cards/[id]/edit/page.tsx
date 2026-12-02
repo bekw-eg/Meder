@@ -5,6 +5,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { parsePublicFields } from "@/lib/card-view";
+import { isUuid } from "@/lib/owner-cards";
 import { ScanLog } from "../../../scan-log";
 import { updateCard } from "../../actions";
 import { CardForm, type CardFormInitial } from "../../card-form";
@@ -13,12 +14,10 @@ import { DeleteCardButton } from "./delete-card-button";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Карточка" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function EditCardPage({ params, searchParams }: PageProps<"/dashboard/cards/[id]/edit">) {
   const { id } = await params;
   const { saved } = await searchParams;
-  if (!UUID.test(id)) notFound();
+  if (!isUuid(id)) notFound();
 
   const { supabase } = await requireUser();
   const [{ data: card }, { data: scans }] = await Promise.all([

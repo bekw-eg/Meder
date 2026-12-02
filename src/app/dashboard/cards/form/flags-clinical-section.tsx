@@ -1,0 +1,207 @@
+"use client";
+
+import { Button, Field, inputStyles } from "@/components/ui";
+import { FLAG_LABELS, type MedicalFlagType } from "@/lib/card-view";
+import { FLAG_TYPES, LIMITS, type FieldErrors } from "@/lib/validation/card";
+
+export interface FlagDraft {
+  type: MedicalFlagType;
+  note: string;
+  visible_level: "public" | "medic";
+}
+
+function autoGrow(el: HTMLTextAreaElement, minHeight: number) {
+  el.style.height = "auto";
+  el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
+}
+
+export function FlagsClinicalSection({
+  id,
+  flags,
+  weightKg,
+  medications,
+  rescueMeds,
+  errors,
+  onFlagsChange,
+  onWeightChange,
+  onMedicationsChange,
+  onRescueMedsChange,
+}: {
+  id: (name: string) => string;
+  flags: FlagDraft[];
+  weightKg: string;
+  medications: string;
+  rescueMeds: string;
+  errors: FieldErrors;
+  onFlagsChange: (next: FlagDraft[]) => void;
+  onWeightChange: (v: string) => void;
+  onMedicationsChange: (v: string) => void;
+  onRescueMedsChange: (v: string) => void;
+}) {
+  function invalid(path: string) {
+    return errors[path] ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
+  }
+
+  return (
+    <section aria-labelledby={id("flags")} className="sticker-card space-y-4 p-5 sm:p-7">
+      <div className="border-b border-rule pb-4">
+        <h2 id={id("flags")} className="font-display text-lg text-ink sm:text-xl">
+          Медицинские метки
+        </h2>
+        <p className="mt-1 text-sm font-medium text-muted">
+          Пишите только то, что поможет в экстренной ситуации. По умолчанию метку видит только медик. Жизненно важное —
+          аллергию на лекарства, кардиостимулятор, инсулин — лучше показать всем сразу.
+        </p>
+      </div>
+
+      {errors.flags ? <p className="font-bold text-danger-strong">{errors.flags}</p> : null}
+
+      <ol className="space-y-4">
+        {flags.map((flag, i) => (
+          <li key={i} className="rounded-2xl border border-rule bg-paper p-4 sm:p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id={id(`flags.${i}.type`)} label="Тип" error={errors[`flags.${i}.type`]}>
+                <select
+                  id={id(`flags.${i}.type`)}
+                  value={flag.type}
+                  onChange={(e) =>
+                    onFlagsChange(flags.map((f, j) => (j === i ? { ...f, type: e.target.value as MedicalFlagType } : f)))
+                  }
+                  className={inputStyles}
+                >
+                  {FLAG_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {FLAG_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field id={id(`flags.${i}.visible`)} label="Кто видит">
+                <select
+                  id={id(`flags.${i}.visible`)}
+                  value={flag.visible_level}
+                  onChange={(e) =>
+                    onFlagsChange(
+                      flags.map((f, j) =>
+                        j === i ? { ...f, visible_level: e.target.value as "public" | "medic" } : f,
+                      ),
+                    )
+                  }
+                  className={inputStyles}
+                >
+                  <option value="medic">Только медик</option>
+                  <option value="public">Все сразу (жизненно важное)</option>
+                </select>
+              </Field>
+            </div>
+            <div className="mt-4">
+              <Field id={id(`flags.${i}.note`)} label="Пояснение" error={errors[`flags.${i}.note`]}>
+                <textarea
+                  id={id(`flags.${i}.note`)}
+                  rows={2}
+                  maxLength={LIMITS.flagNote}
+                  value={flag.note}
+                  onInput={(e) => autoGrow(e.currentTarget, 76)}
+                  onChange={(e) => onFlagsChange(flags.map((f, j) => (j === i ? { ...f, note: e.target.value } : f)))}
+                  className={`${inputStyles} min-h-[4.75rem] resize-none overflow-hidden leading-relaxed`}
+                  {...invalid(`flags.${i}.note`)}
+                />
+              </Field>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-3 min-h-10 px-3.5 py-1.5 text-sm"
+              onClick={() => onFlagsChange(flags.filter((_, j) => j !== i))}
+            >
+              Удалить метку
+            </Button>
+          </li>
+        ))}
+      </ol>
+
+      {flags.length < LIMITS.flags ? (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => onFlagsChange([...flags, { type: "autism", note: "", visible_level: "medic" }])}
+        >
+          + Добавить метку
+        </Button>
+      ) : null}
+
+      {/* Клинические детали для врача скорой (всегда скрыты от случайного взгляда) */}
+      <div className="space-y-4 border-t border-rule pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base text-ink sm:text-lg">Данные для врача скорой</h3>
+          <span className="sticker-badge border-accent/30 bg-brand-soft text-xs text-accent-deep">
+            Видит только медик
+          </span>
+        </div>
+        <p className="text-sm font-medium text-muted">
+          Необязательно, но помогает бригаде рассчитать дозировку и быстро найти экстренный препарат.
+        </p>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field
+            id={id("weightKg")}
+            label="Вес (кг)"
+            hint="Для расчёта дозировок. Например: 28."
+            error={errors.weightKg}
+          >
+            <input
+              id={id("weightKg")}
+              name="weightKg"
+              type="text"
+              inputMode="decimal"
+              placeholder="28"
+              value={weightKg}
+              onChange={(e) => onWeightChange(e.target.value)}
+              className={inputStyles}
+              {...invalid("weightKg")}
+            />
+          </Field>
+
+          <div className="sm:col-span-2">
+            <Field
+              id={id("rescueMeds")}
+              label="Экстренный препарат с собой и где лежит"
+              hint="Например: «В переднем кармане рюкзака — Буколам 5 мг» или «ЭпиПен 0.15 мг»."
+              error={errors.rescueMeds}
+            >
+              <input
+                id={id("rescueMeds")}
+                name="rescueMeds"
+                type="text"
+                maxLength={LIMITS.rescueMeds}
+                value={rescueMeds}
+                onChange={(e) => onRescueMedsChange(e.target.value)}
+                className={inputStyles}
+                {...invalid("rescueMeds")}
+              />
+            </Field>
+          </div>
+        </div>
+
+        <Field
+          id={id("medications")}
+          label="Постоянные лекарства и дозировки"
+          hint="Что человек принимает каждый день, чтобы врач учёл совместимость."
+          error={errors.medications}
+        >
+          <textarea
+            id={id("medications")}
+            name="medications"
+            rows={2}
+            maxLength={LIMITS.medications}
+            value={medications}
+            onChange={(e) => onMedicationsChange(e.target.value)}
+            placeholder="Например: Леветирацетам 250 мг 2 раза в день"
+            className={`${inputStyles} min-h-[4.75rem] leading-relaxed`}
+            {...invalid("medications")}
+          />
+        </Field>
+      </div>
+    </section>
+  );
+}

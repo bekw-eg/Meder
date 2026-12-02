@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
+import { noStoreJson as json } from "@/lib/http";
 import { notifyLocation } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,10 +23,6 @@ const MAX_PER_WINDOW = 5;
 const WINDOW_MS = 10 * 60 * 1000;
 // Отправить координаты можно в течение часа после открытия карточки.
 const SCAN_TTL_MS = 60 * 60 * 1000;
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
 
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/location">) {
   const { code } = await ctx.params;

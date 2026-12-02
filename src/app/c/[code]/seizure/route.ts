@@ -1,5 +1,6 @@
-import { after, NextResponse } from "next/server";
+import { after } from "next/server";
 import { z } from "zod";
+import { noStoreJson as json } from "@/lib/http";
 import { notifySeizure } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { MAX_SEIZURE_SECONDS } from "@/lib/seizure";
@@ -22,10 +23,6 @@ const bodySchema = z.object({
 
 // Как у звонков и геопозиции: в течение часа после открытия карточки.
 const SCAN_TTL_MS = 60 * 60 * 1000;
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
 
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizure">) {
   const { code } = await ctx.params;

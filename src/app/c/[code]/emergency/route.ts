@@ -1,7 +1,8 @@
-import { after, NextResponse } from "next/server";
+import { after } from "next/server";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
+import { noStoreJson as json } from "@/lib/http";
 import { notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { shortUserAgent } from "@/lib/user-agent";
@@ -10,13 +11,6 @@ export const dynamic = "force-dynamic";
 
 // Явное подтверждение в теле: случайный запрос без него данные не откроет.
 const bodySchema = z.object({ confirm: z.literal(true) });
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "no-store" },
-  });
-}
 
 /**
  * POST /c/[code]/emergency { confirm: true } -> данные уровня «медик» без ПИН.

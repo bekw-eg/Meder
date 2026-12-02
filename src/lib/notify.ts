@@ -47,7 +47,9 @@ export async function notifyScan(params: {
     const chats = await recipientChats(params.ownerId);
     if (chats.length === 0) return;
 
-    if (params.level === "public") {
+    const isMissing = Boolean(params.missing);
+
+    if (params.level === "public" && !isMissing) {
       const admin = createAdminClient();
       const { data: claimed, error } = await admin.rpc("claim_scan_notification", {
         p_card_id: params.cardId,
@@ -57,9 +59,10 @@ export async function notifyScan(params: {
       if (!claimed) return; // антидребезг
     }
 
-    // Обычное открытие — тихо; медик и экстренный доступ — со звуком.
-    const text = scanMessage(params.personName, new Date(), params.level);
-    await sendToAll(chats, (chatId) => sendMessage(chatId, text, { silent: params.level === "public" }));
+    // Обычное открытие — тихо; режим «Пропал», медик и экстренный доступ — со звуком.
+    const text = scanMessage(params.personName, new Date(), params.level, isMissing);
+    const silent = params.level === "public" && !isMissing;
+    await sendToAll(chats, (chatId) => sendMessage(chatId, text, { silent }));
   } catch (err) {
     console.error("[notify] scan notification failed", err instanceof Error ? err.message : err);
   }

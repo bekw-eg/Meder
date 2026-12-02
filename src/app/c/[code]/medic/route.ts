@@ -1,8 +1,9 @@
-import { after, NextResponse } from "next/server";
-import { notifyScan } from "@/lib/notify";
+import { after } from "next/server";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
+import { noStoreJson as json } from "@/lib/http";
+import { notifyScan } from "@/lib/notify";
 import { verifyPin } from "@/lib/pin";
 import { loadActiveCard, logScan, registerPinAttempt, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { shortUserAgent } from "@/lib/user-agent";
@@ -10,13 +11,6 @@ import { shortUserAgent } from "@/lib/user-agent";
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({ pin: z.string().max(16) });
-
-function json(body: unknown, status = 200) {
-  return NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "no-store" },
-  });
-}
 
 /**
  * POST /c/[code]/medic { pin } -> данные уровня «медик».
