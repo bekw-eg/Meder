@@ -50,7 +50,7 @@ export default async function Home() {
             <div className="order-2 mx-auto w-full max-w-md space-y-4">
               <Link
                 href="/demo"
-                className="group block rounded-[26px] border-[1.5px] border-line bg-surface p-4 shadow-md transition-[transform,box-shadow,border-color] duration-150 hover:border-accent/60 hover:shadow-lg motion-safe:hover:-translate-y-0.5 sm:p-5"
+                className="group block rounded-2xl border-[1.5px] border-line bg-surface p-4 transition-[transform,border-color,box-shadow] duration-150 hover:border-accent/60 hover:shadow-[var(--shadow-overlay)] motion-safe:hover:-translate-y-0.5 sm:p-5"
               >
                 <div aria-hidden="true" className="mx-auto mb-3.5 h-1.5 w-14 rounded-full bg-rule" />
 
@@ -93,7 +93,7 @@ export default async function Home() {
                     </span>
                     <span>{t.heroPreview.doItem}</span>
                   </div>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 border-l-[3px] border-l-danger/65 bg-surface px-3 py-2.5">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft/40 px-3 py-2.5">
                     <span
                       aria-hidden="true"
                       className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-danger-soft text-xs font-bold text-danger-strong"
@@ -151,7 +151,7 @@ export default async function Home() {
                       className="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-line bg-paper px-3 py-2.5"
                     >
                       <div
-                        className="size-11 shrink-0 overflow-hidden rounded-lg border border-rule bg-white p-1 [&>svg]:block [&>svg]:size-full"
+                        className="size-11 shrink-0 overflow-hidden rounded-xl border border-rule bg-white p-1 [&>svg]:block [&>svg]:size-full"
                         dangerouslySetInnerHTML={{ __html: demoQrSvg }}
                       />
                       <div className="min-w-0">
@@ -226,7 +226,7 @@ export default async function Home() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 justify-self-start lg:justify-self-end">
               <Link
                 href="/login?mode=signup"
-                className="sticker-btn min-h-12 border-[1.5px] border-surface bg-surface px-6 py-3 text-base font-bold text-ink shadow-xs hover:border-paper-2 hover:bg-paper-2 motion-safe:hover:-translate-y-px"
+                className="sticker-btn min-h-12 border-[1.5px] border-surface bg-surface px-6 py-3 text-base font-bold text-ink hover:border-paper-2 hover:bg-paper-2 motion-safe:hover:-translate-y-px"
               >
                 {t.create}
               </Link>

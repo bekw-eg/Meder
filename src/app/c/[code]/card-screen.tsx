@@ -207,7 +207,7 @@ export async function CardScreen({
             {view.doList.map((item) => (
               <li
                 key={item}
-                className="sticker-card flex items-start gap-3.5 border-l-[3px] border-l-ink/25 p-4 text-base font-medium text-ink sm:text-lg"
+                className="sticker-card flex items-start gap-3.5 p-4 text-base font-medium text-ink sm:text-lg"
               >
                 <span
                   aria-hidden="true"
@@ -231,7 +231,7 @@ export async function CardScreen({
             {view.dontList.map((item) => (
               <li
                 key={item}
-                className="sticker-card flex items-start gap-3.5 border-l-[3px] border-l-danger/65 p-4 text-base font-medium text-ink sm:text-lg"
+                className="flex items-start gap-3.5 rounded-2xl border-[1.5px] border-danger/30 bg-danger-soft/35 p-4 text-base font-medium text-ink sm:text-lg"
               >
                 <span
                   aria-hidden="true"

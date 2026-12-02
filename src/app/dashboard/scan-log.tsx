@@ -31,7 +31,7 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
     <div className="sticker-card overflow-x-auto">
       <table className="w-full min-w-[34rem] text-left">
         <caption className="sr-only">Журнал открытий карточки</caption>
-        <thead className="border-b-2 border-ink bg-paper-2 text-sm font-extrabold text-ink">
+        <thead className="border-b border-rule bg-paper-2 text-sm font-bold text-ink">
           <tr>
             <th scope="col" className="px-4 py-3">Когда (Астана)</th>
             {showCard ? <th scope="col" className="px-4 py-3">Карточка</th> : null}
@@ -42,7 +42,7 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} className="border-t-2 border-dashed border-rule">
+            <tr key={row.id} className="border-t border-rule">
               <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatAstana(row.scanned_at)}</td>
               {showCard ? <td className="px-4 py-3 font-bold">{row.cardName}</td> : null}
               <td className="px-4 py-3">
@@ -51,7 +51,7 @@ export function ScanLog({ rows, showCard = false }: { rows: ScanRow[]; showCard?
                     экстренный доступ
                   </span>
                 ) : row.access_level === "medic" ? (
-                  <span className="inline-flex rounded-full border border-danger/35 bg-danger-soft px-2.5 py-0.5 text-xs font-bold text-danger-strong">
+                  <span className="inline-flex rounded-full border border-accent/30 bg-brand-soft px-2.5 py-0.5 text-xs font-bold text-accent-deep">
                     медик (ПИН)
                   </span>
                 ) : (
