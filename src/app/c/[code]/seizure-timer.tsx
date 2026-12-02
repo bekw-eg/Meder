@@ -4,23 +4,23 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { fmt } from "@/lib/i18n";
 import type { SeizureLabels } from "@/lib/i18n/dictionaries";
 import { formatDuration, isOverdue, MAX_SEIZURE_SECONDS, type SeizureEvent } from "@/lib/seizure";
+import {
+  formatClock,
+  parseSavedSummary,
+  readRawStorage,
+  readSavedStart,
+  saveSummary,
+  type SeizureNoteKey,
+  type SeizureSummary,
+} from "@/lib/seizure-storage";
 import { ClockIcon, PhoneIcon } from "./icons";
+import { SeizureNoteCheckboxes, SeizureSummaryView } from "./seizure-summary-view";
 import { TrackedCallLink } from "./tracked-call-link";
 
 type WakeLock = { release: () => Promise<void> };
-type NoteKey = "fall" | "breathing" | "repeated";
 
-interface SeizureSummary {
-  startedAt: number;
-  endedAt: number;
-  durationS: number;
-  overdue: boolean;
-  notes: NoteKey[];
-}
-
-function formatClock(ts: number): string {
-  const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function noopSubscribe(): () => void {
+  return () => {};
 }
 
 /**
@@ -44,7 +44,6 @@ export function SeizureTimer({
   const storageKey = `meder:seizure:${code}`;
   const summaryKey = `meder:seizure-last:${code}`;
 
-  // undefined — пользователь ещё ничего не нажимал: берём сохранённое начало.
   const [localStart, setStartedAt] = useState<number | null | undefined>(undefined);
   const savedStart = useSyncExternalStore(noopSubscribe, () => readSavedStart(storageKey), () => null);
   const startedAt = localStart === undefined ? savedStart : localStart;
@@ -55,7 +54,7 @@ export function SeizureTimer({
   const lastSummary = localSummary === undefined ? savedSummary : localSummary;
 
   const [viewingSummary, setViewingSummary] = useState(false);
-  const [notes, setNotes] = useState<NoteKey[]>([]);
+  const [notes, setNotes] = useState<SeizureNoteKey[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const overdueSent = useRef(false);
   const wakeLock = useRef<WakeLock | null>(null);
@@ -87,7 +86,6 @@ export function SeizureTimer({
     return () => window.clearInterval(timer);
   }, [running]);
 
-  // Экран не должен гаснуть, пока идёт таймер.
   useEffect(() => {
     if (!running) return;
     const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLock> } };
@@ -120,7 +118,7 @@ export function SeizureTimer({
     report("overdue");
   }, [overdue, report]);
 
-  function toggleNote(key: NoteKey) {
+  function toggleNote(key: SeizureNoteKey) {
     setNotes((prev) => {
       const next = prev.includes(key) ? prev.filter((x) => x !== key) : [...prev, key];
       if (viewingSummary && lastSummary) {
@@ -199,12 +197,6 @@ export function SeizureTimer({
     }
   }, [modalOpen]);
 
-  const noteOptions: { key: NoteKey; label: string }[] = [
-    { key: "fall", label: labels.noteFall },
-    { key: "breathing", label: labels.noteBreathing },
-    { key: "repeated", label: labels.noteRepeated },
-  ];
-
   if (!modalOpen) {
     return (
       <div className="space-y-2.5">
@@ -251,14 +243,12 @@ export function SeizureTimer({
     );
   }
 
-  const tone = overdue ? "bg-danger-soft" : "bg-paper";
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className={`fixed inset-0 z-50 overflow-y-auto ${tone}`}
+      className={`fixed inset-0 z-50 overflow-y-auto ${overdue ? "bg-danger-soft" : "bg-paper"}`}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 py-6">
         {running ? (
@@ -302,31 +292,7 @@ export function SeizureTimer({
               ))}
             </ul>
 
-            {/* Быстрые отметки для врача скорой */}
-            <fieldset className="mt-5 space-y-2">
-              <legend className="text-sm font-bold text-ink-2">{labels.notesTitle}</legend>
-              <div className="space-y-2">
-                {noteOptions.map((opt) => {
-                  const checked = notes.includes(opt.key);
-                  return (
-                    <label
-                      key={opt.key}
-                      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2 text-sm font-semibold transition-colors ${
-                        checked ? "border-danger/50 bg-danger-soft text-danger-strong" : "border-rule bg-surface text-ink"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleNote(opt.key)}
-                        className="size-5 shrink-0 accent-danger"
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <SeizureNoteCheckboxes labels={labels} selected={notes} onToggle={toggleNote} />
 
             <div className="mt-auto space-y-3 pt-6">
               {demo && !overdue ? (
@@ -349,128 +315,18 @@ export function SeizureTimer({
             </div>
           </>
         ) : lastSummary ? (
-          <>
-            <p className="text-xs font-extrabold uppercase tracking-wide text-accent-deep">{labels.summaryHeading}</p>
-            <h2 id={titleId} ref={titleRef} tabIndex={-1} className="font-display mt-1 text-2xl text-ink sm:text-3xl">
-              {fmt(labels.doneTitle, { duration: formatDuration(lastSummary.durationS) })}
-            </h2>
-
-            <div className="sticker-card mt-5 space-y-3 p-5">
-              <div className="grid grid-cols-2 gap-3 text-base font-bold text-ink">
-                <div className="rounded-xl bg-paper p-3">
-                  <p>{fmt(labels.startedLabel, { time: formatClock(lastSummary.startedAt) })}</p>
-                </div>
-                <div className="rounded-xl bg-paper p-3">
-                  <p>{fmt(labels.endedLabel, { time: formatClock(lastSummary.endedAt) })}</p>
-                </div>
-              </div>
-              <p className="text-lg font-extrabold text-ink">
-                {fmt(labels.durationLabel, { duration: formatDuration(lastSummary.durationS) })}
-              </p>
-              {lastSummary.overdue ? (
-                <p className="inline-flex rounded-full border border-danger/40 bg-danger-soft px-3 py-1 text-sm font-extrabold text-danger-strong">
-                  {fmt(labels.overdueBadge, { minutes })}
-                </p>
-              ) : null}
-            </div>
-
-            <fieldset className="mt-5 space-y-2">
-              <legend className="text-sm font-bold text-ink-2">{labels.notesTitle}</legend>
-              <div className="space-y-2">
-                {noteOptions.map((opt) => {
-                  const checked = lastSummary.notes.includes(opt.key);
-                  return (
-                    <label
-                      key={opt.key}
-                      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2 text-sm font-semibold transition-colors ${
-                        checked ? "border-danger/50 bg-danger-soft text-danger-strong" : "border-rule bg-surface text-ink"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleNote(opt.key)}
-                        className="size-5 shrink-0 accent-danger"
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <p className="mt-5 text-base font-semibold text-ink-2">{labels.doneText}</p>
-
-            <div className="mt-auto space-y-2.5 pt-6">
-              <button
-                type="button"
-                onClick={closeModal}
-                className="sticker-btn sticker-btn-primary min-h-14 w-full text-lg font-bold"
-              >
-                {labels.close}
-              </button>
-              <button
-                type="button"
-                onClick={clearSummary}
-                className="sticker-btn sticker-btn-ghost min-h-12 w-full text-sm font-bold"
-              >
-                {labels.clearSummary}
-              </button>
-            </div>
-          </>
+          <SeizureSummaryView
+            titleId={titleId}
+            titleRef={titleRef}
+            summary={lastSummary}
+            minutes={minutes}
+            labels={labels}
+            onToggleNote={toggleNote}
+            onClose={closeModal}
+            onClear={clearSummary}
+          />
         ) : null}
       </div>
     </div>
   );
-}
-
-function noopSubscribe(): () => void {
-  return () => {};
-}
-
-/** Начало идущего приступа из sessionStorage (переживает перезагрузку страницы). */
-function readSavedStart(key: string): number | null {
-  try {
-    const saved = Number(sessionStorage.getItem(key));
-    return saved && Date.now() - saved < MAX_SEIZURE_SECONDS * 1000 ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSummary(key: string, summary: SeizureSummary) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(summary));
-  } catch {}
-}
-
-function readRawStorage(key: string): string | null {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function parseSavedSummary(raw: string | null): SeizureSummary | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<SeizureSummary>;
-    if (typeof parsed.startedAt !== "number" || typeof parsed.endedAt !== "number" || typeof parsed.durationS !== "number") {
-      return null;
-    }
-    if (Date.now() - parsed.endedAt > MAX_SEIZURE_SECONDS * 1000) return null;
-    const notes = Array.isArray(parsed.notes)
-      ? parsed.notes.filter((n): n is NoteKey => n === "fall" || n === "breathing" || n === "repeated")
-      : [];
-    return {
-      startedAt: parsed.startedAt,
-      endedAt: parsed.endedAt,
-      durationS: parsed.durationS,
-      overdue: Boolean(parsed.overdue),
-      notes,
-    };
-  } catch {
-    return null;
-  }
 }
