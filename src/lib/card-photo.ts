@@ -1,5 +1,6 @@
 import "server-only";
 
+import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./supabase/database.types";
 
@@ -60,6 +61,29 @@ export async function validatePhotoFile(file: File): Promise<PhotoValidationResu
   return { ok: false, error: "Поддерживаются только изображения JPG, PNG и WebP." };
 }
 
+/** Длинная сторона фото на карточке: хватает для экрана телефона, весит ~100 КБ. */
+export const PHOTO_MAX_SIDE = 800;
+
+/**
+ * Перекодирование фото перед сохранением: поворот по EXIF, уменьшение и JPEG
+ * без метаданных. EXIF телефона может содержать GPS-координаты места съёмки
+ * (часто — дома), а фото на карточке видит любой, кто отсканировал QR.
+ * sharp по умолчанию метаданные не копирует.
+ */
+export async function normalizePhoto(bytes: Uint8Array): Promise<Buffer | null> {
+  try {
+    return await sharp(bytes, { failOn: "error" })
+      .rotate()
+      .resize({ width: PHOTO_MAX_SIDE, height: PHOTO_MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+  } catch (err) {
+    console.error("[card-photo] normalize failed", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 export async function uploadCardPhoto(
   supabase: AppSupabaseClient,
   userId: string,
@@ -68,9 +92,12 @@ export async function uploadCardPhoto(
   const checked = await validatePhotoFile(file);
   if (!checked.ok) return checked;
 
-  const path = `${userId}/${crypto.randomUUID()}.${checked.ext}`;
-  const { error } = await supabase.storage.from(CARD_PHOTOS_BUCKET).upload(path, checked.bytes, {
-    contentType: checked.contentType,
+  const photo = await normalizePhoto(checked.bytes);
+  if (!photo) return { ok: false, error: "Не удалось прочитать фото. Выберите другой файл." };
+
+  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(CARD_PHOTOS_BUCKET).upload(path, photo, {
+    contentType: "image/jpeg",
     upsert: false,
     cacheControl: "3600",
   });

@@ -20,7 +20,23 @@ export function publicSupabaseEnv() {
   };
 }
 
-export function siteUrl(): string {
-  const url = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  return url.replace(/\/+$/, "");
+/**
+ * Адрес сайта для QR, NFC-меток и ссылок в письмах. В продакшене (Vercel)
+ * без NEXT_PUBLIC_SITE_URL падаем: иначе напечатанные наклейки молча вели бы
+ * на localhost. В превью Vercel — адрес этого деплоя, локально — localhost.
+ */
+export function siteUrl(
+  env: Record<string, string | undefined> = {
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_URL: process.env.VERCEL_URL,
+  },
+): string {
+  const explicit = env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) return explicit.replace(/\/+$/, "");
+  if (env.VERCEL_ENV === "production") {
+    throw new Error("Не задана переменная окружения NEXT_PUBLIC_SITE_URL: QR и NFC вели бы на localhost.");
+  }
+  if (env.VERCEL_URL) return `https://${env.VERCEL_URL}`;
+  return "http://localhost:3000";
 }
