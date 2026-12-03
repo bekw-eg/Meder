@@ -43,6 +43,9 @@ export function SeizureTimer({
 }) {
   const storageKey = `meder:seizure:${code}`;
   const summaryKey = `meder:seizure-last:${code}`;
+  // Открытие карточки, в котором начался приступ: после перезагрузки страницы
+  // scanId может стать новым, а overdue и end сервер примет только в том же.
+  const scanKey = `meder:seizure-scan:${code}`;
 
   const [localStart, setStartedAt] = useState<number | null | undefined>(undefined);
   const savedStart = useSyncExternalStore(noopSubscribe, () => readSavedStart(storageKey), () => null);
@@ -65,15 +68,16 @@ export function SeizureTimer({
 
   const report = useCallback(
     (event: SeizureEvent, seconds?: number) => {
-      if (demo || !scanId || typeof navigator.sendBeacon !== "function") return;
+      const target = event === "start" ? scanId : readRawStorage(scanKey) || scanId;
+      if (demo || !target || typeof navigator.sendBeacon !== "function") return;
       try {
-        const body = new Blob([JSON.stringify({ scanId, event, seconds })], { type: "application/json" });
+        const body = new Blob([JSON.stringify({ scanId: target, event, seconds })], { type: "application/json" });
         navigator.sendBeacon(`/c/${encodeURIComponent(code)}/seizure`, body);
       } catch {
         // Уведомление не критично: таймер важнее.
       }
     },
-    [code, demo, scanId],
+    [code, demo, scanId, scanKey],
   );
 
   const running = startedAt !== null && !viewingSummary;
@@ -139,6 +143,8 @@ export function SeizureTimer({
     overdueSent.current = false;
     try {
       sessionStorage.setItem(storageKey, String(t));
+      if (scanId) sessionStorage.setItem(scanKey, scanId);
+      else sessionStorage.removeItem(scanKey);
     } catch {}
     report("start");
   }
@@ -158,10 +164,11 @@ export function SeizureTimer({
     saveSummary(summaryKey, summary);
     setViewingSummary(true);
     setStartedAt(null);
+    report("end", seconds);
     try {
       sessionStorage.removeItem(storageKey);
+      sessionStorage.removeItem(scanKey);
     } catch {}
-    report("end", seconds);
   }
 
   function closeModal() {

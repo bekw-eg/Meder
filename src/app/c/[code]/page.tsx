@@ -35,17 +35,22 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
   const ua = (await headers()).get("user-agent");
   let scanId: string | null = null;
   if (!isOwnerPreview && !isLikelyBot(ua)) {
-    scanId = (await logScan(loaded.card.id, "public", shortUserAgent(ua), via)).id;
+    const logged = await logScan(loaded.card.id, "public", shortUserAgent(ua), via);
+    scanId = logged.id;
+    // Перезагрузка или смена языка — то же открытие: в режиме «Пропал»
+    // (без антидребезга) иначе каждая ушла бы срочным уведомлением.
     // Уведомление уходит уже после ответа: карточка открывается без ожидания Telegram.
-    after(() =>
-      notifyScan({
-        cardId: loaded.card.id,
-        ownerId: loaded.ownerId,
-        personName: loaded.card.person_name,
-        level: "public",
-        missing: loaded.missing,
-      }),
-    );
+    if (logged.isNew) {
+      after(() =>
+        notifyScan({
+          cardId: loaded.card.id,
+          ownerId: loaded.ownerId,
+          personName: loaded.card.person_name,
+          level: "public",
+          missing: loaded.missing,
+        }),
+      );
+    }
   }
 
   const photoUrl = await resolveCardPhotoForLevel(loaded, "public");
