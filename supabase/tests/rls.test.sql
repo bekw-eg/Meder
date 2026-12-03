@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(45);
+select plan(46);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -25,6 +25,13 @@ select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') $$,
   'anon не может выполнять ни одну функцию public'
+);
+
+-- Новая функция без явного grant недоступна вошедшим пользователям.
+create function public.tmp_default_privileges_probe() returns int language sql as $$ select 1 $$;
+select ok(
+  not has_function_privilege('authenticated', 'public.tmp_default_privileges_probe()', 'execute'),
+  'новые функции по умолчанию не выполняются ролью authenticated'
 );
 
 select ok(

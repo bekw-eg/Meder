@@ -127,7 +127,7 @@ npm run db:types   # обновить TypeScript-типы схемы
 
 | Переменная | Где используется | Секрет? |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | адрес сайта для ссылок в QR и Telegram | нет |
+| `NEXT_PUBLIC_SITE_URL` | адрес сайта для ссылок в QR, NFC и письмах; обязателен в продакшене Vercel | нет |
 | `NEXT_PUBLIC_SUPABASE_URL` | адрес проекта Supabase | нет |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable-ключ, доступ ограничен RLS | нет |
 | `SUPABASE_SERVICE_ROLE_KEY` | только сервер: публичный просмотр карточки, журнал | **да** |
