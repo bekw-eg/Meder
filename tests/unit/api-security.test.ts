@@ -1,0 +1,233 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const loadActiveCardMock = vi.fn();
+const notifyLocationMock = vi.fn();
+const notifyCallMock = vi.fn();
+const notifySeizureMock = vi.fn();
+const sendMessageMock = vi.fn();
+const fromMock = vi.fn();
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return {
+    ...actual,
+    after: (fn: () => void) => fn(),
+  };
+});
+vi.mock("@/lib/public-card", () => ({
+  loadActiveCard: (...args: unknown[]) => loadActiveCardMock(...args),
+}));
+vi.mock("@/lib/notify", () => ({
+  notifyLocation: (...args: unknown[]) => notifyLocationMock(...args),
+  notifyCall: (...args: unknown[]) => notifyCallMock(...args),
+  notifySeizure: (...args: unknown[]) => notifySeizureMock(...args),
+}));
+vi.mock("@/lib/telegram/api", () => ({
+  sendMessage: (...args: unknown[]) => sendMessageMock(...args),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (...args: unknown[]) => fromMock(...args),
+  }),
+}));
+
+import { POST as webhookPost } from "@/app/api/telegram/webhook/route";
+import { POST as callPost } from "@/app/c/[code]/call/route";
+import { POST as locationPost } from "@/app/c/[code]/location/route";
+import { POST as seizurePost } from "@/app/c/[code]/seizure/route";
+
+const SAMPLE_LOADED = {
+  card: {
+    id: "card-1",
+    person_name: "Арман",
+  },
+  ownerId: "owner-1",
+  seizureMinutes: 5,
+  contacts: [{ name: "Мама", relation: "мама", phone: "+7 700 000 00 01", priority: 0 }],
+};
+
+const VALID_SCAN_ID = "11111111-1111-4111-8111-111111111111";
+
+/** Создаёт цепочечный mock-билдер для PostgREST-запросов Supabase. */
+function makeChain(result: unknown) {
+  const chain: Record<string, unknown> = {
+    then: (resolve: (val: unknown) => void) => resolve(result),
+  };
+  for (const method of ["select", "update", "eq", "not", "is", "gte", "gt", "maybeSingle"]) {
+    chain[method] = vi.fn(() => chain);
+  }
+  return chain;
+}
+
+function makeJsonRequest(url: string, body: unknown, headers: Record<string, string> = {}) {
+  return new Request(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("Защита и rate-limit публичных API", () => {
+  const prevWebhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loadActiveCardMock.mockResolvedValue(SAMPLE_LOADED);
+    notifyLocationMock.mockResolvedValue("sent");
+    notifyCallMock.mockResolvedValue("sent");
+    notifySeizureMock.mockResolvedValue("sent");
+    sendMessageMock.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    if (prevWebhookSecret === undefined) {
+      delete process.env.TELEGRAM_WEBHOOK_SECRET;
+    } else {
+      process.env.TELEGRAM_WEBHOOK_SECRET = prevWebhookSecret;
+    }
+  });
+
+  describe("POST /c/[code]/location", () => {
+    const ctx = { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof locationPost>[1];
+
+    it("отклоняет невалидные координаты или scanId (400)", async () => {
+      const res = await locationPost(
+        makeJsonRequest("http://localhost/c/abc/location", { scanId: "not-a-uuid", lat: 999, lng: 0 }),
+        ctx,
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("возвращает 429 при превышении лимита отправок за окно", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ count: 5, error: null }));
+
+      const res = await locationPost(
+        makeJsonRequest("http://localhost/c/abc/location", {
+          scanId: VALID_SCAN_ID,
+          lat: 43.2389,
+          lng: 76.8897,
+        }),
+        ctx,
+      );
+      expect(res.status).toBe(429);
+      expect(await res.json()).toEqual({ error: "too_many" });
+      expect(notifyLocationMock).not.toHaveBeenCalled();
+    });
+
+    it("возвращает 409 при повторной отправке по тому же scanId", async () => {
+      fromMock
+        .mockReturnValueOnce(makeChain({ count: 0, error: null }))
+        .mockReturnValueOnce(makeChain({ data: null, error: null }));
+
+      const res = await locationPost(
+        makeJsonRequest("http://localhost/c/abc/location", {
+          scanId: VALID_SCAN_ID,
+          lat: 43.2389,
+          lng: 76.8897,
+        }),
+        ctx,
+      );
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "already_sent" });
+      expect(notifyLocationMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("POST /c/[code]/call", () => {
+    const ctx = { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof callPost>[1];
+
+    it("не дублирует уведомление при повторном нажатии в рамках одного scanId", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));
+
+      const res = await callPost(
+        makeJsonRequest("http://localhost/c/abc/call", { scanId: VALID_SCAN_ID, target: "103" }),
+        ctx,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "already_noted" });
+      expect(notifyCallMock).not.toHaveBeenCalled();
+    });
+
+    it("отмечает звонок один раз и отправляет уведомление", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: { id: VALID_SCAN_ID }, error: null }));
+
+      const res = await callPost(
+        makeJsonRequest("http://localhost/c/abc/call", { scanId: VALID_SCAN_ID, target: "contact" }),
+        ctx,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "noted" });
+      expect(notifyCallMock).toHaveBeenCalledWith(
+        expect.objectContaining({ ownerId: "owner-1", target: "contact", contactName: "Мама" }),
+      );
+    });
+  });
+
+  describe("POST /c/[code]/seizure", () => {
+    const ctx = { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof seizurePost>[1];
+
+    it("требует seconds при событии end (400)", async () => {
+      const res = await seizurePost(
+        makeJsonRequest("http://localhost/c/abc/seizure", { scanId: VALID_SCAN_ID, event: "end" }),
+        ctx,
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("не отправляет уведомление повторно, если событие уже отмечено или start не было", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));
+
+      const res = await seizurePost(
+        makeJsonRequest("http://localhost/c/abc/seizure", { scanId: VALID_SCAN_ID, event: "overdue" }),
+        ctx,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "already_noted" });
+      expect(notifySeizureMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("POST /api/telegram/webhook", () => {
+    it("возвращает 403 при отсутствии или несовпадении секретного заголовка", async () => {
+      process.env.TELEGRAM_WEBHOOK_SECRET = "super-secret-token";
+
+      const noHeader = await webhookPost(
+        makeJsonRequest("http://localhost/api/telegram/webhook", { update_id: 1 }),
+      );
+      expect(noHeader.status).toBe(403);
+
+      const wrongLength = await webhookPost(
+        makeJsonRequest(
+          "http://localhost/api/telegram/webhook",
+          { update_id: 1 },
+          { "x-telegram-bot-api-secret-token": "short" },
+        ),
+      );
+      expect(wrongLength.status).toBe(403);
+
+      const wrongSecret = await webhookPost(
+        makeJsonRequest(
+          "http://localhost/api/telegram/webhook",
+          { update_id: 1 },
+          { "x-telegram-bot-api-secret-token": "wrong-secret-token" },
+        ),
+      );
+      expect(wrongSecret.status).toBe(403);
+    });
+
+    it("принимает запрос с валидным секретным заголовком и игнорирует пустой апдейт", async () => {
+      process.env.TELEGRAM_WEBHOOK_SECRET = "super-secret-token";
+
+      const res = await webhookPost(
+        makeJsonRequest(
+          "http://localhost/api/telegram/webhook",
+          { update_id: 1 },
+          { "x-telegram-bot-api-secret-token": "super-secret-token" },
+        ),
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+    });
+  });
+});
