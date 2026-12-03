@@ -152,14 +152,16 @@ export async function updateCard(
     p_flags: d.flags as unknown as Json,
     p_contacts: d.contacts as unknown as Json,
   });
-  if (detailsError) {
-    console.error("[cards] details failed", detailsError.message);
-    await deleteCardPhoto(supabase, newlyUploadedPath);
-    return { errors: { form: GENERIC_ERROR } };
-  }
-
+  // Карточка уже обновлена и ссылается на nextPhotoPath, поэтому замену фото
+  // доводим до конца и при ошибке меток: иначе удалили бы фото, на которое она ссылается.
   if (oldPhotoPath && oldPhotoPath !== nextPhotoPath) {
     await deleteCardPhoto(supabase, oldPhotoPath);
+  }
+
+  if (detailsError) {
+    console.error("[cards] details failed", detailsError.message);
+    revalidatePath(`/dashboard/cards/${cardId}/edit`);
+    return { errors: { form: GENERIC_ERROR } };
   }
 
   revalidatePath("/dashboard");
