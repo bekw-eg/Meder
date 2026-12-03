@@ -1,5 +1,6 @@
+import { CommunicatorDialog, CommunicatorTrigger } from "@/components/communicator";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, buttonStyles } from "@/components/ui";
 import type { CardView, MedicAccessMode } from "@/lib/card-view";
 import { telHref } from "@/lib/card-view";
 import { fmt } from "@/lib/i18n";
@@ -14,8 +15,7 @@ import { TrackedCallLink } from "./tracked-call-link";
 import { LocationButton } from "./location-button";
 import { MedicPanel } from "./medic-panel";
 import { SeizureTimer } from "./seizure-timer";
-import { Communicator } from "./communicator";
-import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
+import type { CommunicatorItem } from "@/lib/communicator";
 import { DEFAULT_SEIZURE_MINUTES } from "@/lib/seizure";
 
 export interface CardDemoConfig {
@@ -49,7 +49,7 @@ export async function CardScreen({
   /** Порог таймера приступа; null — кнопки таймера нет. */
   seizureMinutes?: number | null;
   /** Картинки коммуникатора; пусто — кнопки нет. */
-  communicator?: CommunicatorItem[];
+  communicator?: readonly CommunicatorItem[];
   demo?: CardDemoConfig;
 }) {
   const { locale, dict } = await getDict();
@@ -61,14 +61,14 @@ export async function CardScreen({
     : "";
   const showLocation = Boolean(scanId || demo?.locationDemoMessage);
   const timerMinutes = demo ? DEFAULT_SEIZURE_MINUTES : seizureMinutes;
-  const communicatorItems = demo ? [...COMMUNICATOR_ITEMS] : communicator;
+  const hasCommunicator = communicator.length > 0;
   const messageText = fmt(t.messageText, { name: view.personName });
   const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
   const locationButton = (
     <LocationButton code={code} scanId={scanId} labels={dict.location} demoMessage={demo?.locationDemoMessage} />
   );
 
-  return (
+  const screen = (
     <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-12 pt-5">
       {demo ? (
         <section
@@ -148,8 +148,22 @@ export async function CardScreen({
         ) : null}
       </div>
 
+      {hasCommunicator || primary ? (
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {hasCommunicator ? (
+            <CommunicatorTrigger label={dict.communicator.assist} className="min-h-12 bg-brand-soft px-3" />
+          ) : null}
+          {primary ? (
+            <a href="#card-contacts" className={`${buttonStyles.secondary} min-h-12 touch-manipulation px-3`}>
+              <PhoneIcon className="size-5 shrink-0" />
+              <span className="min-w-0 text-balance">{t.contactFamily}</span>
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* 2. Single Primary CTA: Call Parent */}
-      <div className="mt-5">
+      <div id={primary ? "card-contacts" : undefined} tabIndex={primary ? -1 : undefined} className="mt-5 scroll-mt-5">
         {primary ? (
           demo ? (
             <DemoCallButton label={callLabel} demoMessage={demo.callDemoMessage} />
@@ -255,9 +269,9 @@ export async function CardScreen({
         </section>
       ) : null}
 
-      {communicatorItems.length > 0 ? (
+      {hasCommunicator ? (
         <div className="mt-7">
-          <Communicator items={communicatorItems} labels={dict.communicator} />
+          <CommunicatorTrigger label={dict.communicator.open} className="min-h-16 w-full px-5 py-3 text-lg sm:text-xl" />
         </div>
       ) : null}
 
@@ -298,4 +312,10 @@ export async function CardScreen({
       <p className="mt-8 text-sm font-medium text-muted">{t.footerNote}</p>
     </main>
   );
+
+  return hasCommunicator ? (
+    <CommunicatorDialog key={communicator.join(",")} items={communicator} labels={dict.communicator} ownerHint={view.summary.trim()}>
+      {screen}
+    </CommunicatorDialog>
+  ) : screen;
 }

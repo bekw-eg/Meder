@@ -75,6 +75,7 @@ export interface Dictionary {
     whatsappButton: string;
     smsAriaLabel: string;
     whatsappAriaLabel: string;
+    contactFamily: string;
     noContact: string;
     doTitle: string;
     dontTitle: string;
@@ -153,8 +154,15 @@ export interface Dictionary {
   };
   communicator: {
     open: string;
+    assist: string;
+    standalone: string;
     title: string;
     hint: string;
+    selection: string;
+    remove: string;
+    clear: string;
+    show: string;
+    presentation: string;
     back: string;
     close: string;
     items: Record<CommunicatorItem, string>;

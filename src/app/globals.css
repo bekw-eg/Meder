@@ -2,6 +2,10 @@
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
+html:has(.communicator-dialog[open]) {
+  overflow: hidden;
+}
+
 @layer components {
   /* --- Static Surface Cards (Separated by Background Tone & Border, No Shadow) --- */
   .sticker-card {

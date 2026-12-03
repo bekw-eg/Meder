@@ -10,6 +10,7 @@ export const COMMUNICATOR_ITEMS = [
   "home",
   "parent",
   "loud",
+  "exit",
   "scared",
   "tired",
   "yes",

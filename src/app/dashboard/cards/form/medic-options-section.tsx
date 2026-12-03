@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CommunicatorIcon } from "@/app/c/[code]/communicator-icons";
+import { CommunicatorIcon } from "@/components/communicator-icons";
 import { Field, inputStyles } from "@/components/ui";
 import type { MedicAccessMode } from "@/lib/card-view";
 import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";

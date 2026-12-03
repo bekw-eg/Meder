@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PhoneIcon, ShieldIcon } from "@/app/c/[code]/icons";
+import { CommunicatorIcon } from "@/components/communicator-icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Alert, ButtonLink } from "@/components/ui";
@@ -42,6 +43,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 </ButtonLink>
                 <ButtonLink href="/demo" variant="secondary" className="min-h-13 px-6 text-base sm:text-lg">
                   {t.demoButton}
+                </ButtonLink>
+                <ButtonLink href="/communicator" variant="secondary" className="min-h-13 touch-manipulation px-6 text-base sm:text-lg">
+                  <CommunicatorIcon item="yes" className="size-5 shrink-0" />
+                  {dict.communicator.standalone}
                 </ButtonLink>
               </div>
 

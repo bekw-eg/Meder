@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CardScreen } from "@/app/c/[code]/card-screen";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { COMMUNICATOR_ITEMS } from "@/lib/communicator";
 import { getDemoCard } from "@/lib/demo-card";
 import { getDict } from "@/lib/i18n/server";
 
@@ -24,6 +25,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
       <CardScreen
         code="demo"
         view={publicView}
+        communicator={COMMUNICATOR_ITEMS}
         missing={missing === "1"}
         demo={{
           medicView,
