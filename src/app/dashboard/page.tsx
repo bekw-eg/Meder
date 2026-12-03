@@ -16,7 +16,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, user_agent_short, cards (person_name)")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
     supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).maybeSingle(),

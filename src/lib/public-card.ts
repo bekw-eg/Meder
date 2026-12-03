@@ -2,6 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSignedCardPhotoUrl } from "@/lib/card-photo";
+import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
 import {
@@ -113,6 +114,7 @@ export async function logScan(
   cardId: string,
   level: ScanAccessLevel,
   userAgentShort: string | null,
+  via: ScanVia | null = null,
 ): Promise<ScanLogResult> {
   try {
     const admin = createAdminClient();
@@ -132,7 +134,7 @@ export async function logScan(
 
     const { data, error } = await admin
       .from("scan_log")
-      .insert({ card_id: cardId, access_level: level, user_agent_short: userAgentShort })
+      .insert({ card_id: cardId, access_level: level, user_agent_short: userAgentShort, via })
       .select("id")
       .single();
     if (error) throw error;

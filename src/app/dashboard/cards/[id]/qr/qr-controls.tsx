@@ -23,7 +23,7 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
       <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">Выпустить новый код</h3>
         <p className="mt-1.5 text-sm font-medium text-muted">
-          Старые наклейки сразу перестанут работать.
+          Старые наклейки и NFC-метки сразу перестанут работать.
         </p>
         <div className="mt-4">
           {confirm === "reissue" ? (

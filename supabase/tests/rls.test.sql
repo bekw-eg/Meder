@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(44);
+select plan(45);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -206,6 +206,11 @@ select is(
    from generate_series(1, 6)),
   array[true, true, true, true, true, false],
   'ПИН: 5 попыток разрешено, 6-я заблокирована'
+);
+
+select throws_ok(
+  $$ insert into public.scan_log (card_id, via) values ('22222222-2222-4222-8222-222222222222', 'bluetooth') $$,
+  '23514', null, 'источник открытия — только qr или nfc'
 );
 
 select is(

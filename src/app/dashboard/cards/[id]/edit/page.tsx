@@ -30,7 +30,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       .maybeSingle(),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, user_agent_short")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short")
       .eq("card_id", id)
       .order("scanned_at", { ascending: false })
       .limit(50),
