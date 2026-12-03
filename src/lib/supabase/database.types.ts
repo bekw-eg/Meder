@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"scan_log": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
                   }
                   Relationships: [
                     {

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { getDict } from "@/lib/i18n/server";
+import { parseScanVia } from "@/lib/nfc";
 import { notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
@@ -22,8 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function CardPage({ params }: PageProps<"/c/[code]">) {
+export default async function CardPage({ params, searchParams }: PageProps<"/c/[code]">) {
   const { code } = await params;
+  const via = parseScanVia((await searchParams).src);
   const loaded = await loadActiveCard(code);
   if (!loaded) notFound();
 
@@ -33,7 +35,7 @@ export default async function CardPage({ params }: PageProps<"/c/[code]">) {
   const ua = (await headers()).get("user-agent");
   let scanId: string | null = null;
   if (!isOwnerPreview && !isLikelyBot(ua)) {
-    scanId = (await logScan(loaded.card.id, "public", shortUserAgent(ua))).id;
+    scanId = (await logScan(loaded.card.id, "public", shortUserAgent(ua), via)).id;
     // Уведомление уходит уже после ответа: карточка открывается без ожидания Telegram.
     after(() =>
       notifyScan({

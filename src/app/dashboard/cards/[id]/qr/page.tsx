@@ -12,6 +12,8 @@ import {
   type StickerLang,
   type StickerOptions,
 } from "@/lib/sticker";
+import { nfcUrl } from "@/lib/nfc";
+import { NfcWriter } from "./nfc-writer";
 import { PrintButton, QrControls } from "./qr-controls";
 import { Sticker } from "./sticker";
 
@@ -20,7 +22,7 @@ export const metadata: Metadata = { title: "QR для печати" };
 
 const DONE_MESSAGES: Record<string, string> = {
   created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
-  reissued: "Выпущен новый код. Старые наклейки больше не открывают карточку — распечатайте новые.",
+  reissued: "Выпущен новый код. Старые наклейки и NFC-метки больше не открывают карточку — распечатайте новые и перезапишите метки.",
   revoked: "QR отключён. По коду карточка больше не открывается.",
   activated: "QR снова работает.",
 };
@@ -194,6 +196,17 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
         <p className="sticker-card mt-3 break-all p-4 font-mono text-sm font-bold text-ink">
           {url}
         </p>
+      </section>
+
+      <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
+        <h2 id="nfc-title" className="font-display text-xl text-ink">
+          NFC-метка
+        </h2>
+        <p className="max-w-2xl text-base font-medium text-muted">
+          Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. На метку
+          записывается та же ссылка с пометкой NFC, чтобы в журнале было видно, чем открыли карточку.
+        </p>
+        <NfcWriter url={nfcUrl(url)} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
