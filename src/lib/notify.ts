@@ -4,7 +4,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendLocation, sendMessage } from "@/lib/telegram/api";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { uniqueChats } from "@/lib/telegram/recipients";
-import { callMessage, locationMessage, scanMessage, seizureMessage, type CallTarget } from "@/lib/telegram/messages";
+import { hitLimit } from "@/lib/rate-limit";
+import {
+  callMessage,
+  floodMessage,
+  locationMessage,
+  scanMessage,
+  seizureMessage,
+  type CallTarget,
+} from "@/lib/telegram/messages";
 import type { SeizureEvent } from "@/lib/seizure";
 
 /**
@@ -24,6 +32,16 @@ export async function recipientChats(ownerId: string): Promise<number[]> {
   return uniqueChats([profile.data?.telegram_chat_id ?? null, ...(recipients.data ?? []).map((r) => r.chat_id)]);
 }
 
+/**
+ * Подключено ли хоть одно уведомление (чат владельца или получатель).
+ * Экстренный доступ без кода защищён только уведомлением, поэтому без чатов он
+ * не работает. Смотрим на привязку в базе, а не на токен бота: так проверка
+ * одинакова в продакшене и в тестах.
+ */
+export async function hasNotificationChats(ownerId: string): Promise<boolean> {
+  return (await recipientChats(ownerId)).length > 0;
+}
+
 /** Отправка всем чатам параллельно; true, если дошло хотя бы до одного. */
 export async function sendToAll(chats: number[], send: (chatId: number) => Promise<boolean>): Promise<boolean> {
   const results = await Promise.allSettled(chats.map(send));
@@ -31,8 +49,26 @@ export async function sendToAll(chats: number[], send: (chatId: number) => Promi
 }
 
 /**
+ * Потолок срочных уведомлений по карточке (src/lib/rate-limit.ts). Ссылку с
+ * наклейки знает любой, кто её видел, поэтому без потолка можно засыпать
+ * родителя тревогами, и настоящая потерялась бы среди них. На первой тревоге
+ * сверх потолка родитель получает одно предупреждение, дальше — тишина, пока
+ * окно не освободится.
+ */
+async function urgentAllowed(cardId: string, personName: string, chats: number[]): Promise<boolean> {
+  const result = await hitLimit("urgentCard", cardId);
+  if (result === "allowed") return true;
+  if (result === "first_over") {
+    const text = floodMessage(personName, new Date());
+    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
+  }
+  console.warn("[notify] urgent limit reached for card", cardId);
+  return false;
+}
+
+/**
  * Открытие карточки. Обычные открытия — не чаще раза в 60 секунд на карточку.
- * Экстренный доступ и вход по ПИН уходят всегда (повторы отсекает журнал).
+ * Экстренный доступ, вход по ПИН и режим «Пропал» — срочные, под общим потолком.
  */
 export async function notifyScan(params: {
   cardId: string;
@@ -48,8 +84,9 @@ export async function notifyScan(params: {
     if (chats.length === 0) return;
 
     const isMissing = Boolean(params.missing);
+    const silent = params.level === "public" && !isMissing;
 
-    if (params.level === "public" && !isMissing) {
+    if (silent) {
       const admin = createAdminClient();
       const { data: claimed, error } = await admin.rpc("claim_scan_notification", {
         p_card_id: params.cardId,
@@ -57,11 +94,12 @@ export async function notifyScan(params: {
       });
       if (error) throw error;
       if (!claimed) return; // антидребезг
+    } else if (!(await urgentAllowed(params.cardId, params.personName, chats))) {
+      return;
     }
 
     // Обычное открытие — тихо; режим «Пропал», медик и экстренный доступ — со звуком.
     const text = scanMessage(params.personName, new Date(), params.level, isMissing);
-    const silent = params.level === "public" && !isMissing;
     await sendToAll(chats, (chatId) => sendMessage(chatId, text, { silent }));
   } catch (err) {
     console.error("[notify] scan notification failed", err instanceof Error ? err.message : err);
@@ -70,6 +108,7 @@ export async function notifyScan(params: {
 
 /** Сканирующий нажал «Позвонить» или 103/112 — срочно, со звуком. */
 export async function notifyCall(params: {
+  cardId: string;
   ownerId: string;
   personName: string;
   target: CallTarget;
@@ -77,8 +116,10 @@ export async function notifyCall(params: {
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
+    const chats = await recipientChats(params.ownerId);
+    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats))) return;
     const text = callMessage(params.personName, new Date(), params.target, params.contactName);
-    await sendToAll(await recipientChats(params.ownerId), (chatId) => sendMessage(chatId, text));
+    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
   } catch (err) {
     console.error("[notify] call notification failed", err instanceof Error ? err.message : err);
   }
@@ -86,6 +127,7 @@ export async function notifyCall(params: {
 
 /** Таймер приступа на карточке: начало, превышение порога, конец. Всё со звуком. */
 export async function notifySeizure(params: {
+  cardId: string;
   ownerId: string;
   personName: string;
   event: SeizureEvent;
@@ -94,11 +136,13 @@ export async function notifySeizure(params: {
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
+    const chats = await recipientChats(params.ownerId);
+    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats))) return;
     const text = seizureMessage(params.personName, new Date(), params.event, {
       minutes: params.minutes,
       durationS: params.durationS,
     });
-    await sendToAll(await recipientChats(params.ownerId), (chatId) => sendMessage(chatId, text));
+    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
   } catch (err) {
     console.error("[notify] seizure notification failed", err instanceof Error ? err.message : err);
   }
@@ -108,6 +152,7 @@ export type LocationDelivery = "delivered" | "not_linked" | "failed";
 
 /** Геопозиция, которую сканирующий сам отправил кнопкой. */
 export async function notifyLocation(params: {
+  cardId: string;
   ownerId: string;
   personName: string;
   lat: number;
@@ -118,6 +163,7 @@ export async function notifyLocation(params: {
     if (!isTelegramConfigured()) return "failed";
     const chats = await recipientChats(params.ownerId);
     if (chats.length === 0) return "not_linked";
+    if (!(await urgentAllowed(params.cardId, params.personName, chats))) return "failed";
     const text = locationMessage(params.personName, new Date(), params.lat, params.lng, params.accuracyM);
     const ok = await sendToAll(chats, async (chatId) => {
       const sent = await sendMessage(chatId, text);

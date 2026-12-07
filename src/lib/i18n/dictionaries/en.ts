@@ -68,7 +68,7 @@ export const en: Dictionary = {
       },
       {
         q: "What do passers-by see vs. medics?",
-        a: "Passers-by see the name, help rules, and one contact. Weight, allergies, and medications unlock for medics (sending you an urgent alert).",
+        a: "Passers-by see the name, help rules, and one contact. Flags, weight, and medications open with the “I'm a medic” button: anyone can tap it, so it works only with Telegram connected and you get an urgent alert right away. For stricter control, use PIN mode.",
       },
       {
         q: "What if the sticker is lost?",
@@ -112,6 +112,7 @@ export const en: Dictionary = {
     dontTitle: "What not to do",
     flagsTitle: "Important to know",
     footerNote: "Filled in by family. Location is shared only if you tap and allow.",
+    disclaimer: "This is a note from family, not a doctor's prescription. If life is at risk, call 103.",
     yearOfBirth: "Born {year}",
     ageApprox: "(about {age} {unit})",
     ageUnitOne: "years old",
@@ -154,7 +155,7 @@ export const en: Dictionary = {
       unavailable: "The service is temporarily unavailable. Try again later.",
       generic: "Could not check the code. Please try again.",
       network: "No connection. Please try again.",
-      not_available: "Emergency access is turned off for this card.",
+      not_available: "Emergency access to medical details isn't available right now. Call the family with the button above, or 103.",
     },
   },
   seizure: {
@@ -164,6 +165,7 @@ export const en: Dictionary = {
     overdueTitle: "Over {minutes} min — call an ambulance",
     call103: "Call 103",
     steps: [
+      "Call 103 straight away if the person is injured, the seizure happened in water, breathing is difficult or lips turn blue, seizures follow one another, or the person does not come round.",
       "Stay close and do not leave.",
       "Move hard and sharp objects away, put something soft under the head.",
       "Put nothing in the mouth and do not hold the arms or legs down.",
@@ -258,64 +260,97 @@ export const en: Dictionary = {
   privacy: {
     metaTitle: "Privacy policy",
     heading: "How Meder handles data",
-    lead: "Meder is built with privacy-by-design: we store only the minimum data needed for emergency help, hash the medic PIN with scrypt, isolate cards at the database row level (RLS), and let you delete everything permanently in one click.",
+    lead: "We store only what emergency help needs, hash the medic PIN with scrypt, isolate cards at the database row level (RLS), and let you delete everything yourself. Below is exactly what is stored, who sees it, and where it goes.",
     sections: [
       {
-        title: "What data we store",
+        title: "What we store",
         items: [
           { text: "Your email and password (the password only as a hash, kept by Supabase Auth)." },
           {
-            text: "The card: the person's name, the key point, what to do and what not to do, year of birth (if you entered it), medical flags and contacts.",
+            text: "The card: the person's name, key facts, what to do and what not to do, year or date of birth, photo (if uploaded), medical flags, weight, regular medications, rescue medication, and family contacts with phone numbers.",
           },
-          { text: "The medic PIN (if you chose that mode) — only as a scrypt hash. We do not know the PIN itself." },
+          { text: "The medic PIN (if you chose that mode) — only as a scrypt hash. We never know the PIN itself." },
           {
-            text: "The card's open log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”). Coordinates only if the person who opened the card tapped the button and allowed location.",
+            text: "The card access log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”), how it was opened (QR or NFC), taps on “Call” and 103 / 112, and seizure timer marks. Coordinates only if the person who opened the card tapped the button and allowed location access.",
           },
-          { text: "If you connect Telegram — the id of your chat with the bot, to send notifications. If you invite other recipients — their chat ids and the names you gave them." },
+          {
+            text: "Abuse-protection counters (how often the card was opened and buttons were tapped). They do not store the IP address — only an irreversible fingerprint of it; records are deleted within a day.",
+          },
+          { text: "If you connect Telegram — your chat ID with the bot, to send you notifications. If you invite other recipients — their chat IDs and the names you gave them." },
         ],
       },
       {
         title: "Why",
         paragraphs: [
-          "Only so that a person nearby can help and contact you, and so that you find out the card was opened. We do not sell data, show ads or use data to train models.",
+          "Only so that the person nearby can help and reach you, and so that you know the card was opened. We do not sell data, show ads, or use data to train models.",
         ],
       },
       {
         title: "Who sees what",
         items: [
           {
-            lead: "Anyone who scanned the QR:",
-            text: "the name, the key point, “what to do / what not to do”, the main contact and whatever you marked as visible to everyone.",
+            lead: "Anyone who scans the QR:",
+            text: "the name, key facts, “do / don't”, the main contact, public flags, and whatever you chose to show everyone (year of birth, photo).",
           },
-          { lead: "A medic:", text: "additionally all medical flags, all contacts and the year of birth. In emergency access mode the data opens with the “I'm a medic” button, no code — technically anyone can tap it, so every such opening is logged and sent to you as an urgent alert at once. In PIN mode — only with the code." },
-          { lead: "You:", text: "everything, including the open log." },
+          {
+            lead: "Emergency access without a code:",
+            text: "anyone with the link from the sticker can tap “I'm a medic”. They see all medical flags, weight, medications, rescue medication, and year of birth — but not the photo (unless you made it public), not the full date of birth, and only the main contact. This mode works only while Telegram is connected: every access is logged and sent to you as an urgent alert right away.",
+          },
+          { lead: "With the PIN:", text: "all of the above, plus the photo, date of birth, and all contacts." },
+          { lead: "You:", text: "everything, including the access log." },
           {
             text: "Data is stored in a Supabase database with row-level access rules: other Meder users cannot see your cards.",
           },
         ],
       },
       {
+        title: "Who receives data",
+        items: [
+          { lead: "Supabase:", text: "the database, sign-in, and photo storage." },
+          { lead: "Vercel:", text: "website hosting — all requests pass through it." },
+          {
+            lead: "Telegram:",
+            text: "notifications to you and invited recipients: the person's name from the card and what happened (opened, call, seizure, coordinates).",
+          },
+          {
+            text: "These services' servers are located outside Kazakhstan. We do not sell data or share it with ad networks.",
+          },
+        ],
+      },
+      {
         title: "No tracking",
         paragraphs: [
-          "Meder does not track movements. A location is sent once and only when the person who opened the card chose to send it.",
+          "Meder does not track movements. Location is sent once, and only when the person who opened the card chooses to.",
         ],
       },
       {
         title: "If the QR is lost or stolen",
         paragraphs: [
-          "In the dashboard you can switch the QR off or issue a new code — the old one stops working immediately. A stranger with the code sees only what you allowed everyone to see; medical details open only via emergency access (with an alert to you) or with the PIN.",
+          "In your dashboard you can turn the QR off or issue a new code — the old one stops working at once. While a stranger has the sticker, they see what you allowed everyone to see, and in emergency-access mode they can also open the medic details (you get an urgent alert). So it is best to reissue a lost QR right away.",
+        ],
+      },
+      {
+        title: "How long we keep data",
+        paragraphs: [
+          "The card and access log — until you delete them. Abuse-protection counters — no longer than a day. After deletion, data may remain for a while in database backups, if the hosting provider makes them, until they are removed automatically.",
         ],
       },
       {
         title: "How to delete data",
         paragraphs: [
-          "A card can be deleted on its page in the dashboard — together with its log. The whole account with all its data is deleted in the “Account” section. Deletion is permanent.",
+          "You can delete a card on its page in the dashboard, together with its log. The whole account with all data is deleted in the “Account” section. Deletion is permanent.",
         ],
       },
       {
         title: "Consent",
         paragraphs: [
-          "A card can be created by the person themselves, their parent or legal guardian. Every time a card is saved, we ask you to explicitly confirm consent to storing and showing the data.",
+          "A card can be created by the person, their parent, or a legal guardian. Each time a card is saved, we ask for explicit consent to store and show the data. Before adding family phone numbers, make sure they agree: the main number is visible to anyone who scans the QR.",
+        ],
+      },
+      {
+        title: "Who is responsible",
+        paragraphs: [
+          "Meder is a student team's study project and does not have a legal entity yet. You can delete a card or your whole account yourself in the dashboard, without contacting us.",
         ],
       },
     ],

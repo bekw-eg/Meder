@@ -28,7 +28,7 @@ export function TemplatesPicker({
       ))}
       {appliedTemplate ? (
         <span role="status" className="w-full pt-1 text-xs font-semibold text-accent-deep">
-          Подставлен шаблон «{appliedTemplate}» — проверьте и поправьте под себя.
+          Подставлен шаблон «{appliedTemplate}». Это общие правила первой помощи — проверьте текст и согласуйте его с лечащим врачом.
         </span>
       ) : null}
     </section>

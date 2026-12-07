@@ -124,6 +124,23 @@ export function buildCardView(
   };
 }
 
+/**
+ * Экстренный доступ (Break-Glass). Кнопку «Я медик» может нажать любой, у кого
+ * есть ссылка, поэтому отдаём только то, что нужно медику на месте: все метки,
+ * вес, лекарства, экстренный препарат и год рождения. Не отдаём фото (если
+ * владелец не открыл его всем), полную дату рождения и номера семьи кроме
+ * главного — они остаются за ПИН-кодом.
+ */
+export function buildEmergencyView(card: CardRecord, flags: FlagRecord[], contacts: ContactRecord[]): CardView {
+  const medic = buildCardView(card, flags, contacts, "medic");
+  return {
+    ...medic,
+    photoUrl: parsePublicFields(card.public_fields).photo ? card.photo_url : null,
+    birthDate: null,
+    contacts: medic.contacts.slice(0, 1),
+  };
+}
+
 export const FLAG_LABELS: Record<MedicalFlagType, string> = {
   pacemaker: "Кардиостимулятор",
   epilepsy: "Эпилепсия",

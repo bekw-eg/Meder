@@ -3,6 +3,7 @@ import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { notifySeizure } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
 import { MAX_SEIZURE_SECONDS } from "@/lib/seizure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -41,6 +42,9 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
   if (!loaded) return json({ error: "not_found" }, 404);
   const minutes = loaded.seizureMinutes;
   if (minutes === null) return json({ error: "not_available" }, 403);
+  if ((await hitLimit("seizure", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+    return json({ error: "too_many" }, 429);
+  }
 
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
@@ -73,6 +77,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
 
   after(() =>
     notifySeizure({
+      cardId: loaded.card.id,
       ownerId: loaded.ownerId,
       personName: loaded.card.person_name,
       event,

@@ -39,6 +39,11 @@ vi.mock("@/lib/auth", () => ({ currentUserIdIfSignedIn: () => currentUserIdIfSig
 vi.mock("@/lib/notify", () => ({
   notifyScan: (...args: unknown[]) => notifyScanMock(...args),
   notifySeizure: (...args: unknown[]) => notifySeizureMock(...args),
+  hasNotificationChats: async () => true,
+}));
+vi.mock("@/lib/rate-limit", () => ({
+  clientKey: () => "client-1",
+  hitLimit: async () => "allowed",
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => builder }));
 vi.mock("@/app/c/[code]/card-screen", () => ({ CardScreen: () => null }));

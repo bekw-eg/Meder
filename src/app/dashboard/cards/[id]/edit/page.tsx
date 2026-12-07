@@ -5,6 +5,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { parsePublicFields } from "@/lib/card-view";
+import { hasNotificationChats } from "@/lib/notify";
 import { isUuid } from "@/lib/owner-cards";
 import { ScanLog } from "../../../scan-log";
 import { updateCard } from "../../actions";
@@ -19,8 +20,8 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
 
-  const { supabase } = await requireUser();
-  const [{ data: card }, { data: scans }] = await Promise.all([
+  const { supabase, user } = await requireUser();
+  const [{ data: card }, { data: scans }, telegramLinked] = await Promise.all([
     supabase
       .from("cards")
       .select(
@@ -34,6 +35,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       .eq("card_id", id)
       .order("scanned_at", { ascending: false })
       .limit(50),
+    hasNotificationChats(user.id).catch(() => false),
   ]);
 
   // RLS: чужая карточка выглядит как несуществующая.
@@ -120,7 +122,12 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
           Данные карточки
         </h2>
         <div className="mt-6">
-          <CardForm action={boundUpdate} initial={initial} submitLabel="Сохранить изменения" />
+          <CardForm
+            action={boundUpdate}
+            initial={initial}
+            submitLabel="Сохранить изменения"
+            telegramLinked={telegramLinked}
+          />
         </div>
       </section>
 

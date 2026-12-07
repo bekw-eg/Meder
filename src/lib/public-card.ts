@@ -5,6 +5,7 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
+import { hitLimit } from "@/lib/rate-limit";
 import {
   parsePublicFields,
   type AccessLevel,
@@ -109,12 +110,18 @@ export interface ScanLogResult {
   isNew: boolean;
 }
 
-/** Запись в журнал. Ошибка журнала не должна мешать показать карточку. */
+/**
+ * Запись в журнал. Ошибка журнала не должна мешать показать карточку.
+ * clientKey — ключ клиента для лимита новых открытий (src/lib/rate-limit.ts):
+ * сверх лимита открытие не пишется и уведомление не уходит, карточка
+ * при этом показывается как обычно.
+ */
 export async function logScan(
   cardId: string,
   level: ScanAccessLevel,
   userAgentShort: string | null,
   via: ScanVia | null = null,
+  clientKey: string | null = null,
 ): Promise<ScanLogResult> {
   try {
     const admin = createAdminClient();
@@ -130,6 +137,10 @@ export async function logScan(
         userAgentShort === null ? base.is("user_agent_short", null) : base.eq("user_agent_short", userAgentShort);
       const { data: existing } = await filtered.order("scanned_at", { ascending: false }).limit(1).maybeSingle();
       if (existing) return { id: existing.id, isNew: false };
+    }
+
+    if (clientKey && level === "public" && (await hitLimit("scan", cardId, clientKey)) !== "allowed") {
+      return { id: null, isNew: false };
     }
 
     const { data, error } = await admin

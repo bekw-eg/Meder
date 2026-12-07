@@ -81,6 +81,7 @@ export interface Dictionary {
     dontTitle: string;
     flagsTitle: string;
     footerNote: string;
+    disclaimer: string;
     yearOfBirth: string;
     ageApprox: string;
     ageUnitOne: string;

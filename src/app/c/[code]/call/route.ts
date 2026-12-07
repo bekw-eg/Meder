@@ -3,6 +3,7 @@ import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { notifyCall } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,9 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
 
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
+  if ((await hitLimit("call", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+    return json({ error: "too_many" }, 429);
+  }
 
   const column = target === "contact" ? "contact_called_at" : "emergency_called_at";
   const now = new Date().toISOString();
@@ -48,6 +52,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
   const primary = [...loaded.contacts].sort((a, b) => a.priority - b.priority)[0];
   after(() =>
     notifyCall({
+      cardId: loaded.card.id,
       ownerId: loaded.ownerId,
       personName: loaded.card.person_name,
       target,

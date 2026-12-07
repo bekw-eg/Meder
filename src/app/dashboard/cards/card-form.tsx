@@ -80,17 +80,23 @@ export function CardForm({
   action,
   initial,
   submitLabel,
+  telegramLinked,
+  medicAccessOverride,
 }: {
   action: Action;
   initial: CardFormInitial;
   submitLabel: string;
+  /** Подключено ли хоть одно уведомление в Telegram (для экстренного доступа). */
+  telegramLinked: boolean;
+  /** Режим медика вместо initial.medicAccess (новая карточка без Telegram — ПИН). */
+  medicAccessOverride?: MedicAccessMode;
 }) {
   const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
   const [flags, setFlags] = useState<FlagDraft[]>(initial.flags);
   const [contacts, setContacts] = useState<ContactDraft[]>(initial.contacts);
   const [previewName, setPreviewName] = useState(initial.personName);
   const [birthDateValue, setBirthDateValue] = useState(initial.birthDate);
-  const [medicAccess, setMedicAccess] = useState<MedicAccessMode>(initial.medicAccess);
+  const [medicAccess, setMedicAccess] = useState<MedicAccessMode>(medicAccessOverride ?? initial.medicAccess);
   const [summary, setSummary] = useState(initial.summary);
   const [doList, setDoList] = useState(initial.doList);
   const [dontList, setDontList] = useState(initial.dontList);
@@ -394,6 +400,7 @@ export function CardForm({
       <MedicOptionsSection
         id={id}
         hasPin={initial.hasPin}
+        telegramLinked={telegramLinked}
         medicAccess={medicAccess}
         seizureTimer={seizureTimer}
         communicator={communicator}

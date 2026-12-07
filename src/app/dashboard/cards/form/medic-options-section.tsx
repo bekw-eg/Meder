@@ -12,19 +12,21 @@ import type { FieldErrors } from "@/lib/validation/card";
 const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: string }[] = [
   {
     value: "break_glass",
-    title: "Экстренный доступ (рекомендуем)",
-    text: "Врач открывает данные без кода, а вам сразу приходит срочное уведомление.",
+    title: "Экстренный доступ без кода",
+    text:
+      "Кнопку «Я медик» может нажать любой, у кого есть ссылка с наклейки. Он увидит метки, вес и лекарства — без фото, даты рождения и других номеров. Вам сразу приходит срочное уведомление, поэтому режим работает только с подключённым Telegram.",
   },
   {
     value: "pin",
     title: "Только по ПИН-коду",
-    text: "Откроет только тот, кто знает ваш код из 4–8 цифр.",
+    text: "Откроет только тот, кто знает ваш код из 4–8 цифр. Врачу скорой код придётся сообщить по телефону.",
   },
 ];
 
 export function MedicOptionsSection({
   id,
   hasPin,
+  telegramLinked,
   medicAccess,
   seizureTimer,
   communicator,
@@ -35,6 +37,8 @@ export function MedicOptionsSection({
 }: {
   id: (name: string) => string;
   hasPin: boolean;
+  /** Подключено ли хоть одно уведомление: без него экстренный доступ не работает. */
+  telegramLinked: boolean;
   medicAccess: MedicAccessMode;
   seizureTimer: string;
   communicator: CommunicatorItem[];
@@ -79,6 +83,15 @@ export function MedicOptionsSection({
           ))}
         </fieldset>
         {errors.medicAccess ? <p className="font-bold text-danger-strong">{errors.medicAccess}</p> : null}
+        {medicAccess === "break_glass" && !telegramLinked && !errors.medicAccess ? (
+          <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-3.5 text-sm font-semibold text-ink">
+            Telegram не подключён. Без уведомлений экстренный доступ не сработает: сначала{" "}
+            <Link href="/dashboard/telegram" className="font-extrabold underline underline-offset-4">
+              подключите Telegram
+            </Link>{" "}
+            или выберите режим по ПИН-коду.
+          </p>
+        ) : null}
 
         {medicAccess === "pin" ? (
           <div className="space-y-3 rounded-2xl border border-rule bg-paper p-4">
@@ -130,7 +143,7 @@ export function MedicOptionsSection({
         <Field
           id={id("seizureTimer")}
           label="Таймер приступа"
-          hint="Секундомер и кнопка вызова 103 прямо на карточке."
+          hint="Секундомер и кнопка вызова 103 прямо на карточке. Порог не больше 5 минут; меньше — только если так советует ваш врач."
           error={errors.seizureTimer}
         >
           <select

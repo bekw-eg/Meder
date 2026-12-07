@@ -168,6 +168,9 @@ isOneToOne: false
             "claim_scan_notification":
 { Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
                            },
+"rate_limit_hit":
+{ Args: { "p_key": string,"p_max": number,"p_window_s": number }; Returns: number
+                           },
 "replace_card_details":
 { Args: { "p_card_id": string,"p_contacts": Json,"p_flags": Json }; Returns: undefined
                            },

@@ -1,10 +1,11 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
-import { buildCardView } from "@/lib/card-view";
+import { buildEmergencyView } from "@/lib/card-view";
 import { noStoreJson as json } from "@/lib/http";
-import { notifyScan } from "@/lib/notify";
+import { hasNotificationChats, notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
 import { shortUserAgent } from "@/lib/user-agent";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +14,15 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({ confirm: z.literal(true) });
 
 /**
- * POST /c/[code]/emergency { confirm: true } -> данные уровня «медик» без ПИН.
+ * POST /c/[code]/emergency { confirm: true } -> данные для медика без ПИН.
  *
- * Break-Glass: работает, только если владелец выбрал этот режим. Лимита нет
- * намеренно — медик не должен упереться в блокировку. Защита — запись в
- * журнал с уровнем emergency и срочное уведомление владельцу.
+ * Break-Glass: нажать кнопку может любой, у кого есть ссылка, поэтому:
+ * - работает, только если владелец выбрал этот режим И подключил хотя бы одно
+ *   уведомление в Telegram — без него об открытии никто бы не узнал;
+ * - отдаёт урезанный набор (buildEmergencyView): без фото, полной даты
+ *   рождения и номеров семьи кроме главного;
+ * - каждое открытие пишется в журнал с уровнем emergency и срочно уходит
+ *   владельцу; с одного клиента — не больше LIMITS.emergency.
  */
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emergency">) {
   const { code } = await ctx.params;
@@ -32,6 +37,19 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
   // Владелец, проверяющий свою карточку, — не экстренное открытие.
   const isOwner = (await currentUserIdIfSignedIn()) === loaded.ownerId;
   if (!isOwner) {
+    let notifiable: boolean;
+    try {
+      notifiable = await hasNotificationChats(loaded.ownerId);
+    } catch (err) {
+      console.error("[emergency] recipients check failed", err instanceof Error ? err.message : err);
+      return json({ error: "unavailable" }, 503);
+    }
+    if (!notifiable) return json({ error: "not_available" }, 403);
+
+    if ((await hitLimit("emergency", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+      return json({ error: "too_many_attempts" }, 429);
+    }
+
     const logged = await logScan(loaded.card.id, "emergency", shortUserAgent(request.headers.get("user-agent")));
     if (logged.isNew) {
       after(() =>
@@ -45,7 +63,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
     }
   }
 
-  const photoUrl = await resolveCardPhotoForLevel(loaded, "medic");
-  const view = buildCardView({ ...loaded.card, photo_url: photoUrl }, loaded.flags, loaded.contacts, "medic");
+  const photoUrl = await resolveCardPhotoForLevel(loaded, "public");
+  const view = buildEmergencyView({ ...loaded.card, photo_url: photoUrl }, loaded.flags, loaded.contacts);
   return json({ view });
 }

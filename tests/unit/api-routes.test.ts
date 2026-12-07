@@ -8,6 +8,8 @@ const resolveCardPhotoForLevelMock = vi.fn();
 const currentUserIdIfSignedInMock = vi.fn();
 const notifyScanMock = vi.fn();
 const verifyPinMock = vi.fn();
+const hasNotificationChatsMock = vi.fn();
+const hitLimitMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async () => {
@@ -28,6 +30,11 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/notify", () => ({
   notifyScan: (...args: unknown[]) => notifyScanMock(...args),
+  hasNotificationChats: (...args: unknown[]) => hasNotificationChatsMock(...args),
+}));
+vi.mock("@/lib/rate-limit", () => ({
+  clientKey: () => "client-1",
+  hitLimit: (...args: unknown[]) => hitLimitMock(...args),
 }));
 vi.mock("@/lib/pin", () => ({
   verifyPin: (...args: unknown[]) => verifyPinMock(...args),
@@ -60,7 +67,10 @@ const SAMPLE_LOADED = {
   seizureMinutes: 5,
   communicator: [],
   flags: [{ type: "allergy" as const, note: "Пенициллин", visible_level: "medic" as const, position: 0 }],
-  contacts: [{ name: "Мама", relation: "мама", phone: "+7 700 000 00 01", priority: 0 }],
+  contacts: [
+    { name: "Мама", relation: "мама", phone: "+7 700 000 00 01", priority: 0 },
+    { name: "Папа", relation: "папа", phone: "+7 700 000 00 02", priority: 1 },
+  ],
 };
 
 function makeRequest(body: unknown) {
@@ -85,6 +95,8 @@ describe("noStoreJson и API доступа медика", () => {
     currentUserIdIfSignedInMock.mockResolvedValue(null);
     logScanMock.mockResolvedValue({ id: "scan-1", isNew: true });
     resolveCardPhotoForLevelMock.mockResolvedValue(null);
+    hasNotificationChatsMock.mockResolvedValue(true);
+    hitLimitMock.mockResolvedValue("allowed");
   });
 
   it("noStoreJson выставляет Cache-Control: no-store и статус", async () => {
@@ -110,10 +122,41 @@ describe("noStoreJson и API доступа медика", () => {
     const ok = await emergencyPost(makeRequest({ confirm: true }), makeEmergencyCtx());
     expect(ok.status).toBe(200);
     expect(ok.headers.get("Cache-Control")).toBe("no-store");
-    const json = (await ok.json()) as { view: { weightKg: number; rescueMeds: string } };
+    const json = (await ok.json()) as {
+      view: { weightKg: number; rescueMeds: string; birthDate: string | null; contacts: unknown[]; flags: unknown[] };
+    };
     expect(json.view.weightKg).toBe(28);
     expect(json.view.rescueMeds).toBe("Буколам 5 мг");
+    expect(json.view.flags).toHaveLength(1);
+    // Нажать кнопку может любой: без полной даты рождения и номеров семьи кроме главного.
+    expect(json.view.birthDate).toBeNull();
+    expect(json.view.contacts).toHaveLength(1);
+    expect(resolveCardPhotoForLevelMock).toHaveBeenCalledWith(expect.anything(), "public");
     expect(notifyScanMock).toHaveBeenCalledWith(expect.objectContaining({ level: "emergency" }));
+  });
+
+  it("POST /emergency: без подключённых уведомлений экстренный доступ не работает", async () => {
+    loadActiveCardMock.mockResolvedValueOnce(SAMPLE_LOADED);
+    hasNotificationChatsMock.mockResolvedValueOnce(false);
+    const res = await emergencyPost(makeRequest({ confirm: true }), makeEmergencyCtx());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "not_available" });
+    expect(logScanMock).not.toHaveBeenCalled();
+    expect(notifyScanMock).not.toHaveBeenCalled();
+
+    loadActiveCardMock.mockResolvedValueOnce(SAMPLE_LOADED);
+    hasNotificationChatsMock.mockRejectedValueOnce(new Error("db down"));
+    const down = await emergencyPost(makeRequest({ confirm: true }), makeEmergencyCtx());
+    expect(down.status).toBe(503);
+  });
+
+  it("POST /emergency: сверх лимита с одного клиента — 429 без записи и уведомления", async () => {
+    loadActiveCardMock.mockResolvedValueOnce(SAMPLE_LOADED);
+    hitLimitMock.mockResolvedValueOnce("limited");
+    const res = await emergencyPost(makeRequest({ confirm: true }), makeEmergencyCtx());
+    expect(res.status).toBe(429);
+    expect(logScanMock).not.toHaveBeenCalled();
+    expect(notifyScanMock).not.toHaveBeenCalled();
   });
 
   it("POST /medic: возвращает 429 при превышении лимита попыток и 401 при неверном ПИН", async () => {

@@ -24,7 +24,7 @@ vi.mock("@/lib/telegram/api", () => ({
   sendLocation: vi.fn(),
 }));
 
-import { notifyScan } from "@/lib/notify";
+import { notifyCall, notifyScan } from "@/lib/notify";
 
 describe("notifyScan — тихие и срочные уведомления", () => {
   beforeEach(() => {
@@ -60,7 +60,9 @@ describe("notifyScan — тихие и срочные уведомления", (
       missing: true,
     });
 
-    expect(rpcMock).not.toHaveBeenCalled();
+    // Антидребезг не нужен, но срочное уведомление идёт под потолком на карточку.
+    expect(rpcMock).not.toHaveBeenCalledWith("claim_scan_notification", expect.anything());
+    expect(rpcMock).toHaveBeenCalledWith("rate_limit_hit", { p_key: "urgentCard:card-1", p_max: 30, p_window_s: 3600 });
     expect(sendMessageMock).toHaveBeenCalledTimes(2);
     expect(sendMessageMock).toHaveBeenCalledWith(
       111,
@@ -72,5 +74,25 @@ describe("notifyScan — тихие и срочные уведомления", (
       expect.stringContaining("Режим «Пропал»"),
       { silent: false },
     );
+  });
+
+  it("потолок срочных: первая тревога сверх лимита — одно предупреждение, дальше тишина", async () => {
+    const call = { cardId: "card-1", ownerId: "owner-1", personName: "Арман", target: "103" as const, contactName: null };
+
+    rpcMock.mockResolvedValueOnce({ data: 31, error: null });
+    await notifyCall(call);
+    expect(sendMessageMock).toHaveBeenCalledTimes(2);
+    expect(sendMessageMock).toHaveBeenCalledWith(111, expect.stringContaining("слишком много срочных событий"));
+
+    sendMessageMock.mockClear();
+    rpcMock.mockResolvedValueOnce({ data: 32, error: null });
+    await notifyCall(call);
+    expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("сбой счётчика не глушит тревогу (fail open)", async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: { message: "db down" } });
+    await notifyCall({ cardId: "card-1", ownerId: "owner-1", personName: "Арман", target: "103", contactName: null });
+    expect(sendMessageMock).toHaveBeenCalledWith(111, expect.stringContaining("вызывает 103"));
   });
 });

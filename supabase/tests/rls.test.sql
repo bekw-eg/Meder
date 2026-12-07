@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(46);
+select plan(57);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -63,6 +63,11 @@ select throws_ok(
   $$ select public.try_pin_attempt('22222222-2222-4222-8222-222222222222') $$,
   '42501', null, 'anon: не может вызывать try_pin_attempt'
 );
+select throws_ok(
+  $$ select public.rate_limit_hit('probe', 5, 60) $$,
+  '42501', null, 'anon: не может вызывать rate_limit_hit'
+);
+select throws_ok($$ select * from public.rate_limit_hits $$, '42501', null, 'anon: нет доступа к rate_limit_hits');
 
 reset role;
 
@@ -140,6 +145,10 @@ select lives_ok(
   $$ update public.cards set seizure_timer_minutes = 5 where id = '22222222-2222-4222-8222-222222222222' $$,
   'владелец включает таймер приступа'
 );
+select throws_ok(
+  $$ update public.cards set seizure_timer_minutes = 6 where id = '22222222-2222-4222-8222-222222222222' $$,
+  '23514', null, 'порог таймера приступа больше 5 минут сохранить нельзя'
+);
 
 select lives_ok(
   $$ update public.cards set communicator = '{pain,drink,help}' where id = '22222222-2222-4222-8222-222222222222' $$,
@@ -149,6 +158,15 @@ select throws_ok(
   $$ update public.cards set communicator = '{pizza}' where id = '22222222-2222-4222-8222-222222222222' $$,
   '23514', null, 'неизвестную картинку коммуникатора сохранить нельзя'
 );
+select lives_ok(
+  $$ update public.cards set communicator = '{exit,help}' where id = '22222222-2222-4222-8222-222222222222' $$,
+  'картинка «Хочу выйти» (exit) сохраняется'
+);
+select throws_ok(
+  $$ select public.rate_limit_hit('probe', 5, 60) $$,
+  '42501', null, 'владелец не может вызывать rate_limit_hit'
+);
+select throws_ok($$ select * from public.rate_limit_hits $$, '42501', null, 'владелец не видит rate_limit_hits');
 
 select lives_ok(
   $$ select public.replace_card_details(
@@ -229,6 +247,17 @@ select is(
   public.claim_scan_notification('22222222-2222-4222-8222-222222222222'),
   false,
   'повтор в течение 60 секунд подавляется'
+);
+
+-- Лимитер: 1..max — разрешено, max+1 — один раз «сверх лимита», дальше max+2 без записи.
+select is(public.rate_limit_hit('test:key', 2, 600), 1, 'лимитер: первая попытка');
+select is(public.rate_limit_hit('test:key', 2, 600), 2, 'лимитер: вторая попытка в пределах лимита');
+select is(public.rate_limit_hit('test:key', 2, 600), 3, 'лимитер: первая попытка сверх лимита');
+select is(public.rate_limit_hit('test:key', 2, 600), 4, 'лимитер: дальше — только «занято»');
+select is(
+  (select count(*)::int from public.rate_limit_hits where key = 'test:key'),
+  3,
+  'лимитер: сверх лимита таблица не растёт'
 );
 
 reset role;

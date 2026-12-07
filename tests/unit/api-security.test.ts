@@ -6,6 +6,7 @@ const notifyCallMock = vi.fn();
 const notifySeizureMock = vi.fn();
 const sendMessageMock = vi.fn();
 const fromMock = vi.fn();
+const hitLimitMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async () => {
@@ -22,6 +23,10 @@ vi.mock("@/lib/notify", () => ({
   notifyLocation: (...args: unknown[]) => notifyLocationMock(...args),
   notifyCall: (...args: unknown[]) => notifyCallMock(...args),
   notifySeizure: (...args: unknown[]) => notifySeizureMock(...args),
+}));
+vi.mock("@/lib/rate-limit", () => ({
+  clientKey: () => "client-1",
+  hitLimit: (...args: unknown[]) => hitLimitMock(...args),
 }));
 vi.mock("@/lib/telegram/api", () => ({
   sendMessage: (...args: unknown[]) => sendMessageMock(...args),
@@ -72,7 +77,8 @@ describe("Защита и rate-limit публичных API", () => {
   const prevWebhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    hitLimitMock.mockResolvedValue("allowed");
     loadActiveCardMock.mockResolvedValue(SAMPLE_LOADED);
     notifyLocationMock.mockResolvedValue("sent");
     notifyCallMock.mockResolvedValue("sent");
@@ -99,8 +105,8 @@ describe("Защита и rate-limit публичных API", () => {
       expect(res.status).toBe(400);
     });
 
-    it("возвращает 429 при превышении лимита отправок за окно", async () => {
-      fromMock.mockReturnValueOnce(makeChain({ count: 5, error: null }));
+    it("возвращает 429 при превышении лимита с одного клиента — и не трогает журнал", async () => {
+      hitLimitMock.mockResolvedValueOnce("limited");
 
       const res = await locationPost(
         makeJsonRequest("http://localhost/c/abc/location", {
@@ -112,13 +118,27 @@ describe("Защита и rate-limit публичных API", () => {
       );
       expect(res.status).toBe(429);
       expect(await res.json()).toEqual({ error: "too_many" });
+      expect(hitLimitMock).toHaveBeenCalledWith("location", "card-1", "client-1");
+      expect(fromMock).not.toHaveBeenCalled();
       expect(notifyLocationMock).not.toHaveBeenCalled();
     });
 
+    it("лимит считается на клиента: чужие отправки не блокируют нашедшего", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: { id: VALID_SCAN_ID }, error: null }));
+      notifyLocationMock.mockResolvedValueOnce("delivered");
+
+      const res = await locationPost(
+        makeJsonRequest("http://localhost/c/abc/location", { scanId: VALID_SCAN_ID, lat: 43.2389, lng: 76.8897 }),
+        ctx,
+      );
+      expect(res.status).toBe(200);
+      expect(hitLimitMock).toHaveBeenNthCalledWith(1, "location", "card-1", "client-1");
+      expect(hitLimitMock).toHaveBeenNthCalledWith(2, "locationCard", "card-1");
+      expect(notifyLocationMock).toHaveBeenCalledWith(expect.objectContaining({ cardId: "card-1" }));
+    });
+
     it("возвращает 409 при повторной отправке по тому же scanId", async () => {
-      fromMock
-        .mockReturnValueOnce(makeChain({ count: 0, error: null }))
-        .mockReturnValueOnce(makeChain({ data: null, error: null }));
+      fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));
 
       const res = await locationPost(
         makeJsonRequest("http://localhost/c/abc/location", {
@@ -136,6 +156,17 @@ describe("Защита и rate-limit публичных API", () => {
 
   describe("POST /c/[code]/call", () => {
     const ctx = { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof callPost>[1];
+
+    it("сверх лимита с одного клиента — 429 без отметки и уведомления", async () => {
+      hitLimitMock.mockResolvedValueOnce("limited");
+      const res = await callPost(
+        makeJsonRequest("http://localhost/c/abc/call", { scanId: VALID_SCAN_ID, target: "103" }),
+        ctx,
+      );
+      expect(res.status).toBe(429);
+      expect(fromMock).not.toHaveBeenCalled();
+      expect(notifyCallMock).not.toHaveBeenCalled();
+    });
 
     it("не дублирует уведомление при повторном нажатии в рамках одного scanId", async () => {
       fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));

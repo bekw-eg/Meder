@@ -2,6 +2,7 @@ import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { notifyLocation } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +19,6 @@ const bodySchema = z.object({
   accuracy: z.number().min(0).max(100_000).nullable().optional(),
 });
 
-// Не больше 5 отправок местоположения по одной карточке за 10 минут.
-const MAX_PER_WINDOW = 5;
-const WINDOW_MS = 10 * 60 * 1000;
 // Отправить координаты можно в течение часа после открытия карточки.
 const SCAN_TTL_MS = 60 * 60 * 1000;
 
@@ -34,17 +32,14 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
 
+  // Лимит с одного клиента и общий по карточке. Раньше был только общий —
+  // пять фальшивых отправок блокировали настоящего нашедшего.
+  const client = clientKey(request.headers);
+  if ((await hitLimit("location", loaded.card.id, client)) !== "allowed") return json({ error: "too_many" }, 429);
+  if ((await hitLimit("locationCard", loaded.card.id)) !== "allowed") return json({ error: "too_many" }, 429);
+
   const admin = createAdminClient();
   const now = Date.now();
-
-  const { count, error: countError } = await admin
-    .from("scan_log")
-    .select("id", { count: "exact", head: true })
-    .eq("card_id", loaded.card.id)
-    .not("lat", "is", null)
-    .gte("scanned_at", new Date(now - WINDOW_MS).toISOString());
-  if (countError) return json({ error: "unavailable" }, 503);
-  if ((count ?? 0) >= MAX_PER_WINDOW) return json({ error: "too_many" }, 429);
 
   // Только своё недавнее открытие и только один раз.
   const { data: updated, error } = await admin
@@ -60,6 +55,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
   if (!updated) return json({ error: "already_sent" }, 409);
 
   const delivery = await notifyLocation({
+    cardId: loaded.card.id,
     ownerId: loaded.ownerId,
     personName: loaded.card.person_name,
     lat,

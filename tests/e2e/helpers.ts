@@ -7,6 +7,8 @@ export const DEMO = {
   pin: "2468",
   ownerEmail: "demo@meder.test",
   ownerPassword: "meder-demo-2026",
+  ownerId: "11111111-1111-4111-8111-111111111111",
+  fakeChatId: 990000001,
 } as const;
 
 /**
@@ -32,4 +34,13 @@ export async function resetDemoState(medicAccess: "pin" | "break_glass" = "pin")
     body: JSON.stringify({ last_notified_at: null, is_active: true, public_code: DEMO.code, medic_access: medicAccess }),
   });
   if (!res.ok) throw new Error(`reset card: ${res.status} ${await res.text()}`);
+
+  // Экстренный доступ без кода работает, только если у владельца подключён Telegram.
+  // Чат выдуманный: на стенде TELEGRAM_BOT_TOKEN пуст, сообщения никуда не уходят.
+  const profile = await fetch(`${url}/rest/v1/profiles?id=eq.${DEMO.ownerId}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ telegram_chat_id: medicAccess === "break_glass" ? DEMO.fakeChatId : null }),
+  });
+  if (!profile.ok) throw new Error(`reset profile: ${profile.status} ${await profile.text()}`);
 }

@@ -51,7 +51,7 @@ test("сканирование карточки: посторонний → яз
   // 4. Владелец входит и видит оба открытия в журнале (языковые переключения — не отдельные сканы).
   await page.goto("/login");
   await page.getByLabel("Email").fill(DEMO.ownerEmail);
-  await page.getByLabel("Пароль").fill(DEMO.ownerPassword);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
@@ -102,7 +102,7 @@ test("экстренный доступ: медик открывает данн�
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(DEMO.ownerEmail);
-  await page.getByLabel("Пароль").fill(DEMO.ownerPassword);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("table tbody tr").filter({ hasText: "экстренный доступ" })).toHaveCount(1);

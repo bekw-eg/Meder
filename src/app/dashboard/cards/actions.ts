@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { deleteCardPhoto, uploadCardPhoto } from "@/lib/card-photo";
 import { generatePublicCode } from "@/lib/codes";
+import { hasNotificationChats } from "@/lib/notify";
 import { hashPin } from "@/lib/pin";
 import type { Json, TablesUpdate } from "@/lib/supabase/database.types";
 import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/validation/card";
@@ -13,6 +14,19 @@ export type CardFormState = { errors?: FieldErrors };
 
 const GENERIC_ERROR = "Не удалось сохранить карточку. Попробуйте ещё раз.";
 const PIN_REQUIRED = "Для режима «Только по ПИН-коду» задайте ПИН или выберите экстренный доступ.";
+const BREAK_GLASS_NEEDS_TELEGRAM =
+  "Экстренный доступ без кода работает только с подключённым Telegram: иначе вы не узнаете, что кто-то открыл медданные. Подключите Telegram в разделе «Telegram» или выберите режим по ПИН-коду.";
+
+/** Экстренный доступ без кода защищён только уведомлением — без чатов его не включаем. */
+async function breakGlassError(medicAccess: string, userId: string): Promise<FieldErrors | null> {
+  if (medicAccess !== "break_glass") return null;
+  try {
+    return (await hasNotificationChats(userId)) ? null : { medicAccess: BREAK_GLASS_NEEDS_TELEGRAM };
+  } catch (err) {
+    console.error("[cards] recipients check failed", err instanceof Error ? err.message : err);
+    return { form: GENERIC_ERROR };
+  }
+}
 
 function extractPhotoFile(formData: FormData): File | null {
   const entry = formData.get("photo");
@@ -47,6 +61,8 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   if (!parsed.success) return { errors: parsed.errors };
   const d = parsed.data;
   if (d.medicAccess === "pin" && !d.pin) return { errors: { pin: PIN_REQUIRED } };
+  const bgCreateError = await breakGlassError(d.medicAccess, user.id);
+  if (bgCreateError) return { errors: bgCreateError };
 
   const photoFile = extractPhotoFile(formData);
   let uploadedPath: string | null = null;
@@ -117,6 +133,8 @@ export async function updateCard(
   // В режиме ПИН без кода медик не открыл бы данные вовсе.
   const willHavePin = Boolean(d.pin) || (Boolean(existing.pin_hash) && !d.removePin);
   if (d.medicAccess === "pin" && !willHavePin) return { errors: { pin: PIN_REQUIRED } };
+  const bgUpdateError = await breakGlassError(d.medicAccess, user.id);
+  if (bgUpdateError) return { errors: bgUpdateError };
 
   const oldPhotoPath = existing.photo_path;
   const photoFile = extractPhotoFile(formData);
