@@ -15,7 +15,8 @@ type Status =
   | "failed"
   | "denied"
   | "unavailable"
-  | "already_sent";
+  | "already_sent"
+  | "scan_required";
 
 /**
  * Геопозиция отправляется только по нажатию и только после разрешения
@@ -46,6 +47,12 @@ export function LocationButton({
       setStatus("unavailable");
       return;
     }
+    // Без cookie meder_scan сервер не примет координаты (403 scan_required):
+    // не спрашиваем разрешение на геолокацию впустую.
+    if (navigator.cookieEnabled === false) {
+      setStatus("scan_required");
+      return;
+    }
     setStatus("locating");
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -64,6 +71,9 @@ export function LocationButton({
           const body = (await res.json().catch(() => ({}))) as { delivery?: Status; error?: string };
           if (res.ok && body.delivery) setStatus(body.delivery);
           else if (body.error === "already_sent") setStatus("already_sent");
+          // Браузер не сохранил cookie открытия (встроенный браузер мессенджера,
+          // приватный режим) или открытие старше часа.
+          else if (body.error === "scan_required") setStatus("scan_required");
           else setStatus("failed");
         } catch {
           setStatus("failed");

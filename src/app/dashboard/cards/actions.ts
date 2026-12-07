@@ -28,6 +28,20 @@ async function breakGlassError(medicAccess: string, userId: string): Promise<Fie
   }
 }
 
+/**
+ * Ошибка пришла от самого PostgreSQL, а не от транспорта.
+ *
+ * SQLSTATE — всегда 5 символов из A-Z и 0-9 (23505, 40001, P0001…). Такой код
+ * PostgREST передаёт, только если база выполнила запрос и откатила транзакцию,
+ * поэтому сохранение точно не применилось и загруженное фото можно удалить.
+ * Сетевые сбои и ошибки PostgREST/клиента приходят без кода или с кодом
+ * другого вида (PGRST…, пустая строка): тогда транзакция могла и закоммититься,
+ * и удалять фото нельзя — карточка может уже ссылаться на него.
+ */
+function isPostgresError(code: string | undefined): code is string {
+  return typeof code === "string" && /^[A-Z0-9]{5}$/.test(code);
+}
+
 function extractPhotoFile(formData: FormData): File | null {
   const entry = formData.get("photo");
   if (entry instanceof File && entry.size > 0) return entry;
@@ -84,8 +98,8 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
     if (data) cardId = data;
     else if (error?.code !== "23505") {
       console.error("[cards] create failed", error?.code);
-      // A transport failure may hide a committed save. Only discard the upload after a confirmed rollback.
-      if (error?.code && /^[A-Z0-9]{5}$/.test(error.code)) await deleteCardPhoto(supabase, uploadedPath);
+      // Сбой транспорта может скрывать закоммиченное сохранение: фото удаляем только после подтверждённого отката.
+      if (isPostgresError(error?.code)) await deleteCardPhoto(supabase, uploadedPath);
       return { errors: { form: GENERIC_ERROR } };
     }
   }
@@ -149,7 +163,7 @@ export async function updateCard(
     p_contacts: d.contacts,
   });
   if (error || !data) {
-    if (error?.code && /^[A-Z0-9]{5}$/.test(error.code)) await deleteCardPhoto(supabase, newlyUploadedPath);
+    if (isPostgresError(error?.code)) await deleteCardPhoto(supabase, newlyUploadedPath);
     if (error?.code === "40001") return { errors: { form: CARD_CHANGED } };
     console.error("[cards] update failed", error?.code);
     return { errors: { form: GENERIC_ERROR } };

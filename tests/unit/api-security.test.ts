@@ -10,6 +10,7 @@ const sendMessageMock = vi.fn();
 const fromMock = vi.fn();
 const rpcMock = vi.fn();
 const hitLimitMock = vi.fn();
+const refundLimitMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async () => {
@@ -30,6 +31,7 @@ vi.mock("@/lib/notify", () => ({
 vi.mock("@/lib/rate-limit", () => ({
   clientKey: () => "client-1",
   hitLimit: (...args: unknown[]) => hitLimitMock(...args),
+  refundLimit: (...args: unknown[]) => refundLimitMock(...args),
 }));
 vi.mock("@/lib/telegram/api", () => ({
   sendMessage: (...args: unknown[]) => sendMessageMock(...args),
@@ -193,6 +195,86 @@ describe("Защита и rate-limit публичных API", () => {
       }), ctx);
       expect(res.status).toBe(503);
       expect(deliverQueuedTelegramMock).not.toHaveBeenCalled();
+    });
+
+    it("503 при записи не сжигает квоту: повтор проходит, списано по одной попытке", async () => {
+      // Счётчик как в rate_limit_hit: номер попытки в окне, возврат удаляет одну.
+      const MAX: Record<string, number> = { location: 3, locationCard: 20, urgentCard: 30 };
+      const counts = new Map<string, number>();
+      hitLimitMock.mockImplementation(async (name: string, ...parts: string[]) => {
+        const key = [name, ...parts].join(":");
+        const attempt = (counts.get(key) ?? 0) + 1;
+        if (attempt <= MAX[name]) counts.set(key, attempt);
+        return attempt <= MAX[name] ? "allowed" : "limited";
+      });
+      refundLimitMock.mockImplementation(async (name: string, ...parts: string[]) => {
+        const key = [name, ...parts].join(":");
+        counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
+      });
+      // prepareLocationNotification замокан, поэтому срочный лимит списываем здесь,
+      // как это делает настоящая функция перед сборкой заданий.
+      prepareLocationNotificationMock.mockImplementation(async () => {
+        await hitLimitMock("urgentCard", "card-1");
+        return { batchId: "test-batch", jobs: [{ envelope: "test" }] };
+      });
+      fromMock.mockImplementation(() => makeChain({ data: { lat: null }, error: null }));
+      rpcMock
+        .mockResolvedValueOnce({ data: null, error: { code: "57014" } })
+        .mockResolvedValueOnce({ data: "saved", error: null });
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const send = () => locationPost(makeJsonRequest("http://localhost/c/abc/location", {
+        scanId: VALID_SCAN_ID, lat: 43.2389, lng: 76.8897,
+      }), ctx);
+
+      const failed = await send();
+      expect(failed.status).toBe(503);
+      expect(await failed.json()).toEqual({ error: "unavailable" });
+      expect(refundLimitMock).toHaveBeenCalledWith("location", "card-1", "client-1");
+      expect(refundLimitMock).toHaveBeenCalledWith("locationCard", "card-1");
+      expect(refundLimitMock).toHaveBeenCalledWith("urgentCard", "card-1");
+      expect(counts.get("location:card-1:client-1")).toBe(0);
+
+      const retried = await send();
+      expect(retried.status).toBe(200);
+      expect(await retried.json()).toEqual({ delivery: "delivered" });
+      expect(refundLimitMock).toHaveBeenCalledTimes(3);
+      expect(counts.get("location:card-1:client-1")).toBe(1);
+      expect(counts.get("locationCard:card-1")).toBe(1);
+      expect(counts.get("urgentCard:card-1")).toBe(1);
+    });
+
+    it("лимит клиента и 429 сохраняются: после трёх успешных отправок четвёртая отклонена", async () => {
+      const counts = new Map<string, number>();
+      hitLimitMock.mockImplementation(async (name: string, ...parts: string[]) => {
+        const key = [name, ...parts].join(":");
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        return name === "location" && counts.get(key)! > 3 ? "limited" : "allowed";
+      });
+      fromMock.mockImplementation(() => makeChain({ data: { lat: null }, error: null }));
+      rpcMock.mockResolvedValue({ data: "saved", error: null });
+      const send = () => locationPost(makeJsonRequest("http://localhost/c/abc/location", {
+        scanId: VALID_SCAN_ID, lat: 43, lng: 76,
+      }), ctx);
+
+      for (let i = 0; i < 3; i++) expect((await send()).status).toBe(200);
+      const limited = await send();
+      expect(limited.status).toBe(429);
+      expect(await limited.json()).toEqual({ error: "too_many" });
+      expect(refundLimitMock).not.toHaveBeenCalled();
+    });
+
+    it("не возвращает срочный лимит, если задания не собирались (потолок исчерпан)", async () => {
+      prepareLocationNotificationMock.mockResolvedValueOnce({ delivery: "recorded" });
+      fromMock.mockReturnValueOnce(makeChain({ data: { lat: null }, error: null }));
+      rpcMock.mockResolvedValueOnce({ data: null, error: { code: "57014" } });
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const res = await locationPost(makeJsonRequest("http://localhost/c/abc/location", {
+        scanId: VALID_SCAN_ID, lat: 43, lng: 76,
+      }), ctx);
+      expect(res.status).toBe(503);
+      expect(refundLimitMock).toHaveBeenCalledWith("location", "card-1", "client-1");
+      expect(refundLimitMock).toHaveBeenCalledWith("locationCard", "card-1");
+      expect(refundLimitMock).not.toHaveBeenCalledWith("urgentCard", "card-1");
     });
   });
 

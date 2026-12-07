@@ -220,6 +220,9 @@ isOneToOne: false
 "rate_limit_hit":
 { Args: { "p_key": string,"p_max": number,"p_window_s": number }; Returns: number
                            },
+"rate_limit_refund":
+{ Args: { "p_key": string }; Returns: boolean
+                           },
 "record_card_scan":
 { Args: { "p_card_id": string,"p_level": Database["public"]['Enums']["access_level"],"p_rate_key"?: string,"p_session_hash"?: string,"p_user_agent_short"?: string,"p_via"?: string }; Returns: {
               "is_new": boolean,"scan_id": string

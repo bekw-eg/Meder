@@ -22,8 +22,11 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   const batchSize = 100;
   try {
     // Удаляем и файлы, которые уже не привязаны к карточкам после прошлых загрузок.
-    const folders = [user.id];
-    for (const folder of folders) {
+    // Обход в ширину с явной очередью: Storage отдаёт вложенные папки как записи
+    // без id, они добавляются в конец очереди и обрабатываются следующими.
+    const queue = [user.id];
+    while (queue.length > 0) {
+      const folder = queue.shift()!;
       const paths: string[] = [];
       for (let offset = 0; ; offset += batchSize) {
         const { data: items, error } = await storage.list(folder, {
@@ -33,7 +36,7 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
         for (const item of items) {
           const path = `${folder}/${item.name}`;
           if (item.id) paths.push(path);
-          else folders.push(path);
+          else queue.push(path);
         }
         if (items.length < batchSize) break;
       }
@@ -47,6 +50,11 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     return { error: "Не удалось удалить все фото. Попробуйте удалить аккаунт ещё раз." };
   }
 
+  // Порядок намеренный: сначала фото, потом пользователь. Если удалить
+  // пользователя первым, каскад сотрёт карточки, и фото останутся в Storage без
+  // владельца. Обратная сторона: если deleteUser ниже не удастся, фото уже
+  // удалены, а аккаунт и карточки остались — карточки будут без фото, владелец
+  // может загрузить их заново или повторить удаление аккаунта.
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("[account] delete failed", error.message);

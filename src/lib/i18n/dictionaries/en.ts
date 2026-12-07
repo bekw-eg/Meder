@@ -237,6 +237,8 @@ export const en: Dictionary = {
         "You did not allow location access — nothing was sent. You can simply call using the button above.",
       unavailable: "Your phone could not determine the location. Please call the parent using the button above.",
       already_sent: "This visit already has a location on record. Call the contact to confirm they received it.",
+      scan_required:
+        "Could not confirm that the card was opened in this browser. Reload the page or open the link in a regular browser (not inside a messenger). You can still call using the button above.",
     },
   },
   emergency: { title: "Emergency services", ambulance: "Ambulance", unified: "Unified emergency line" },
@@ -276,7 +278,7 @@ export const en: Dictionary = {
             text: "The card access log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”), how it was opened (QR or NFC), taps on “Call” and 103 / 112, and seizure timer marks. Coordinates only if the person who opened the card tapped the button and allowed location access.",
           },
           {
-            text: "Abuse-protection counters (how often the card was opened and buttons were tapped). The counters store an HMAC fingerprint of the IP address.",
+            text: "Abuse-protection counters (how often the card was opened and buttons were tapped, and whether it was recently opened from the same address and device type). The counters store an HMAC fingerprint of the IP address and entries older than a day are periodically deleted.",
           },
           { text: "If you connect Telegram — your chat ID with the bot, to send you notifications. If you invite other recipients — their chat IDs and the names you gave them." },
         ],
@@ -323,6 +325,16 @@ export const en: Dictionary = {
         title: "No tracking",
         paragraphs: [
           "Meder does not track movements. Location is sent once, and only when the person who opened the card chooses to.",
+        ],
+      },
+      {
+        title: "Cookie on the card page",
+        paragraphs: [
+          "When a card is opened via QR or NFC, the site sets a cookie called meder_scan. It is a random browser identifier and contains no name, phone number or other personal details.",
+          "Why it is needed: so that repeat visits and reloads in the same browser count as one visit and the parent does not get extra alerts, and so that location, call marks and the seizure timer can only be sent from the browser where the card was actually opened.",
+          "The cookie lasts 1 hour, cannot be read by scripts on the page (httpOnly) and is sent only to this card's address. We do not store the cookie itself: the visit log keeps only its SHA-256 hash.",
+          "We do not use it for advertising, analytics or tracking and do not share it with third parties. If the browser does not accept cookies (for example, a messenger's built-in browser), the card and call buttons still work, but location cannot be sent — open the link in a regular browser.",
+          "Apart from it, the site sets a meder_lang cookie with the chosen language (for 1 year) and Supabase sign-in cookies, only when you sign in to the dashboard.",
         ],
       },
       {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { prepareLocationNotification } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
-import { clientKey, hitLimit } from "@/lib/rate-limit";
+import { clientKey, hitLimit, refundLimit, type LimitName } from "@/lib/rate-limit";
 import { scanSessionHash } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deliverQueuedTelegram } from "@/lib/telegram/outbox";
@@ -41,6 +41,14 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
   const client = clientKey(request.headers);
   if ((await hitLimit("location", loaded.card.id, client)) !== "allowed") return json({ error: "too_many" }, 429);
 
+  // Попытки, списанные до записи. Если запись не удалась по вине сервера (503),
+  // они возвращаются: повтор нашедшего не должен упираться в 429 из-за нашего сбоя.
+  const charged: Array<[LimitName, ...string[]]> = [["location", loaded.card.id, client]];
+  const unavailable = async () => {
+    await Promise.all(charged.map(([name, ...parts]) => refundLimit(name, ...parts)));
+    return json({ error: "unavailable" }, 503);
+  };
+
   const admin = createAdminClient();
   const { data: scan, error: scanError } = await admin
     .from("scan_log")
@@ -50,10 +58,11 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
     .eq("scan_session_hash", sessionHash)
     .gte("scanned_at", new Date(Date.now() - SCAN_TTL_MS).toISOString())
     .maybeSingle();
-  if (scanError) return json({ error: "unavailable" }, 503);
+  if (scanError) return unavailable();
   if (!scan) return json({ error: "scan_required" }, 403);
   if (scan.lat !== null) return json({ error: "already_sent" }, 409);
   if ((await hitLimit("locationCard", loaded.card.id)) !== "allowed") return json({ error: "too_many" }, 429);
+  charged.push(["locationCard", loaded.card.id]);
 
   const prepared = await prepareLocationNotification({
     cardId: loaded.card.id,
@@ -66,7 +75,9 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
     console.error("[location] could not prepare notification");
     return null;
   });
-  if (!prepared) return json({ error: "unavailable" }, 503);
+  if (!prepared) return unavailable();
+  // Задания собраны только если потолок срочных уведомлений разрешил отправку.
+  if ("jobs" in prepared) charged.push(["urgentCard", loaded.card.id]);
 
   const { data: saved, error } = await admin.rpc("save_scan_location", {
     p_scan_id: scanId,
@@ -79,7 +90,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
   });
   if (error) {
     console.error("[location] could not save location", error.code);
-    return json({ error: "unavailable" }, 503);
+    return unavailable();
   }
   if (saved === "already_sent") return json({ error: "already_sent" }, 409);
   if (saved !== "saved") return json({ error: "scan_required" }, 403);
