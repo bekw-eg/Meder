@@ -81,6 +81,7 @@ export interface Dictionary {
     dontTitle: string;
     flagsTitle: string;
     footerNote: string;
+    disclaimer: string;
     yearOfBirth: string;
     ageApprox: string;
     ageUnitOne: string;
@@ -175,7 +176,9 @@ export interface Dictionary {
     hint: string;
     messages: {
       delivered: string;
+      queued: string;
       not_linked: string;
+      recorded: string;
       failed: string;
       denied: string;
       unavailable: string;

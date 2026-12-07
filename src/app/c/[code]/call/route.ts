@@ -1,8 +1,9 @@
-import { after } from "next/server";
 import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { notifyCall } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
+import { scanSessionHash } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,14 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { scanId, target } = parsed.data;
+  const sessionHash = scanSessionHash(request.headers);
+  if (!sessionHash) return json({ error: "scan_required" }, 403);
 
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
+  if ((await hitLimit("call", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+    return json({ error: "too_many" }, 429);
+  }
 
   const column = target === "contact" ? "contact_called_at" : "emergency_called_at";
   const now = new Date().toISOString();
@@ -38,6 +44,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
     .update(patch)
     .eq("id", scanId)
     .eq("card_id", loaded.card.id)
+    .eq("scan_session_hash", sessionHash)
     .is(column, null)
     .gte("scanned_at", new Date(Date.now() - SCAN_TTL_MS).toISOString())
     .select("id")
@@ -46,13 +53,12 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
   if (!updated) return json({ status: "already_noted" });
 
   const primary = [...loaded.contacts].sort((a, b) => a.priority - b.priority)[0];
-  after(() =>
-    notifyCall({
-      ownerId: loaded.ownerId,
-      personName: loaded.card.person_name,
-      target,
-      contactName: target === "contact" ? (primary?.name ?? null) : null,
-    }),
-  );
+  await notifyCall({
+    cardId: loaded.card.id,
+    ownerId: loaded.ownerId,
+    personName: loaded.card.person_name,
+    target,
+    contactName: target === "contact" ? (primary?.name ?? null) : null,
+  });
   return json({ status: "noted" });
 }

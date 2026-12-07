@@ -1,8 +1,9 @@
-import { after } from "next/server";
 import { z } from "zod";
 import { noStoreJson as json } from "@/lib/http";
 import { notifySeizure } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
+import { clientKey, hitLimit } from "@/lib/rate-limit";
+import { scanSessionHash } from "@/lib/scan-session";
 import { MAX_SEIZURE_SECONDS } from "@/lib/seizure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -36,11 +37,16 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { scanId, event, seconds } = parsed.data;
   if (event === "end" && seconds === undefined) return json({ error: "bad_request" }, 400);
+  const sessionHash = scanSessionHash(request.headers);
+  if (!sessionHash) return json({ error: "scan_required" }, 403);
 
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
   const minutes = loaded.seizureMinutes;
   if (minutes === null) return json({ error: "not_available" }, 403);
+  if ((await hitLimit("seizure", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+    return json({ error: "too_many" }, 429);
+  }
 
   const nowMs = Date.now();
   const now = new Date(nowMs).toISOString();
@@ -56,6 +62,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
     .update(patch)
     .eq("id", scanId)
     .eq("card_id", loaded.card.id)
+    .eq("scan_session_hash", sessionHash)
     .gte("scanned_at", new Date(nowMs - SCAN_TTL_MS).toISOString());
   if (event === "start") {
     const restartBefore = new Date(nowMs - RESTART_AFTER_MS).toISOString();
@@ -71,14 +78,13 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
   if (error) return json({ error: "unavailable" }, 503);
   if (!updated) return json({ status: "already_noted" });
 
-  after(() =>
-    notifySeizure({
-      ownerId: loaded.ownerId,
-      personName: loaded.card.person_name,
-      event,
-      minutes,
-      durationS: event === "end" ? seconds : null,
-    }),
-  );
+  await notifySeizure({
+    cardId: loaded.card.id,
+    ownerId: loaded.ownerId,
+    personName: loaded.card.person_name,
+    event,
+    minutes,
+    durationS: event === "end" ? seconds : null,
+  });
   return json({ status: "noted" });
 }

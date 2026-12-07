@@ -8,7 +8,8 @@ describe("таймер приступа", () => {
     expect(parseSeizureMinutes("")).toBeNull();
     expect(parseSeizureMinutes("5")).toBe(5);
     expect(parseSeizureMinutes("1")).toBeUndefined();
-    expect(parseSeizureMinutes("11")).toBeUndefined();
+    expect(parseSeizureMinutes("6")).toBeUndefined();
+    expect(parseSeizureMinutes("10")).toBeUndefined();
     expect(parseSeizureMinutes("abc")).toBeUndefined();
   });
 
@@ -44,8 +45,10 @@ describe("форма: порог таймера", () => {
   it("по умолчанию выключен, значение из списка сохраняется, чужое — ошибка", () => {
     const off = parseCardForm(form());
     expect(off.success && off.data.seizureTimer).toBeNull();
-    const on = parseCardForm(form("7"));
-    expect(on.success && on.data.seizureTimer).toBe(7);
+    const on = parseCardForm(form("4"));
+    expect(on.success && on.data.seizureTimer).toBe(4);
+    // Порог дольше 5 минут больше не принимается: при приступе > 5 мин звонят 103.
+    expect(parseCardForm(form("7")).success).toBe(false);
     const bad = parseCardForm(form("60"));
     expect(bad.success).toBe(false);
     if (!bad.success) expect(bad.errors.seizureTimer).toBeDefined();

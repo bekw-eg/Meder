@@ -56,7 +56,7 @@ export const EMPTY_CARD: CardFormInitial = {
   showBirthYear: false,
   showPhoto: false,
   hasPin: false,
-  medicAccess: "break_glass",
+  medicAccess: "pin",
   seizureTimer: null,
   communicator: [],
   weightKg: "",
@@ -80,10 +80,13 @@ export function CardForm({
   action,
   initial,
   submitLabel,
+  telegramLinked,
 }: {
   action: Action;
   initial: CardFormInitial;
   submitLabel: string;
+  /** Подключено ли хоть одно уведомление в Telegram (для экстренного доступа). */
+  telegramLinked: boolean;
 }) {
   const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
   const [flags, setFlags] = useState<FlagDraft[]>(initial.flags);
@@ -394,6 +397,7 @@ export function CardForm({
       <MedicOptionsSection
         id={id}
         hasPin={initial.hasPin}
+        telegramLinked={telegramLinked}
         medicAccess={medicAccess}
         seizureTimer={seizureTimer}
         communicator={communicator}

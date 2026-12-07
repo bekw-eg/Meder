@@ -32,6 +32,7 @@ export async function CardScreen({
   code,
   view,
   medicAccess = "pin",
+  breakGlassAvailable = true,
   scanId = null,
   ownerPreview = false,
   missing = false,
@@ -42,6 +43,8 @@ export async function CardScreen({
   code: string;
   view: CardView;
   medicAccess?: MedicAccessMode;
+  /** false — экстренный доступ выбран, но уведомления не подключены: кнопки нет. */
+  breakGlassAvailable?: boolean;
   scanId?: string | null;
   ownerPreview?: boolean;
   /** Режим «Пропал»: призыв наверху, геопозиция сразу под звонком. */
@@ -296,20 +299,25 @@ export async function CardScreen({
 
       {/* 5. Medic Access Panel & Emergency Service Numbers */}
       <div id="medic-panel" className="mt-7 scroll-mt-5">
-        <MedicPanel
-          code={code}
-          locale={locale}
-          labels={dict.medic}
-          cardLabels={dict.card}
-          flagLabels={dict.flags}
-          mode={demo ? "break_glass" : medicAccess}
-          demoView={demo?.medicView}
-        />
+        {!demo && medicAccess === "break_glass" && !breakGlassAvailable ? (
+          <p className="sticker-card p-4 font-semibold text-ink">{dict.medic.errors.not_available}</p>
+        ) : (
+          <MedicPanel
+            code={code}
+            locale={locale}
+            labels={dict.medic}
+            cardLabels={dict.card}
+            flagLabels={dict.flags}
+            mode={demo ? "break_glass" : medicAccess}
+            demoView={demo?.medicView}
+          />
+        )}
       </div>
 
       <EmergencyNumbers code={code} scanId={scanId} />
 
       <p className="mt-8 text-sm font-medium text-muted">{t.footerNote}</p>
+      <p className="mt-2 text-sm font-medium text-muted">{t.disclaimer}</p>
     </main>
   );
 

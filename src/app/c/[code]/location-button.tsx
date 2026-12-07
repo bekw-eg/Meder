@@ -9,7 +9,9 @@ type Status =
   | "locating"
   | "sending"
   | "delivered"
+  | "queued"
   | "not_linked"
+  | "recorded"
   | "failed"
   | "denied"
   | "unavailable"
@@ -77,8 +79,9 @@ export function LocationButton({
     demoMessage && status === "delivered"
       ? demoMessage
       : (labels.messages as Partial<Record<Status, string>>)[status];
-  const done = status === "delivered" || status === "already_sent";
-  const isNeutralStatus = done || status === "denied";
+  const done = status === "delivered";
+  const recorded = status === "queued" || status === "already_sent" || status === "recorded" || status === "not_linked";
+  const isNeutralStatus = done || recorded || status === "denied";
 
   return (
     <div>
@@ -102,7 +105,7 @@ export function LocationButton({
           </svg>
           <span className="min-w-0 break-words">{labels.sentLabel}</span>
         </button>
-      ) : (
+      ) : recorded ? null : (
         <button
           type="button"
           onClick={send}
@@ -127,7 +130,7 @@ export function LocationButton({
           className={`mt-2.5 rounded-2xl border p-4 font-semibold ${
             status === "denied"
               ? "border-rule bg-paper-2 text-ink-2"
-              : done
+              : done || recorded
                 ? "border-rule bg-paper-2 text-ink"
                 : "border-danger/30 bg-danger-soft text-danger-strong"
           }`}

@@ -6,17 +6,17 @@
 | # | Этап | Ветка | Объём | Эффорт | Статус |
 |---|---|---|---|---|---|
 | 0 | Синхронизация README, единый `siteUrl()`, редирект со старого домена | `chore/plan-and-readme-sync` | S | low | ✅ |
-| 1 | Break-Glass: доступ медика без ПИН, срочное уведомление | `feat/break-glass` | L | high | ✅ (e2e и pgTAP не прогнаны: нет Docker) |
-| 2 | Тихие уведомления / срочные тревоги (звонок, геопозиция, медданные) | `feat/alert-tiers` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
+| 1 | Break-Glass: доступ медика без ПИН, срочное уведомление | `feat/break-glass` | L | high | ✅ (e2e и pgTAP прогнаны 7.12) |
+| 2 | Тихие уведомления / срочные тревоги (звонок, геопозиция, медданные) | `feat/alert-tiers` | M | medium | ✅ (pgTAP прогнан 7.12) |
 | 3 | SMS / WhatsApp с готовым текстом | `feat/quick-message` | S | low | ✅ |
 | 4 | Наклейка «работает без интернета»: призыв, имя, запасной номер | `feat/offline-sticker` | S–M | medium | ✅ |
 | 5 | Питч-документы: Break-Glass, аудитория, B2C+B2B, дорожная карта | `docs/pitch-update` | S | medium | ✅ |
-| 6 | Несколько получателей уведомлений | `feat/multi-recipients` | L | high | ✅ (pgTAP не прогнан: нет Docker) |
-| 7 | Режим «Пропал» | `feat/missing-mode` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
-| 8 | Таймер приступа | `feat/seizure-timer` | M | medium | ✅ (pgTAP не прогнан: нет Docker) |
-| 9 | Коммуникатор с картинками | `feat/communicator` | M | low–medium | ✅ (pgTAP не прогнан: нет Docker) |
+| 6 | Несколько получателей уведомлений | `feat/multi-recipients` | L | high | ✅ (pgTAP прогнан 7.12) |
+| 7 | Режим «Пропал» | `feat/missing-mode` | M | medium | ✅ (pgTAP прогнан 7.12) |
+| 8 | Таймер приступа | `feat/seizure-timer` | M | medium | ✅ (pgTAP прогнан 7.12) |
+| 9 | Коммуникатор с картинками | `feat/communicator` | M | low–medium | ✅ (pgTAP прогнан 7.12) |
 
-| 10 | NFC-метки: запись со страницы QR, источник в журнале | `feat/nfc` | S | low–medium | ✅ (pgTAP и реальная метка не проверены) |
+| 10 | NFC-метки: запись со страницы QR, источник в журнале | `feat/nfc` | S | low–medium | ✅ (pgTAP прогнан 7.12; реальная метка не проверена) |
 
 Обязательные: 0–5. Желательные: 6–7. По возможности: 8–9.
 Только дорожная карта: автоперевод карточки, интеграция с 103/112, B2B-кабинет.

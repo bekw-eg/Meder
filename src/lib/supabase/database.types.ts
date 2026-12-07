@@ -99,16 +99,28 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"scan_log": {
+                },"rate_limit_hits": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
+                    "hit_at": string,"id": number,"key": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
+                    "hit_at"?: string,"id"?: never,"key": string
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
+                    "hit_at"?: string,"id"?: never,"key"?: string
+                  }
+                  Relationships: []
+                },"scan_log": {
+                  Row: {
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scan_session_hash": string | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
+                  }
+                  Update: {
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
                   }
                   Relationships: [
                     {
@@ -136,6 +148,26 @@ isOneToOne: false
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_outbox": {
+                  Row: {
+                    "attempts": number,"batch_id": string,"card_id": string,"chat_id": number,"envelope": string,"expires_at": string,"id": string,"next_attempt_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"batch_id": string,"card_id": string,"chat_id": number,"envelope": string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"batch_id"?: string,"card_id"?: string,"chat_id"?: number,"envelope"?: string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_outbox_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
       referencedColumns: ["id"]
     }
                   ]
@@ -168,8 +200,47 @@ isOneToOne: false
             "claim_scan_notification":
 { Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
                            },
+"claim_telegram_outbox":
+{ Args: { "p_batch_id"?: string }; Returns: {
+              "attempts": number,
+"batch_id": string,
+"card_id": string,
+"chat_id": number,
+"envelope": string,
+"expires_at": string,
+"id": string,
+"next_attempt_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "telegram_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"rate_limit_hit":
+{ Args: { "p_key": string,"p_max": number,"p_window_s": number }; Returns: number
+                           },
+"record_card_scan":
+{ Args: { "p_card_id": string,"p_level": Database["public"]['Enums']["access_level"],"p_rate_key"?: string,"p_session_hash"?: string,"p_user_agent_short"?: string,"p_via"?: string }; Returns: {
+              "is_new": boolean,"scan_id": string
+            }[]
+                           },
+"redeem_telegram_link":
+{ Args: { "p_chat_id": number,"p_code": string }; Returns: {
+              "label": string,"outcome": string
+            }[]
+                           },
 "replace_card_details":
 { Args: { "p_card_id": string,"p_contacts": Json,"p_flags": Json }; Returns: undefined
+                           },
+"save_card":
+{ Args: { "p_card_id"?: string,"p_contacts": Json,"p_expected_updated_at"?: string,"p_flags": Json,"p_values": Json }; Returns: string
+                           },
+"save_scan_location":
+{ Args: { "p_accuracy_m"?: number,"p_card_id": string,"p_jobs": Json,"p_lat": number,"p_lng": number,"p_scan_id": string,"p_session_hash": string }; Returns: string
+                           },
+"stop_telegram_chat":
+{ Args: { "p_chat_id": number }; Returns: boolean
                            },
 "try_pin_attempt":
 { Args: { "p_card_id": string,"p_max"?: number,"p_window"?: string }; Returns: boolean

@@ -19,8 +19,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Security audit (production dependencies)
-        run: npm audit --omit=dev --audit-level=high
+      - name: Security audit
+        run: npm audit --audit-level=high
       - name: TypeScript check
         run: npm run typecheck
       - name: ESLint
@@ -33,3 +33,19 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
           NEXT_PUBLIC_SITE_URL: https://meder-beta.vercel.app
         run: npm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:start
+      - run: npm run db:test
+      - run: npm run test:e2e
+        env:
+          E2E_CHANNEL: chromium

@@ -5,6 +5,7 @@ import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { parsePublicFields } from "@/lib/card-view";
+import { hasNotificationChats } from "@/lib/notify";
 import { isUuid } from "@/lib/owner-cards";
 import { ScanLog } from "../../../scan-log";
 import { updateCard } from "../../actions";
@@ -19,12 +20,12 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
 
-  const { supabase } = await requireUser();
-  const [{ data: card }, { data: scans }] = await Promise.all([
+  const { supabase, user } = await requireUser();
+  const [{ data: card }, { data: scans }, telegramLinked] = await Promise.all([
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -34,13 +35,14 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       .eq("card_id", id)
       .order("scanned_at", { ascending: false })
       .limit(50),
+    hasNotificationChats(user.id).catch(() => false),
   ]);
 
   // RLS: чужая карточка выглядит как несуществующая.
   if (!card) notFound();
 
   const publicFields = parsePublicFields(card.public_fields);
-  const photoUrl = await createSignedCardPhotoUrl(supabase, card.photo_path);
+  const photoUrl = await createSignedCardPhotoUrl(supabase, card.photo_path, user.id);
 
   const initial: CardFormInitial = {
     personName: card.person_name,
@@ -68,7 +70,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   };
   if (initial.contacts.length === 0) initial.contacts.push({ name: "", relation: "", phone: "" });
 
-  const boundUpdate = updateCard.bind(null, card.id);
+  const boundUpdate = updateCard.bind(null, card.id, card.updated_at);
 
   return (
     <div className="space-y-10">
@@ -120,7 +122,13 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
           Данные карточки
         </h2>
         <div className="mt-6">
-          <CardForm action={boundUpdate} initial={initial} submitLabel="Сохранить изменения" />
+          <CardForm
+            key={card.updated_at}
+            action={boundUpdate}
+            initial={initial}
+            submitLabel="Сохранить изменения"
+            telegramLinked={telegramLinked}
+          />
         </div>
       </section>
 

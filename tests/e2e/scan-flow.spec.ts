@@ -11,6 +11,21 @@ test.beforeEach(async () => {
   await resetDemoState();
 });
 
+test.describe("без JavaScript", () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
+
+  test("публичная карточка показывает памятку и ссылки для звонка", async ({ page }) => {
+    const response = await page.goto(`/c/${DEMO.code}`);
+
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
+    await expect(page.getByRole("heading", { name: "Что делать" })).toBeVisible();
+    await expect(page.locator('a[href="tel:+77000000001"]')).toBeVisible();
+    await expect(page.locator('a[href="tel:103"]')).toBeVisible();
+    await expect(page.locator('a[href="tel:112"]')).toBeVisible();
+  });
+});
+
 test("сканирование карточки: посторонний → язык → медик → журнал владельца", async ({ page }) => {
   // 1. Посторонний открывает карточку по QR.
   await page.goto(`/c/${DEMO.code}`);
@@ -51,7 +66,7 @@ test("сканирование карточки: посторонний → яз
   // 4. Владелец входит и видит оба открытия в журнале (языковые переключения — не отдельные сканы).
   await page.goto("/login");
   await page.getByLabel("Email").fill(DEMO.ownerEmail);
-  await page.getByLabel("Пароль").fill(DEMO.ownerPassword);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
@@ -80,7 +95,7 @@ test("лимит попыток ПИН: после 5 неверных вводо
 });
 
 test("экстренный доступ: медик открывает данные без кода, владелец видит это в журнале", async ({ page, request }) => {
-  await resetDemoState("break_glass");
+  await resetDemoState({ medicAccess: "break_glass" });
 
   await page.goto(`/c/${DEMO.code}`);
   await expect(page.getByText("вальпроевая")).toHaveCount(0);
@@ -102,7 +117,7 @@ test("экстренный доступ: медик открывает данн�
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(DEMO.ownerEmail);
-  await page.getByLabel("Пароль").fill(DEMO.ownerPassword);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator("table tbody tr").filter({ hasText: "экстренный доступ" })).toHaveCount(1);
@@ -114,11 +129,26 @@ test("экстренный доступ выключен в режиме ПИН"
 });
 
 test("отозванная карточка и несуществующий код выглядят одинаково", async ({ page, request }) => {
-  const missing = await page.goto("/c/doesNotExist12345");
+  const missingPath = "/c/doesNotExist12345";
+  const missing = await page.goto(missingPath);
   expect(missing?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("не найдена");
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toContainText("не найдена");
+  const notFoundTitle = await heading.innerText();
 
-  // Медицинский роут для чужого кода тоже не раскрывает ничего.
-  const res = await request.post("/c/doesNotExist12345/medic", { data: { pin: DEMO.pin } });
-  expect(res.status()).toBe(404);
+  await resetDemoState({ active: false });
+  try {
+    const disabledPath = `/c/${DEMO.code}`;
+    const disabled = await page.goto(disabledPath);
+    expect(disabled?.status()).toBe(404);
+    await expect(heading).toHaveText(notFoundTitle);
+    await expect(page.locator('a[href="tel:103"]')).toBeVisible();
+
+    for (const path of [missingPath, disabledPath]) {
+      const res = await request.post(`${path}/medic`, { data: { pin: DEMO.pin } });
+      expect(res.status()).toBe(404);
+    }
+  } finally {
+    await resetDemoState();
+  }
 });

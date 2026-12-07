@@ -18,22 +18,39 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   }
 
   const admin = createAdminClient();
-  const { data: cardPhotos } = await admin.from("cards").select("photo_path").eq("owner_id", user.id);
-  const paths = (cardPhotos ?? []).map((row) => row.photo_path).filter((p): p is string => Boolean(p));
+  const storage = admin.storage.from(CARD_PHOTOS_BUCKET);
+  const batchSize = 100;
+  try {
+    // Удаляем и файлы, которые уже не привязаны к карточкам после прошлых загрузок.
+    const folders = [user.id];
+    for (const folder of folders) {
+      const paths: string[] = [];
+      for (let offset = 0; ; offset += batchSize) {
+        const { data: items, error } = await storage.list(folder, {
+          limit: batchSize, offset, sortBy: { column: "name", order: "asc" },
+        });
+        if (error) throw error;
+        for (const item of items) {
+          const path = `${folder}/${item.name}`;
+          if (item.id) paths.push(path);
+          else folders.push(path);
+        }
+        if (items.length < batchSize) break;
+      }
+      for (let offset = 0; offset < paths.length; offset += batchSize) {
+        const { error } = await storage.remove(paths.slice(offset, offset + batchSize));
+        if (error) throw error;
+      }
+    }
+  } catch {
+    console.error("[account] storage cleanup failed");
+    return { error: "Не удалось удалить все фото. Попробуйте удалить аккаунт ещё раз." };
+  }
 
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("[account] delete failed", error.message);
     return { error: "Не удалось удалить аккаунт. Попробуйте позже." };
-  }
-
-  if (paths.length > 0) {
-    try {
-      const { error: storageError } = await admin.storage.from(CARD_PHOTOS_BUCKET).remove(paths);
-      if (storageError) console.error("[account] storage cleanup failed", storageError.message);
-    } catch (err) {
-      console.error("[account] storage cleanup error", err instanceof Error ? err.message : err);
-    }
   }
 
   await supabase.auth.signOut();

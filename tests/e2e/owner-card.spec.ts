@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { assertLocal, getLocalSupabase } from "../../scripts/local-supabase.mjs";
 
 const scenarios = [
@@ -46,6 +47,8 @@ test("карточки владельца открываются по QR для 
       await contacts.getByLabel("Имя", { exact: true }).fill("Тестовый контакт");
       await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
       await page.locator('input[name="consent"]').check();
+      // Telegram у нового владельца не подключён — по умолчанию режим «по ПИН-коду».
+      await page.getByLabel("ПИН (4–8 цифр)").fill("2468");
 
       if (index === 0) {
         const pictures = page.getByRole("group", { name: "Картинки для общения" });
@@ -99,12 +102,89 @@ test("карточки владельца открываются по QR для 
       }
 
       if (scenario.template === "Эпилепсия") {
-        await expect(guest.getByRole("button", { name: "Начался приступ — засечь время" })).toBeVisible();
+        await guest.getByRole("button", { name: "Начался приступ — засечь время" }).click();
+        const timer = guest.getByRole("dialog");
+        const call = timer.getByRole("link", { name: "Позвонить 103" });
+        await expect(call).toBeVisible();
+        await expect(call).toHaveAttribute("href", "tel:103");
       }
     }
   } finally {
     await guestContext.close();
     const { error: cleanupError } = await admin.auth.admin.deleteUser(ownerId);
     if (cleanupError) throw new Error("Не удалось удалить тестового владельца: " + cleanupError.message);
+  }
+});
+
+test("устаревшая вкладка не затирает карточку, а удаление аккаунта очищает фото", async ({ page, context }) => {
+  const { url, serviceKey } = getLocalSupabase();
+  assertLocal(url);
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const email = `edit-${randomUUID()}@meder.test`;
+  const password = randomUUID();
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error || !data.user) throw new Error("Не удалось создать тестового владельца: " + error?.message);
+  const ownerId = data.user.id;
+  const storage = admin.storage.from("card-photos");
+  const orphan = `${ownerId}/archive/orphan.png`;
+  let photoPath: string | null = null;
+
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Пароль", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Войти", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    const png = await sharp({ create: { width: 24, height: 24, channels: 3, background: "red" } }).png().toBuffer();
+    const { error: uploadError } = await storage.upload(orphan, png, { contentType: "image/png" });
+    expect(uploadError).toBeNull();
+
+    await page.goto("/dashboard/cards/new");
+    await page.getByRole("button", { name: "Эпилепсия", exact: true }).click();
+    await page.getByLabel("Имя человека", { exact: true }).fill("Первая версия");
+    const contacts = page.getByRole("region", { name: "Кому звонить" });
+    await contacts.getByLabel("Имя", { exact: true }).fill("Тестовый контакт");
+    await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
+    await page.getByLabel("ПИН (4–8 цифр)").fill("2468");
+    await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
+    await page.locator('input[name="consent"]').check();
+    await page.getByRole("button", { name: "Создать карточку", exact: true }).click();
+    await expect(page).toHaveURL(/\/qr\?done=created$/);
+    const qr = new URL((await page.getByRole("region", { name: "Ссылка в коде" }).locator("p").innerText()).trim());
+    assertLocal(qr.origin);
+
+    const editUrl = new URL(page.url()).pathname.replace(/\/qr$/, "/edit");
+    const cardId = editUrl.split("/").at(-2)!;
+    const { data: card, error: cardError } = await admin.from("cards").select("photo_path").eq("id", cardId).single();
+    expect(cardError).toBeNull();
+    photoPath = card?.photo_path ?? null;
+    expect(photoPath).toBeTruthy();
+
+    const staleTab = await context.newPage();
+    await Promise.all([page.goto(editUrl), staleTab.goto(editUrl)]);
+    await page.getByLabel("Имя человека", { exact: true }).fill("Сохранённая версия");
+    await page.locator('input[name="consent"]').check();
+    await page.getByRole("button", { name: "Сохранить изменения" }).click();
+    await expect(page).toHaveURL(/\?saved=updated$/);
+
+    await staleTab.getByLabel("Имя человека", { exact: true }).fill("Устаревшая версия");
+    await staleTab.locator('input[name="consent"]').check();
+    await staleTab.getByRole("button", { name: "Сохранить изменения" }).click();
+    await expect(staleTab.getByRole("alert").filter({ hasText: "Карточку уже изменили" })).toBeVisible();
+    await staleTab.reload();
+    await expect(staleTab.getByLabel("Имя человека", { exact: true })).toHaveValue("Сохранённая версия");
+
+    await page.goto("/dashboard/account");
+    await page.getByLabel("Введите слово УДАЛИТЬ").fill("УДАЛИТЬ");
+    await page.getByRole("button", { name: "Удалить навсегда" }).click();
+    await expect(page).toHaveURL(/\?account=deleted$/);
+    expect((await page.request.get(qr.href)).status()).toBe(404);
+    const { data: remaining, error: listError } = await storage.list(ownerId);
+    expect(listError).toBeNull();
+    expect(remaining).toEqual([]);
+  } finally {
+    await storage.remove(photoPath ? [orphan, photoPath] : [orphan]);
+    await admin.auth.admin.deleteUser(ownerId);
   }
 });
