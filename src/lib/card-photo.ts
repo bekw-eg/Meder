@@ -9,6 +9,10 @@ export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 type AppSupabaseClient = SupabaseClient<Database>;
 
+export function isOwnedCardPhotoPath(path: string | null | undefined, ownerId: string): path is string {
+  return typeof path === "string" && path.startsWith(`${ownerId}/`);
+}
+
 type PhotoValidationResult =
   | {
       ok: true;
@@ -126,11 +130,11 @@ export async function deleteCardPhoto(
 export async function createSignedCardPhotoUrl(
   client: AppSupabaseClient,
   path: string | null | undefined,
-  expiresInSec = 900,
+  ownerId: string,
 ): Promise<string | null> {
-  if (!path) return null;
+  if (!isOwnedCardPhotoPath(path, ownerId)) return null;
   try {
-    const { data, error } = await client.storage.from(CARD_PHOTOS_BUCKET).createSignedUrl(path, expiresInSec);
+    const { data, error } = await client.storage.from(CARD_PHOTOS_BUCKET).createSignedUrl(path, 900);
     if (error) {
       console.error("[card-photo] signed url failed", error.message);
       return null;

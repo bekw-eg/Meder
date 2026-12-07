@@ -25,7 +25,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -42,7 +42,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   if (!card) notFound();
 
   const publicFields = parsePublicFields(card.public_fields);
-  const photoUrl = await createSignedCardPhotoUrl(supabase, card.photo_path);
+  const photoUrl = await createSignedCardPhotoUrl(supabase, card.photo_path, user.id);
 
   const initial: CardFormInitial = {
     personName: card.person_name,
@@ -70,7 +70,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   };
   if (initial.contacts.length === 0) initial.contacts.push({ name: "", relation: "", phone: "" });
 
-  const boundUpdate = updateCard.bind(null, card.id);
+  const boundUpdate = updateCard.bind(null, card.id, card.updated_at);
 
   return (
     <div className="space-y-10">
@@ -123,6 +123,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         </h2>
         <div className="mt-6">
           <CardForm
+            key={card.updated_at}
             action={boundUpdate}
             initial={initial}
             submitLabel="Сохранить изменения"

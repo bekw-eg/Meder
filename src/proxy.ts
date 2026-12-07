@@ -1,14 +1,36 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isValidPublicCode } from "@/lib/codes";
+import { readScanSession, SCAN_SESSION_COOKIE, SCAN_SESSION_SECONDS } from "@/lib/scan-session";
+import { isLikelyBot } from "@/lib/user-agent";
 
 /**
  * Обновляет сессию Supabase в cookies и не пускает в кабинет без входа.
  * Это только «оптимистичная» проверка: каждая страница кабинета и каждое
  * действие всё равно проверяют пользователя на сервере, а данные защищены RLS.
  *
- * Страницу карточки /c/... proxy не трогает — она должна открываться мгновенно.
+ * Для публичной карточки выдаёт короткоживущий идентификатор браузера.
  */
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/c/")) {
+    const code = request.nextUrl.pathname.split("/")[2];
+    if (request.method !== "GET" || !isValidPublicCode(code) || isLikelyBot(request.headers.get("user-agent"))) {
+      return NextResponse.next();
+    }
+
+    const session = readScanSession(request.headers) ?? crypto.randomUUID();
+    request.cookies.set(SCAN_SESSION_COOKIE, session);
+    const response = NextResponse.next({ request: { headers: request.headers } });
+    response.cookies.set(SCAN_SESSION_COOKIE, session, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      path: `/c/${code}`,
+      maxAge: SCAN_SESSION_SECONDS,
+    });
+    return response;
+  }
+
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -53,5 +75,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/auth/:path*", "/reset-password"],
+  matcher: ["/c/:code", "/dashboard/:path*", "/login", "/auth/:path*", "/reset-password"],
 };

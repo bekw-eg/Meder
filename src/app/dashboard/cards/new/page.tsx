@@ -11,7 +11,6 @@ export const metadata: Metadata = { title: "Новая карточка" };
 export default async function NewCardPage() {
   const { user } = await requireUser();
   const telegramLinked = await hasNotificationChats(user.id).catch(() => false);
-  // Без уведомлений экстренный доступ не работает, поэтому по умолчанию — ПИН.
   // (EMPTY_CARD живёт в клиентском модуле: здесь его нельзя разворачивать, только передать.)
 
   return (
@@ -26,7 +25,6 @@ export default async function NewCardPage() {
           initial={EMPTY_CARD}
           submitLabel="Создать карточку"
           telegramLinked={telegramLinked}
-          medicAccessOverride={telegramLinked ? undefined : "pin"}
         />
       </div>
     </div>

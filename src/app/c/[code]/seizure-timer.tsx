@@ -24,8 +24,8 @@ function noopSubscribe(): () => void {
 }
 
 /**
- * Таймер приступа: полноэкранный секундомер, короткие правила, заметки для врача,
- * при превышении порога — красный экран, вибрация и кнопка 103. После остановки
+ * Таймер приступа: полноэкранный секундомер, короткие правила, заметки для врача
+ * и кнопка 103. При превышении порога — красный экран и вибрация. После остановки
  * сохраняет сводку для врача скорой на экране карточки.
  */
 export function SeizureTimer({
@@ -274,22 +274,22 @@ export function SeizureTimer({
               {formatDuration(elapsedMs / 1000)}
             </p>
 
-            {overdue ? (
-              <TrackedCallLink
-                href="tel:103"
-                code={code}
-                scanId={demo ? null : scanId}
-                target="103"
-                className="sticker-btn sticker-btn-danger mt-5 min-h-16 w-full px-5 py-3 text-xl font-extrabold"
-              >
-                <PhoneIcon className="size-6 shrink-0" />
-                <span>{labels.call103}</span>
-              </TrackedCallLink>
-            ) : (
+            <TrackedCallLink
+              href="tel:103"
+              code={code}
+              scanId={demo ? null : scanId}
+              target="103"
+              className="sticker-btn sticker-btn-danger mt-5 min-h-16 w-full px-5 py-3 text-xl font-extrabold"
+            >
+              <PhoneIcon className="size-6 shrink-0" />
+              <span>{labels.call103}</span>
+            </TrackedCallLink>
+
+            {!overdue ? (
               <p className="mt-4 rounded-2xl border-[1.5px] border-rule bg-surface p-3.5 text-center font-bold text-ink">
                 {fmt(labels.thresholdNote, { minutes })}
               </p>
-            )}
+            ) : null}
 
             <ul className="mt-5 space-y-2.5">
               {labels.steps.map((step) => (

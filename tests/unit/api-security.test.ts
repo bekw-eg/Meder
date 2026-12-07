@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { scanSessionHash } from "@/lib/scan-session";
 
 const loadActiveCardMock = vi.fn();
-const notifyLocationMock = vi.fn();
+const prepareLocationNotificationMock = vi.fn();
+const deliverQueuedTelegramMock = vi.fn();
 const notifyCallMock = vi.fn();
 const notifySeizureMock = vi.fn();
 const sendMessageMock = vi.fn();
 const fromMock = vi.fn();
+const rpcMock = vi.fn();
 const hitLimitMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
@@ -20,7 +23,7 @@ vi.mock("@/lib/public-card", () => ({
   loadActiveCard: (...args: unknown[]) => loadActiveCardMock(...args),
 }));
 vi.mock("@/lib/notify", () => ({
-  notifyLocation: (...args: unknown[]) => notifyLocationMock(...args),
+  prepareLocationNotification: (...args: unknown[]) => prepareLocationNotificationMock(...args),
   notifyCall: (...args: unknown[]) => notifyCallMock(...args),
   notifySeizure: (...args: unknown[]) => notifySeizureMock(...args),
 }));
@@ -31,9 +34,13 @@ vi.mock("@/lib/rate-limit", () => ({
 vi.mock("@/lib/telegram/api", () => ({
   sendMessage: (...args: unknown[]) => sendMessageMock(...args),
 }));
+vi.mock("@/lib/telegram/outbox", () => ({
+  deliverQueuedTelegram: (...args: unknown[]) => deliverQueuedTelegramMock(...args),
+}));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (...args: unknown[]) => fromMock(...args),
+    rpc: (...args: unknown[]) => rpcMock(...args),
   }),
 }));
 
@@ -53,6 +60,7 @@ const SAMPLE_LOADED = {
 };
 
 const VALID_SCAN_ID = "11111111-1111-4111-8111-111111111111";
+const SESSION_COOKIE = "meder_scan=22222222-2222-4222-8222-222222222222";
 
 /** Создаёт цепочечный mock-билдер для PostgREST-запросов Supabase. */
 function makeChain(result: unknown) {
@@ -68,7 +76,7 @@ function makeChain(result: unknown) {
 function makeJsonRequest(url: string, body: unknown, headers: Record<string, string> = {}) {
   return new Request(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: { "Content-Type": "application/json", Cookie: SESSION_COOKIE, ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -80,7 +88,8 @@ describe("Защита и rate-limit публичных API", () => {
     vi.resetAllMocks();
     hitLimitMock.mockResolvedValue("allowed");
     loadActiveCardMock.mockResolvedValue(SAMPLE_LOADED);
-    notifyLocationMock.mockResolvedValue("sent");
+    prepareLocationNotificationMock.mockResolvedValue({ batchId: "test-batch", jobs: [{ envelope: "test" }] });
+    deliverQueuedTelegramMock.mockResolvedValue({ attempted: 1, delivered: 1 });
     notifyCallMock.mockResolvedValue("sent");
     notifySeizureMock.mockResolvedValue("sent");
     sendMessageMock.mockResolvedValue(undefined);
@@ -105,6 +114,12 @@ describe("Защита и rate-limit публичных API", () => {
       expect(res.status).toBe(400);
     });
 
+    it("не принимает событие без сеанса сканирования", async () => {
+      const request = makeJsonRequest("http://localhost/c/abc/location", { scanId: VALID_SCAN_ID, lat: 43, lng: 76 }, { Cookie: "" });
+      expect((await locationPost(request, ctx)).status).toBe(403);
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
     it("возвращает 429 при превышении лимита с одного клиента — и не трогает журнал", async () => {
       hitLimitMock.mockResolvedValueOnce("limited");
 
@@ -120,12 +135,13 @@ describe("Защита и rate-limit публичных API", () => {
       expect(await res.json()).toEqual({ error: "too_many" });
       expect(hitLimitMock).toHaveBeenCalledWith("location", "card-1", "client-1");
       expect(fromMock).not.toHaveBeenCalled();
-      expect(notifyLocationMock).not.toHaveBeenCalled();
+      expect(prepareLocationNotificationMock).not.toHaveBeenCalled();
     });
 
-    it("лимит считается на клиента: чужие отправки не блокируют нашедшего", async () => {
-      fromMock.mockReturnValueOnce(makeChain({ data: { id: VALID_SCAN_ID }, error: null }));
-      notifyLocationMock.mockResolvedValueOnce("delivered");
+    it("проверяет лимиты клиента, карточки и сеанс сканирования", async () => {
+      const query = makeChain({ data: { lat: null }, error: null });
+      fromMock.mockReturnValueOnce(query);
+      rpcMock.mockResolvedValueOnce({ data: "saved", error: null });
 
       const res = await locationPost(
         makeJsonRequest("http://localhost/c/abc/location", { scanId: VALID_SCAN_ID, lat: 43.2389, lng: 76.8897 }),
@@ -134,11 +150,17 @@ describe("Защита и rate-limit публичных API", () => {
       expect(res.status).toBe(200);
       expect(hitLimitMock).toHaveBeenNthCalledWith(1, "location", "card-1", "client-1");
       expect(hitLimitMock).toHaveBeenNthCalledWith(2, "locationCard", "card-1");
-      expect(notifyLocationMock).toHaveBeenCalledWith(expect.objectContaining({ cardId: "card-1" }));
+      expect(query.eq).toHaveBeenCalledWith("scan_session_hash", scanSessionHash(new Headers({ Cookie: SESSION_COOKIE })));
+      expect(prepareLocationNotificationMock).toHaveBeenCalledWith(expect.objectContaining({ cardId: "card-1" }));
+      expect(rpcMock).toHaveBeenCalledWith("save_scan_location", expect.objectContaining({
+        p_scan_id: VALID_SCAN_ID, p_jobs: [{ envelope: "test" }],
+      }));
+      expect(deliverQueuedTelegramMock).toHaveBeenCalledWith("test-batch");
+      expect(await res.json()).toEqual({ delivery: "delivered" });
     });
 
     it("возвращает 409 при повторной отправке по тому же scanId", async () => {
-      fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));
+      fromMock.mockReturnValueOnce(makeChain({ data: { lat: 43.2389 }, error: null }));
 
       const res = await locationPost(
         makeJsonRequest("http://localhost/c/abc/location", {
@@ -150,7 +172,27 @@ describe("Защита и rate-limit публичных API", () => {
       );
       expect(res.status).toBe(409);
       expect(await res.json()).toEqual({ error: "already_sent" });
-      expect(notifyLocationMock).not.toHaveBeenCalled();
+      expect(prepareLocationNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("не сообщает о сохранении для неизвестного, чужого или просроченного открытия", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: null, error: null }));
+      const res = await locationPost(makeJsonRequest("http://localhost/c/abc/location", {
+        scanId: VALID_SCAN_ID, lat: 43, lng: 76,
+      }), ctx);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "scan_required" });
+      expect(prepareLocationNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("не запускает доставку, если транзакция не сохранилась", async () => {
+      fromMock.mockReturnValueOnce(makeChain({ data: { lat: null }, error: null }));
+      rpcMock.mockResolvedValueOnce({ data: null, error: { code: "23502" } });
+      const res = await locationPost(makeJsonRequest("http://localhost/c/abc/location", {
+        scanId: VALID_SCAN_ID, lat: 43, lng: 76,
+      }), ctx);
+      expect(res.status).toBe(503);
+      expect(deliverQueuedTelegramMock).not.toHaveBeenCalled();
     });
   });
 
@@ -259,6 +301,18 @@ describe("Защита и rate-limit публичных API", () => {
       );
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ ok: true });
+    });
+
+    it("при временной ошибке привязки позволяет Telegram повторить апдейт", async () => {
+      process.env.TELEGRAM_WEBHOOK_SECRET = "super-secret-token";
+      rpcMock.mockReturnValue({ single: async () => ({ data: null, error: { code: "57014" } }) });
+      const res = await webhookPost(makeJsonRequest(
+        "http://localhost/api/telegram/webhook",
+        { message: { chat: { id: 123, type: "private" }, text: "/start sampleLinkToken12345" } },
+        { "x-telegram-bot-api-secret-token": "super-secret-token" },
+      ));
+      expect(res.status).toBe(503);
+      expect(sendMessageMock).not.toHaveBeenCalled();
     });
   });
 });

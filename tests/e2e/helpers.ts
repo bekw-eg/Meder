@@ -16,7 +16,10 @@ export const DEMO = {
  * журнал и антидребезг, ставит режим доступа медика (по умолчанию — ПИН, как в seed).
  * Работает только с локальным Supabase.
  */
-export async function resetDemoState(medicAccess: "pin" | "break_glass" = "pin"): Promise<void> {
+export async function resetDemoState({
+  medicAccess = "pin",
+  active = true,
+}: { medicAccess?: "pin" | "break_glass"; active?: boolean } = {}): Promise<void> {
   const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
   assertLocal(url);
 
@@ -31,12 +34,12 @@ export async function resetDemoState(medicAccess: "pin" | "break_glass" = "pin")
   const res = await fetch(`${url}/rest/v1/cards?id=eq.${DEMO.cardId}`, {
     method: "PATCH",
     headers,
-    body: JSON.stringify({ last_notified_at: null, is_active: true, public_code: DEMO.code, medic_access: medicAccess }),
+    body: JSON.stringify({ last_notified_at: null, is_active: active, public_code: DEMO.code, medic_access: medicAccess }),
   });
   if (!res.ok) throw new Error(`reset card: ${res.status} ${await res.text()}`);
 
   // Экстренный доступ без кода работает, только если у владельца подключён Telegram.
-  // Чат выдуманный: на стенде TELEGRAM_BOT_TOKEN пуст, сообщения никуда не уходят.
+  // Чат выдуманный: e2e-сервер отправляет сообщения в локальный имитатор Telegram.
   const profile = await fetch(`${url}/rest/v1/profiles?id=eq.${DEMO.ownerId}`, {
     method: "PATCH",
     headers,

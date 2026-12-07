@@ -14,7 +14,7 @@ const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: strin
     value: "break_glass",
     title: "Экстренный доступ без кода",
     text:
-      "Кнопку «Я медик» может нажать любой, у кого есть ссылка с наклейки. Он увидит метки, вес и лекарства — без фото, даты рождения и других номеров. Вам сразу приходит срочное уведомление, поэтому режим работает только с подключённым Telegram.",
+      "Любой, у кого есть ссылка, сможет увидеть все медицинские метки, вес, лекарства, экстренный препарат и год рождения. Из контактов будет виден только главный, а фото будет видно, если вы сделали его публичным. Режим требует подключённого Telegram. Доставка тревоги зависит от лимитов и доступности Telegram.",
   },
   {
     value: "pin",
@@ -106,7 +106,7 @@ export function MedicOptionsSection({
               </span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+            <div className="max-w-xs">
               <Field
                 id={id("pinInput")}
                 label={hasPin ? "Новый ПИН" : "ПИН (4–8 цифр)"}
@@ -128,12 +128,6 @@ export function MedicOptionsSection({
                   {...invalid("pin")}
                 />
               </Field>
-              {hasPin ? (
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink">
-                  <input type="checkbox" name="removePin" className="size-5 shrink-0 accent-accent" />
-                  <span>Убрать ПИН</span>
-                </label>
-              ) : null}
             </div>
           </div>
         ) : null}

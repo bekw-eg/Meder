@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(57);
+select plan(72);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -78,6 +78,21 @@ select set_config('request.jwt.claims',
 
 select is((select count(*)::int from public.cards), 1, 'владелец видит свою карточку');
 select is((select count(*)::int from public.contacts), 2, 'владелец видит свои контакты');
+
+select lives_ok(
+  $$ update public.cards set photo_path = '11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444.jpg' $$,
+  'владелец может привязать фото из своей папки'
+);
+select throws_ok(
+  $$ update public.cards set photo_path = '33333333-3333-4333-8333-333333333333/44444444-4444-4444-8444-444444444444.jpg' $$,
+  '23514', null, 'путь фото при обновлении должен принадлежать владельцу карточки'
+);
+select throws_ok(
+  $$ insert into public.cards (public_code, owner_id, person_name, consent_at, photo_path)
+     values ('auditPhotoNew1234', auth.uid(), 'Тест фото', now(),
+             '33333333-3333-4333-8333-333333333333/44444444-4444-4444-8444-444444444444.jpg') $$,
+  '23514', null, 'путь фото при создании должен принадлежать владельцу карточки'
+);
 
 select throws_ok(
   $$ insert into public.scan_log (card_id) values ('22222222-2222-4222-8222-222222222222') $$,
@@ -225,6 +240,63 @@ reset role;
 
 -- ---------------------------------------------------------------- сервер (service_role)
 set local role service_role;
+
+select is(
+  (select is_new from public.record_card_scan(
+    '22222222-2222-4222-8222-222222222222', 'public', 'Android · Chrome', p_session_hash => repeat('a', 64))),
+  true, 'первое открытие браузера создаёт запись'
+);
+select is(
+  (select is_new from public.record_card_scan(
+    '22222222-2222-4222-8222-222222222222', 'public', 'Android · Chrome', p_session_hash => repeat('a', 64))),
+  false, 'повтор в том же браузере получает существующую запись'
+);
+select is(
+  (select is_new from public.record_card_scan(
+    '22222222-2222-4222-8222-222222222222', 'public', 'Android · Chrome', p_session_hash => repeat('b', 64))),
+  true, 'отдельный браузер получает свою запись при одинаковом user-agent'
+);
+
+insert into public.telegram_link_codes (code, owner_id, expires_at) values
+  ('auditOwnerLinkAAAA', '11111111-1111-4111-8111-111111111111', now() + interval '5 minutes'),
+  ('auditOwnerLinkBBBB', '33333333-3333-4333-8333-333333333333', now() + interval '5 minutes');
+select is(
+  (select outcome from public.redeem_telegram_link('auditOwnerLinkAAAA', 9988001)),
+  'linked', 'свежий код привязывает чат'
+);
+select is(
+  (select outcome from public.redeem_telegram_link('auditOwnerLinkBBBB', 9988001)),
+  'conflict', 'чат с существующей привязкой не переходит к другому профилю'
+);
+select is(
+  (select used_at from public.telegram_link_codes where code = 'auditOwnerLinkBBBB'),
+  null::timestamptz, 'при конфликте код остаётся неиспользованным'
+);
+
+insert into public.telegram_outbox (batch_id, card_id, chat_id, envelope)
+values ('55555555-5555-4555-8555-555555555555', '22222222-2222-4222-8222-222222222222', 9988001, 'encrypted-placeholder');
+select is(
+  (select attempts from public.claim_telegram_outbox('55555555-5555-4555-8555-555555555555')),
+  1, 'воркер захватывает только готовое задание'
+);
+select is_empty(
+  $$ select id from public.claim_telegram_outbox('55555555-5555-4555-8555-555555555555') $$,
+  'повторный запрос не захватывает задание, пока не закончится ожидание'
+);
+update public.telegram_outbox set next_attempt_at = now() - interval '1 second';
+select is(
+  (select attempts from public.claim_telegram_outbox('55555555-5555-4555-8555-555555555555')),
+  2, 'по истечении ожидания очередь повторяет незавершённую отправку'
+);
+select is(public.stop_telegram_chat(9988001), true, 'чат может отписаться от уведомлений');
+update public.telegram_outbox set next_attempt_at = now() - interval '1 second';
+select is_empty(
+  $$ select id from public.claim_telegram_outbox('55555555-5555-4555-8555-555555555555') $$,
+  'после отписки очередь не отдаёт сообщение'
+);
+update public.telegram_outbox set expires_at = now() - interval '1 second';
+select * from public.claim_telegram_outbox();
+select is((select count(*) from public.telegram_outbox), 0::bigint, 'просроченные задания удаляются');
 
 select is(
   (select array_agg(public.try_pin_attempt('22222222-2222-4222-8222-222222222222'))

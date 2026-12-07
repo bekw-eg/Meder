@@ -68,7 +68,7 @@ export const en: Dictionary = {
       },
       {
         q: "What do passers-by see vs. medics?",
-        a: "Passers-by see the name, help rules, and one contact. Flags, weight, and medications open with the “I'm a medic” button: anyone can tap it, so it works only with Telegram connected and you get an urgent alert right away. For stricter control, use PIN mode.",
+        a: "Passers-by see the name, help instructions, one contact, and any fields you made public. When emergency access is enabled, anyone with the link can tap “I'm a medic” to see additional medical details. A linked Telegram chat is required. Alert delivery depends on rate limits and service availability. You can also choose PIN access.",
       },
       {
         q: "What if the sticker is lost?",
@@ -141,7 +141,7 @@ export const en: Dictionary = {
     breakGlass: {
       open: "I'm a medic — open medical data",
       title: "Open medical data?",
-      text: "The parent gets an urgent alert right away, and this access is logged.",
+      text: "Meder logs access and attempts to send an urgent alert to the contacts. Rate limits apply.",
       confirm: "Yes, open",
       cancel: "Cancel",
       loading: "Opening…",
@@ -228,13 +228,15 @@ export const en: Dictionary = {
     messages: {
       delivered:
         "Done: your location was sent to the parent in Telegram. Please stay nearby and call them.",
+      queued: "Your location is queued for delivery. Call using the button above to say where you are.",
       not_linked:
-        "The parent has not connected Telegram notifications, so the coordinates were not sent. Please call using the button above.",
+        "Your location was recorded. Telegram notifications are unavailable, so please call using the button above.",
+      recorded: "Your location was recorded. The notification limit was reached, so please call using the button above.",
       failed: "Could not send. Please call the parent using the button above.",
       denied:
         "You did not allow location access — nothing was sent. You can simply call using the button above.",
       unavailable: "Your phone could not determine the location. Please call the parent using the button above.",
-      already_sent: "The location was already sent from this opening of the card.",
+      already_sent: "This visit already has a location on record. Call the contact to confirm they received it.",
     },
   },
   emergency: { title: "Emergency services", ambulance: "Ambulance", unified: "Unified emergency line" },
@@ -274,7 +276,7 @@ export const en: Dictionary = {
             text: "The card access log: time, access level (regular, medic with PIN, or emergency access), a rough device type (“Android · Chrome”), how it was opened (QR or NFC), taps on “Call” and 103 / 112, and seizure timer marks. Coordinates only if the person who opened the card tapped the button and allowed location access.",
           },
           {
-            text: "Abuse-protection counters (how often the card was opened and buttons were tapped). They do not store the IP address — only an irreversible fingerprint of it; records are deleted within a day.",
+            text: "Abuse-protection counters (how often the card was opened and buttons were tapped). The counters store an HMAC fingerprint of the IP address.",
           },
           { text: "If you connect Telegram — your chat ID with the bot, to send you notifications. If you invite other recipients — their chat IDs and the names you gave them." },
         ],
@@ -290,11 +292,11 @@ export const en: Dictionary = {
         items: [
           {
             lead: "Anyone who scans the QR:",
-            text: "the name, key facts, “do / don't”, the main contact, public flags, and whatever you chose to show everyone (year of birth, photo).",
+            text: "the name, key facts, “do / don't”, the main contact, public flags, and the fields you made public (date or year of birth, photo).",
           },
           {
             lead: "Emergency access without a code:",
-            text: "anyone with the link from the sticker can tap “I'm a medic”. They see all medical flags, weight, medications, rescue medication, and year of birth — but not the photo (unless you made it public), not the full date of birth, and only the main contact. This mode works only while Telegram is connected: every access is logged and sent to you as an urgent alert right away.",
+            text: "anyone with the link can tap “I'm a medic”. The emergency response includes all medical flags, weight, medications, rescue medication, year of birth, and the main contact. It includes the photo only if you made it public. A linked Telegram chat is required. Access logging is rate-limited, and alert delivery depends on service availability.",
           },
           { lead: "With the PIN:", text: "all of the above, plus the photo, date of birth, and all contacts." },
           { lead: "You:", text: "everything, including the access log." },
@@ -326,13 +328,13 @@ export const en: Dictionary = {
       {
         title: "If the QR is lost or stolen",
         paragraphs: [
-          "In your dashboard you can turn the QR off or issue a new code — the old one stops working at once. While a stranger has the sticker, they see what you allowed everyone to see, and in emergency-access mode they can also open the medic details (you get an urgent alert). So it is best to reissue a lost QR right away.",
+          "You can turn the QR off or issue a new code in your dashboard to disable the old link. Anyone with the sticker can see the public fields and, if emergency access is enabled, open additional medical details. Alert delivery depends on rate limits and Telegram availability.",
         ],
       },
       {
         title: "How long we keep data",
         paragraphs: [
-          "The card and access log — until you delete them. Abuse-protection counters — no longer than a day. After deletion, data may remain for a while in database backups, if the hosting provider makes them, until they are removed automatically.",
+          "The card and access log are kept until you delete them. Counter records older than a day are cleared during some requests to the counter, so they may be kept longer. After deletion, data may remain temporarily in database backups if the hosting provider creates them.",
         ],
       },
       {

@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildEmergencyView } from "@/lib/card-view";
@@ -6,6 +5,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { hasNotificationChats, notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { clientKey, hitLimit } from "@/lib/rate-limit";
+import { scanSessionHash } from "@/lib/scan-session";
 import { shortUserAgent } from "@/lib/user-agent";
 
 export const dynamic = "force-dynamic";
@@ -50,16 +50,16 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
       return json({ error: "too_many_attempts" }, 429);
     }
 
-    const logged = await logScan(loaded.card.id, "emergency", shortUserAgent(request.headers.get("user-agent")));
+    const logged = await logScan(loaded.card.id, "emergency", shortUserAgent(request.headers.get("user-agent")), {
+      sessionHash: scanSessionHash(request.headers),
+    });
     if (logged.isNew) {
-      after(() =>
-        notifyScan({
-          cardId: loaded.card.id,
-          ownerId: loaded.ownerId,
-          personName: loaded.card.person_name,
-          level: "emergency",
-        }),
-      );
+      await notifyScan({
+        cardId: loaded.card.id,
+        ownerId: loaded.ownerId,
+        personName: loaded.card.person_name,
+        level: "emergency",
+      });
     }
   }
 

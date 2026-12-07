@@ -1,7 +1,8 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isTelegramConfigured, sendLocation, sendMessage } from "@/lib/telegram/api";
+import { isTelegramConfigured } from "@/lib/telegram/api";
+import { buildTelegramBatch, scheduleTelegram } from "@/lib/telegram/outbox";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { uniqueChats } from "@/lib/telegram/recipients";
 import { hitLimit } from "@/lib/rate-limit";
@@ -39,7 +40,7 @@ export async function recipientChats(ownerId: string): Promise<number[]> {
  * одинакова в продакшене и в тестах.
  */
 export async function hasNotificationChats(ownerId: string): Promise<boolean> {
-  return (await recipientChats(ownerId)).length > 0;
+  return isTelegramConfigured() && (await recipientChats(ownerId)).length > 0;
 }
 
 /** Отправка всем чатам параллельно; true, если дошло хотя бы до одного. */
@@ -60,7 +61,7 @@ async function urgentAllowed(cardId: string, personName: string, chats: number[]
   if (result === "allowed") return true;
   if (result === "first_over") {
     const text = floodMessage(personName, new Date());
-    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
+    await scheduleTelegram(cardId, chats, { text });
   }
   console.warn("[notify] urgent limit reached for card", cardId);
   return false;
@@ -100,9 +101,9 @@ export async function notifyScan(params: {
 
     // Обычное открытие — тихо; режим «Пропал», медик и экстренный доступ — со звуком.
     const text = scanMessage(params.personName, new Date(), params.level, isMissing);
-    await sendToAll(chats, (chatId) => sendMessage(chatId, text, { silent }));
-  } catch (err) {
-    console.error("[notify] scan notification failed", err instanceof Error ? err.message : err);
+    await scheduleTelegram(params.cardId, chats, { text, silent });
+  } catch {
+    console.error("[notify] could not queue scan");
   }
 }
 
@@ -119,9 +120,9 @@ export async function notifyCall(params: {
     const chats = await recipientChats(params.ownerId);
     if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats))) return;
     const text = callMessage(params.personName, new Date(), params.target, params.contactName);
-    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
-  } catch (err) {
-    console.error("[notify] call notification failed", err instanceof Error ? err.message : err);
+    await scheduleTelegram(params.cardId, chats, { text });
+  } catch {
+    console.error("[notify] could not queue call");
   }
 }
 
@@ -142,37 +143,28 @@ export async function notifySeizure(params: {
       minutes: params.minutes,
       durationS: params.durationS,
     });
-    await sendToAll(chats, (chatId) => sendMessage(chatId, text));
-  } catch (err) {
-    console.error("[notify] seizure notification failed", err instanceof Error ? err.message : err);
+    await scheduleTelegram(params.cardId, chats, { text });
+  } catch {
+    console.error("[notify] could not queue seizure");
   }
 }
 
-export type LocationDelivery = "delivered" | "not_linked" | "failed";
-
-/** Геопозиция, которую сканирующий сам отправил кнопкой. */
-export async function notifyLocation(params: {
+/** Задания сохраняются той же транзакцией, что и геопозиция. */
+export async function prepareLocationNotification(params: {
   cardId: string;
   ownerId: string;
   personName: string;
   lat: number;
   lng: number;
   accuracyM: number | null;
-}): Promise<LocationDelivery> {
-  try {
-    if (!isTelegramConfigured()) return "failed";
-    const chats = await recipientChats(params.ownerId);
-    if (chats.length === 0) return "not_linked";
-    if (!(await urgentAllowed(params.cardId, params.personName, chats))) return "failed";
-    const text = locationMessage(params.personName, new Date(), params.lat, params.lng, params.accuracyM);
-    const ok = await sendToAll(chats, async (chatId) => {
-      const sent = await sendMessage(chatId, text);
-      if (sent) await sendLocation(chatId, params.lat, params.lng, params.accuracyM);
-      return sent;
-    });
-    return ok ? "delivered" : "failed";
-  } catch (err) {
-    console.error("[notify] location notification failed", err instanceof Error ? err.message : err);
-    return "failed";
-  }
+}) {
+  if (!isTelegramConfigured()) return { delivery: "not_linked" as const };
+  const chats = await recipientChats(params.ownerId);
+  if (chats.length === 0) return { delivery: "not_linked" as const };
+  if (!(await urgentAllowed(params.cardId, params.personName, chats))) return { delivery: "recorded" as const };
+  const text = locationMessage(params.personName, new Date(), params.lat, params.lng, params.accuracyM);
+  return buildTelegramBatch(params.cardId, chats, {
+    text,
+    location: { lat: params.lat, lng: params.lng, accuracyM: params.accuracyM },
+  });
 }

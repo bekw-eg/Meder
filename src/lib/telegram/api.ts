@@ -20,8 +20,9 @@ async function call(method: string, payload: Record<string, unknown>): Promise<b
     console.warn(`[telegram] ${method} skipped: TELEGRAM_BOT_TOKEN is not set`);
     return false;
   }
-  // Для локальных тестов можно направить запросы на mock-сервер.
-  const base = (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
+  // Подмену Bot API разрешаем только вне Vercel.
+  const mockBase = process.env.VERCEL ? undefined : process.env.TELEGRAM_API_BASE;
+  const base = (mockBase || "https://api.telegram.org").replace(/\/+$/, "");
   try {
     const res = await fetch(`${base}/bot${token}/${method}`, {
       method: "POST",
@@ -31,13 +32,12 @@ async function call(method: string, payload: Record<string, unknown>): Promise<b
       cache: "no-store",
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error(`[telegram] ${method} failed: ${res.status} ${body.slice(0, 200)}`);
+      console.error(`[telegram] ${method} failed: ${res.status}`);
       return false;
     }
     return true;
-  } catch (err) {
-    console.error(`[telegram] ${method} error:`, err instanceof Error ? err.message : err);
+  } catch {
+    console.error(`[telegram] ${method} transport error`);
     return false;
   }
 }

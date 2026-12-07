@@ -152,7 +152,14 @@ export function Recipients({
           <p className="font-semibold text-ink">
             Отправьте эту ссылку человеку «{state.label}». Ему нужно открыть её и нажать «Start»:
           </p>
-          <p className="break-all font-mono text-sm font-bold text-ink">{link}</p>
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block break-all font-mono text-sm font-bold text-ink underline underline-offset-4"
+          >
+            {link}
+          </a>
           <p className="text-sm font-medium text-muted">
             Ссылка одноразовая, действует до {state.expiresAt ? formatAstana(state.expiresAt) : "—"} (Астана).
             Когда человек подключится, обновите страницу.

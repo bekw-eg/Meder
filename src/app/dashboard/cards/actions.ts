@@ -7,13 +7,13 @@ import { deleteCardPhoto, uploadCardPhoto } from "@/lib/card-photo";
 import { generatePublicCode } from "@/lib/codes";
 import { hasNotificationChats } from "@/lib/notify";
 import { hashPin } from "@/lib/pin";
-import type { Json, TablesUpdate } from "@/lib/supabase/database.types";
 import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/validation/card";
 
 export type CardFormState = { errors?: FieldErrors };
 
 const GENERIC_ERROR = "Не удалось сохранить карточку. Попробуйте ещё раз.";
 const PIN_REQUIRED = "Для режима «Только по ПИН-коду» задайте ПИН или выберите экстренный доступ.";
+const CARD_CHANGED = "Карточку уже изменили. Обновите страницу, чтобы увидеть актуальные данные, и внесите правки ещё раз.";
 const BREAK_GLASS_NEEDS_TELEGRAM =
   "Экстренный доступ без кода работает только с подключённым Telegram: иначе вы не узнаете, что кто-то открыл медданные. Подключите Telegram в разделе «Telegram» или выберите режим по ПИН-коду.";
 
@@ -64,6 +64,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   const bgCreateError = await breakGlassError(d.medicAccess, user.id);
   if (bgCreateError) return { errors: bgCreateError };
 
+  const pinHash = d.medicAccess === "pin" && d.pin ? await hashPin(d.pin) : null;
   const photoFile = extractPhotoFile(formData);
   let uploadedPath: string | null = null;
   if (photoFile) {
@@ -72,36 +73,23 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
     uploadedPath = upload.path;
   }
 
-  const pinHash = d.medicAccess === "pin" && d.pin ? await hashPin(d.pin) : null;
-
   let cardId: string | null = null;
   // Коллизия 16-символьного случайного кода практически невозможна, но обрабатываем её.
   for (let attempt = 0; attempt < 3 && !cardId; attempt++) {
-    const { data, error } = await supabase
-      .from("cards")
-      .insert({ ...cardColumns(d, uploadedPath), public_code: generatePublicCode(), owner_id: user.id, pin_hash: pinHash })
-      .select("id")
-      .single();
-    if (data) cardId = data.id;
+    const { data, error } = await supabase.rpc("save_card", {
+      p_values: { ...cardColumns(d, uploadedPath), public_code: generatePublicCode(), pin_hash: pinHash },
+      p_flags: d.flags,
+      p_contacts: d.contacts,
+    });
+    if (data) cardId = data;
     else if (error?.code !== "23505") {
-      console.error("[cards] insert failed", error?.message);
-      await deleteCardPhoto(supabase, uploadedPath);
+      console.error("[cards] create failed", error?.code);
+      // A transport failure may hide a committed save. Only discard the upload after a confirmed rollback.
+      if (error?.code && /^[A-Z0-9]{5}$/.test(error.code)) await deleteCardPhoto(supabase, uploadedPath);
       return { errors: { form: GENERIC_ERROR } };
     }
   }
   if (!cardId) {
-    await deleteCardPhoto(supabase, uploadedPath);
-    return { errors: { form: GENERIC_ERROR } };
-  }
-
-  const { error: detailsError } = await supabase.rpc("replace_card_details", {
-    p_card_id: cardId,
-    p_flags: d.flags as unknown as Json,
-    p_contacts: d.contacts as unknown as Json,
-  });
-  if (detailsError) {
-    console.error("[cards] details failed", detailsError.message);
-    await supabase.from("cards").delete().eq("id", cardId);
     await deleteCardPhoto(supabase, uploadedPath);
     return { errors: { form: GENERIC_ERROR } };
   }
@@ -112,6 +100,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
 
 export async function updateCard(
   cardId: string,
+  expectedUpdatedAt: string,
   _prev: CardFormState,
   formData: FormData,
 ): Promise<CardFormState> {
@@ -122,13 +111,14 @@ export async function updateCard(
 
   const { data: existing, error: fetchError } = await supabase
     .from("cards")
-    .select("photo_path, pin_hash")
+    .select("photo_path, pin_hash, updated_at")
     .eq("id", cardId)
     .maybeSingle();
   if (fetchError || !existing) {
-    console.error("[cards] load existing failed", fetchError?.message);
+    console.error("[cards] load existing failed", fetchError?.code);
     return { errors: { form: GENERIC_ERROR } };
   }
+  if (existing.updated_at !== expectedUpdatedAt) return { errors: { form: CARD_CHANGED } };
 
   // В режиме ПИН без кода медик не открыл бы данные вовсе.
   const willHavePin = Boolean(d.pin) || (Boolean(existing.pin_hash) && !d.removePin);
@@ -136,6 +126,7 @@ export async function updateCard(
   const bgUpdateError = await breakGlassError(d.medicAccess, user.id);
   if (bgUpdateError) return { errors: bgUpdateError };
 
+  const pinHash = d.medicAccess === "pin" && d.pin ? await hashPin(d.pin) : null;
   const oldPhotoPath = existing.photo_path;
   const photoFile = extractPhotoFile(formData);
   let newlyUploadedPath: string | null = null;
@@ -150,36 +141,22 @@ export async function updateCard(
     nextPhotoPath = null;
   }
 
-  const patch: TablesUpdate<"cards"> = cardColumns(d, nextPhotoPath);
-  // ПИН меняем только в режиме ПИН: в экстренном режиме поле скрыто.
-  if (d.medicAccess === "pin") {
-    if (d.removePin) patch.pin_hash = null;
-    else if (d.pin) patch.pin_hash = await hashPin(d.pin);
-  }
-
-  // RLS гарантирует, что обновится только своя карточка.
-  const { data, error } = await supabase.from("cards").update(patch).eq("id", cardId).select("id").maybeSingle();
+  const { data, error } = await supabase.rpc("save_card", {
+    p_card_id: cardId,
+    p_expected_updated_at: expectedUpdatedAt,
+    p_values: { ...cardColumns(d, nextPhotoPath), pin_hash: pinHash },
+    p_flags: d.flags,
+    p_contacts: d.contacts,
+  });
   if (error || !data) {
-    console.error("[cards] update failed", error?.message);
-    await deleteCardPhoto(supabase, newlyUploadedPath);
+    if (error?.code && /^[A-Z0-9]{5}$/.test(error.code)) await deleteCardPhoto(supabase, newlyUploadedPath);
+    if (error?.code === "40001") return { errors: { form: CARD_CHANGED } };
+    console.error("[cards] update failed", error?.code);
     return { errors: { form: GENERIC_ERROR } };
   }
 
-  const { error: detailsError } = await supabase.rpc("replace_card_details", {
-    p_card_id: cardId,
-    p_flags: d.flags as unknown as Json,
-    p_contacts: d.contacts as unknown as Json,
-  });
-  // Карточка уже обновлена и ссылается на nextPhotoPath, поэтому замену фото
-  // доводим до конца и при ошибке меток: иначе удалили бы фото, на которое она ссылается.
   if (oldPhotoPath && oldPhotoPath !== nextPhotoPath) {
     await deleteCardPhoto(supabase, oldPhotoPath);
-  }
-
-  if (detailsError) {
-    console.error("[cards] details failed", detailsError.message);
-    revalidatePath(`/dashboard/cards/${cardId}/edit`);
-    return { errors: { form: GENERIC_ERROR } };
   }
 
   revalidatePath("/dashboard");
@@ -247,13 +224,12 @@ export async function setCardMissing(cardId: string, missing: boolean): Promise<
 
 export async function deleteCard(cardId: string): Promise<void> {
   const { supabase } = await requireUser();
-  const { data: existing } = await supabase.from("cards").select("photo_path").eq("id", cardId).maybeSingle();
-  const { error } = await supabase.from("cards").delete().eq("id", cardId);
+  const { data: deleted, error } = await supabase.from("cards").delete().eq("id", cardId).select("photo_path").maybeSingle();
   if (error) {
     console.error("[cards] delete failed", error.message);
     throw new Error("Не удалось удалить карточку");
   }
-  await deleteCardPhoto(supabase, existing?.photo_path);
+  await deleteCardPhoto(supabase, deleted?.photo_path);
   revalidatePath("/dashboard");
   redirect("/dashboard?deleted=1");
 }

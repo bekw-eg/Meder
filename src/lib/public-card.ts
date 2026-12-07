@@ -5,7 +5,6 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
-import { hitLimit } from "@/lib/rate-limit";
 import {
   parsePublicFields,
   type AccessLevel,
@@ -92,17 +91,8 @@ export async function resolveCardPhotoForLevel(
   if (level !== "medic" && !parsePublicFields(loaded.card.public_fields).photo) {
     return null;
   }
-  return createSignedCardPhotoUrl(createAdminClient(), loaded.photoPath);
+  return createSignedCardPhotoUrl(createAdminClient(), loaded.photoPath, loaded.ownerId);
 }
-
-/**
- * Повторное открытие карточки с того же типа устройства за это время считаем
- * тем же сканированием: так переключение языка или перезагрузка страницы не
- * плодят записи в журнале, а кнопка геопозиции не теряет свой scanId.
- * Для экстренного доступа то же окно защищает родителя от повторных тревог,
- * если медик нажал кнопку дважды.
- */
-const SAME_SCAN_WINDOW_MS = 30_000;
 
 export interface ScanLogResult {
   id: string | null;
@@ -112,44 +102,25 @@ export interface ScanLogResult {
 
 /**
  * Запись в журнал. Ошибка журнала не должна мешать показать карточку.
- * clientKey — ключ клиента для лимита новых открытий (src/lib/rate-limit.ts):
- * сверх лимита открытие не пишется и уведомление не уходит, карточка
- * при этом показывается как обычно.
+ * База объединяет повторы одного браузера до проверки лимита новых открытий.
  */
 export async function logScan(
   cardId: string,
   level: ScanAccessLevel,
   userAgentShort: string | null,
-  via: ScanVia | null = null,
-  clientKey: string | null = null,
+  options: { via?: ScanVia; rateKey?: string; sessionHash?: string | null } = {},
 ): Promise<ScanLogResult> {
   try {
-    const admin = createAdminClient();
-
-    if (level === "public" || level === "emergency") {
-      const base = admin
-        .from("scan_log")
-        .select("id")
-        .eq("card_id", cardId)
-        .eq("access_level", level)
-        .gte("scanned_at", new Date(Date.now() - SAME_SCAN_WINDOW_MS).toISOString());
-      const filtered =
-        userAgentShort === null ? base.is("user_agent_short", null) : base.eq("user_agent_short", userAgentShort);
-      const { data: existing } = await filtered.order("scanned_at", { ascending: false }).limit(1).maybeSingle();
-      if (existing) return { id: existing.id, isNew: false };
-    }
-
-    if (clientKey && level === "public" && (await hitLimit("scan", cardId, clientKey)) !== "allowed") {
-      return { id: null, isNew: false };
-    }
-
-    const { data, error } = await admin
-      .from("scan_log")
-      .insert({ card_id: cardId, access_level: level, user_agent_short: userAgentShort, via })
-      .select("id")
-      .single();
+    const { data, error } = await createAdminClient().rpc("record_card_scan", {
+      p_card_id: cardId,
+      p_level: level,
+      p_user_agent_short: userAgentShort ?? undefined,
+      p_via: options.via,
+      p_session_hash: options.sessionHash ?? undefined,
+      p_rate_key: options.rateKey,
+    }).single();
     if (error) throw error;
-    return { id: data.id, isNew: true };
+    return { id: data.scan_id, isNew: data.is_new };
   } catch (err) {
     console.error("[public-card] scan log failed", err instanceof Error ? err.message : err);
     // Без журнала всё равно уведомляем: лучше лишнее сообщение, чем пропущенное.

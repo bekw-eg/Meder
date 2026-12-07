@@ -80,7 +80,10 @@ const SCAN_ID = "7d1f3c1e-2b9a-4c55-9a51-0f6f1d2b3c4d";
 function seizure(body: unknown) {
   const request = new Request("http://localhost/c/abc/seizure", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: "meder_scan=22222222-2222-4222-8222-222222222222",
+    },
     body: JSON.stringify(body),
   });
   return seizurePost(request, { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof seizurePost>[1]);

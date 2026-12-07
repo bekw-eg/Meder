@@ -176,7 +176,9 @@ export interface Dictionary {
     hint: string;
     messages: {
       delivered: string;
+      queued: string;
       not_linked: string;
+      recorded: string;
       failed: string;
       denied: string;
       unavailable: string;

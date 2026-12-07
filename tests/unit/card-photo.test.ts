@@ -1,6 +1,6 @@
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
-import { normalizePhoto, PHOTO_MAX_SIDE } from "@/lib/card-photo";
+import { describe, expect, it, vi } from "vitest";
+import { createSignedCardPhotoUrl, normalizePhoto, PHOTO_MAX_SIDE } from "@/lib/card-photo";
 
 function photo(width: number, height: number) {
   return sharp({ create: { width, height, channels: 3, background: "#c84" } });
@@ -40,4 +40,17 @@ describe("фото карточки перед сохранением", () => {
     const broken = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
     expect(await normalizePhoto(broken)).toBeNull();
   });
+});
+
+it("подписывает только путь из папки владельца карточки", async () => {
+  const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://example.test/photo" }, error: null });
+  const from = vi.fn().mockReturnValue({ createSignedUrl });
+  const client = { storage: { from } } as unknown as Parameters<typeof createSignedCardPhotoUrl>[0];
+
+  await expect(createSignedCardPhotoUrl(client, "other/photo.jpg", "owner")).resolves.toBeNull();
+  expect(from).not.toHaveBeenCalled();
+
+  await expect(createSignedCardPhotoUrl(client, "owner/photo.jpg", "owner")).resolves.toBe("https://example.test/photo");
+  expect(from).toHaveBeenCalledWith("card-photos");
+  expect(createSignedUrl).toHaveBeenCalledWith("owner/photo.jpg", 900);
 });

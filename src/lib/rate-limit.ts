@@ -5,12 +5,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Лимиты публичных роутов карточки. Счётчик атомарный, в базе
- * (функция rate_limit_hit). Окна и пороги собраны здесь, чтобы их было видно
- * одним списком.
+ * (функция rate_limit_hit). Лимит записи новых открытий применяется внутри
+ * record_card_scan после проверки повтора браузера.
  */
 export const LIMITS = {
-  /** Новые открытия карточки с одного клиента (повторы за 30 с не считаются). */
-  scan: { max: 12, windowS: 10 * 60 },
   /** «Я медик» в экстренном режиме с одного клиента. */
   emergency: { max: 6, windowS: 10 * 60 },
   /** Отметки звонков с одного клиента. */
@@ -39,7 +37,8 @@ export function clientIp(headers: Headers): string {
 
 /**
  * Ключ клиента без IP: HMAC от адреса с серверным секретом. По ключу нельзя
- * восстановить адрес, а записи в базе живут не больше суток.
+ * восстановить адрес без секрета. Записи старше суток удаляются при части
+ * обращений к счётчику.
  */
 export function clientKey(headers: Headers, secret = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""): string {
   return createHmac("sha256", `meder-rate:${secret}`).update(clientIp(headers)).digest("base64url").slice(0, 22);
