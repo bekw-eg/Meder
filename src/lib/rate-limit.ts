@@ -68,3 +68,20 @@ export async function hitLimit(name: LimitName, ...parts: string[]): Promise<Rat
     return "allowed";
   }
 }
+
+/**
+ * Вернуть попытку, списанную hitLimit, если действие не выполнилось по вине
+ * сервера (например, 503 при записи). Вызывать только после ответа "allowed":
+ * попытки сверх лимита не записываются, возвращать нечего. Ошибку возврата
+ * только логируем: в худшем случае попытка останется списанной.
+ */
+export async function refundLimit(name: LimitName, ...parts: string[]): Promise<void> {
+  try {
+    const { error } = await createAdminClient().rpc("rate_limit_refund", {
+      p_key: [name, ...parts].join(":"),
+    });
+    if (error) throw error;
+  } catch (err) {
+    console.error("[rate-limit] refund failed", err instanceof Error ? err.message : err);
+  }
+}

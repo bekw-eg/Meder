@@ -9,7 +9,8 @@
 - [ ] Переменные выпуска настроены в Production:
   `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
-  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`.
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`,
+  `CRON_SECRET`.
   `NEXT_PUBLIC_*` — тип Config, остальные — Secret. После изменения — Redeploy.
 - [ ] Для Preview подключены отдельный проект Supabase и тестовый бот.
   Боевые переменные назначены только Production. Старые Preview сохраняют
@@ -32,14 +33,34 @@
 
 - [ ] Вебхук зарегистрирован: `node --env-file=.env.local scripts/telegram-set-webhook.mjs`.
 - [ ] Привязка из кабинета работает, тестовое сообщение приходит.
-- [ ] Планировщик вызывает `GET /api/internal/telegram-outbox` каждую минуту
-  с заголовком `Authorization: Bearer <CRON_SECRET>`. Секрет задан в
-  окружении приложения и планировщике. Проверить ответ 401 без авторизации и
-  повторную доставку на тестовом боте.
+- [ ] Повторная отправка Telegram настроена. Первая попытка идёт сразу из
+  `after()`, повторы делает GitHub Actions: `.github/workflows/telegram-outbox.yml`
+  раз в 5 минут (минимум GitHub, запуски могут опаздывать) вызывает
+  `GET /api/internal/telegram-outbox` с заголовком `Authorization: Bearer <CRON_SECRET>`.
+  Cron Vercel не используется: на бесплатном тарифе он срабатывает раз в сутки.
+  Задание в очереди живёт 30 минут (до 5 попыток), этого хватает минимум на
+  2 повтора даже при опоздании запусков на 5 минут.
+  - Сгенерировать секрет: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+  - Vercel → Project → Settings → Environment Variables: `CRON_SECRET`, тип
+    Secret, только **Production**. После добавления — Redeploy.
+  - GitHub → репозиторий → Settings → Secrets and variables → Actions →
+    New repository secret: `CRON_SECRET` (то же значение) и `SITE_URL` (боевой
+    адрес без «/» в конце, тот же, что `NEXT_PUBLIC_SITE_URL`).
+  - Проверка вручную (подставить свой адрес):
+    `curl -i <сайт>/api/internal/telegram-outbox` → **401**;
+    `curl -i -H "Authorization: Bearer <CRON_SECRET>" <сайт>/api/internal/telegram-outbox`
+    → **200** и `{"attempted":…,"delivered":…}`.
+  - GitHub → Actions → «Telegram outbox» → Run workflow: запуск зелёный.
+    Красный запуск означает 401 (секреты не совпадают), 503 (сбой Supabase)
+    или пустой секрет.
+  - Расписание работает только из ветки `main`. В публичном репозитории GitHub
+    отключает расписание после 60 дней без коммитов — включить его заново на
+    вкладке Actions.
 - [ ] Мониторинг сообщает об ошибках `[telegram-outbox]`, ошибках и росте
-  очереди вебхука через Telegram `getWebhookInfo`. При сбое проверить ответ
-  планировщика, состояние Supabase и статус вебхука. Очередь отправки отбрасывает
-  события старше 15 минут, просроченную тревогу следует считать недоставленной.
+  очереди вебхука через Telegram `getWebhookInfo`. При сбое проверить красные
+  запуски «Telegram outbox» в GitHub Actions, состояние Supabase и статус
+  вебхука. Очередь отправки отбрасывает события старше 30 минут, просроченную
+  тревогу следует считать недоставленной.
 
 ## Безопасность
 

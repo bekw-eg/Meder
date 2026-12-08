@@ -183,6 +183,7 @@ export interface Dictionary {
       denied: string;
       unavailable: string;
       already_sent: string;
+      scan_required: string;
     };
   };
   emergency: { title: string; ambulance: string; unified: string };

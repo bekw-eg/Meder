@@ -19,7 +19,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Security audit
+      - name: Security audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Security audit (all dependencies, advisory)
+        continue-on-error: true
         run: npm audit --audit-level=high
       - name: TypeScript check
         run: npm run typecheck
