@@ -4,12 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured } from "@/lib/telegram/api";
 import { buildTelegramBatch, scheduleTelegram } from "@/lib/telegram/outbox";
 import type { ScanAccessLevel } from "@/lib/card-view";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { uniqueChats } from "@/lib/telegram/recipients";
 import { hitLimit } from "@/lib/rate-limit";
 import {
   callMessage,
   floodMessage,
   locationMessage,
+  pinAttemptsMessage,
   scanMessage,
   seizureMessage,
   type CallTarget,
@@ -21,16 +23,25 @@ import type { SeizureEvent } from "@/lib/seizure";
  * не должен мешать человеку рядом увидеть карточку.
  */
 
-/** Чат владельца и чаты приглашённых получателей, без повторов. */
-export async function recipientChats(ownerId: string): Promise<number[]> {
+async function notificationSettings(ownerId: string) {
   const admin = createAdminClient();
   const [profile, recipients] = await Promise.all([
-    admin.from("profiles").select("telegram_chat_id").eq("id", ownerId).maybeSingle(),
+    admin.from("profiles").select("telegram_chat_id, notification_locale, public_scan_sound").eq("id", ownerId).maybeSingle(),
     admin.from("telegram_recipients").select("chat_id").eq("owner_id", ownerId),
   ]);
   if (profile.error) throw profile.error;
   if (recipients.error) throw recipients.error;
-  return uniqueChats([profile.data?.telegram_chat_id ?? null, ...(recipients.data ?? []).map((r) => r.chat_id)]);
+  const lang = profile.data?.notification_locale;
+  return {
+    chats: uniqueChats([profile.data?.telegram_chat_id ?? null, ...(recipients.data ?? []).map((r) => r.chat_id)]),
+    locale: isLocale(lang) ? lang : DEFAULT_LOCALE,
+    sound: profile.data?.public_scan_sound ?? false,
+  };
+}
+
+/** Чат владельца и чаты приглашённых получателей, без повторов. */
+export async function recipientChats(ownerId: string): Promise<number[]> {
+  return (await notificationSettings(ownerId)).chats;
 }
 
 /**
@@ -56,11 +67,23 @@ export async function sendToAll(chats: number[], send: (chatId: number) => Promi
  * сверх потолка родитель получает одно предупреждение, дальше — тишина, пока
  * окно не освободится.
  */
-async function urgentAllowed(cardId: string, personName: string, chats: number[]): Promise<boolean> {
+async function urgentAllowed(
+  cardId: string,
+  personName: string,
+  chats: number[],
+  locale: Locale,
+  client?: string,
+): Promise<boolean> {
+  // Сначала доля клиента: сверх неё его события в общий потолок не попадают,
+  // поэтому один человек не может израсходовать потолок за всех.
+  if (client && (await hitLimit("urgentClient", cardId, client)) !== "allowed") {
+    console.warn("[notify] urgent client share reached for card", cardId);
+    return false;
+  }
   const result = await hitLimit("urgentCard", cardId);
   if (result === "allowed") return true;
   if (result === "first_over") {
-    const text = floodMessage(personName, new Date());
+    const text = floodMessage(personName, new Date(), locale);
     await scheduleTelegram(cardId, chats, { text });
   }
   console.warn("[notify] urgent limit reached for card", cardId);
@@ -78,16 +101,18 @@ export async function notifyScan(params: {
   level: ScanAccessLevel;
   /** Режим «Пропал»: обычное открытие тоже срочное. */
   missing?: boolean;
+  /** Ключ клиента (HMAC адреса) для его доли в потолке срочных уведомлений. */
+  client?: string;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
-    const chats = await recipientChats(params.ownerId);
+    const { chats, locale, sound } = await notificationSettings(params.ownerId);
     if (chats.length === 0) return;
 
     const isMissing = Boolean(params.missing);
-    const silent = params.level === "public" && !isMissing;
+    const regularScan = params.level === "public" && !isMissing;
 
-    if (silent) {
+    if (regularScan) {
       const admin = createAdminClient();
       const { data: claimed, error } = await admin.rpc("claim_scan_notification", {
         p_card_id: params.cardId,
@@ -95,13 +120,12 @@ export async function notifyScan(params: {
       });
       if (error) throw error;
       if (!claimed) return; // антидребезг
-    } else if (!(await urgentAllowed(params.cardId, params.personName, chats))) {
+    } else if (!(await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) {
       return;
     }
 
-    // Обычное открытие — тихо; режим «Пропал», медик и экстренный доступ — со звуком.
-    const text = scanMessage(params.personName, new Date(), params.level, isMissing);
-    await scheduleTelegram(params.cardId, chats, { text, silent });
+    const text = scanMessage(params.personName, new Date(), params.level, isMissing, locale, sound);
+    await scheduleTelegram(params.cardId, chats, { text, silent: regularScan && !sound });
   } catch {
     console.error("[notify] could not queue scan");
   }
@@ -114,12 +138,13 @@ export async function notifyCall(params: {
   personName: string;
   target: CallTarget;
   contactName: string | null;
+  client?: string;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
-    const chats = await recipientChats(params.ownerId);
-    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats))) return;
-    const text = callMessage(params.personName, new Date(), params.target, params.contactName);
+    const { chats, locale } = await notificationSettings(params.ownerId);
+    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) return;
+    const text = callMessage(params.personName, new Date(), params.target, params.contactName, locale);
     await scheduleTelegram(params.cardId, chats, { text });
   } catch {
     console.error("[notify] could not queue call");
@@ -134,22 +159,49 @@ export async function notifySeizure(params: {
   event: SeizureEvent;
   minutes: number;
   durationS?: number | null;
+  client?: string;
 }): Promise<void> {
   try {
     if (!isTelegramConfigured()) return;
-    const chats = await recipientChats(params.ownerId);
-    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats))) return;
+    const { chats, locale } = await notificationSettings(params.ownerId);
+    if (chats.length === 0 || !(await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) return;
     const text = seizureMessage(params.personName, new Date(), params.event, {
       minutes: params.minutes,
       durationS: params.durationS,
-    });
+    }, locale);
     await scheduleTelegram(params.cardId, chats, { text });
   } catch {
     console.error("[notify] could not queue seizure");
   }
 }
 
-/** Задания сохраняются той же транзакцией, что и геопозиция. */
+/**
+ * Неверные ПИН подряд с разных клиентов: возможно, код медика подбирают.
+ * Не чаще раза в час на карточку, тихо не бывает — это срочно.
+ */
+export async function notifyPinFailures(params: {
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  attempts: number;
+}): Promise<void> {
+  try {
+    if (!isTelegramConfigured()) return;
+    const { chats, locale } = await notificationSettings(params.ownerId);
+    if (chats.length === 0) return;
+    if ((await hitLimit("pinAlert", params.cardId)) !== "allowed") return;
+    await scheduleTelegram(params.cardId, chats, { text: pinAttemptsMessage(params.personName, new Date(), params.attempts, locale) });
+  } catch {
+    console.error("[notify] could not queue pin warning");
+  }
+}
+
+/**
+ * Задания сохраняются той же транзакцией, что и геопозиция. Геопозиция не
+ * упирается в общий потолок срочных уведомлений: у неё свои лимиты (3 с клиента
+ * и 20 на карточку за 10 минут), и это самая ценная тревога для родителя —
+ * её нельзя заглушить, израсходовав потолок звонками или таймером.
+ */
 export async function prepareLocationNotification(params: {
   cardId: string;
   ownerId: string;
@@ -159,10 +211,9 @@ export async function prepareLocationNotification(params: {
   accuracyM: number | null;
 }) {
   if (!isTelegramConfigured()) return { delivery: "not_linked" as const };
-  const chats = await recipientChats(params.ownerId);
+  const { chats, locale } = await notificationSettings(params.ownerId);
   if (chats.length === 0) return { delivery: "not_linked" as const };
-  if (!(await urgentAllowed(params.cardId, params.personName, chats))) return { delivery: "recorded" as const };
-  const text = locationMessage(params.personName, new Date(), params.lat, params.lng, params.accuracyM);
+  const text = locationMessage(params.personName, new Date(), params.lat, params.lng, params.accuracyM, locale);
   return buildTelegramBatch(params.cardId, chats, {
     text,
     location: { lat: params.lat, lng: params.lng, accuracyM: params.accuracyM },

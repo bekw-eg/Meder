@@ -21,9 +21,18 @@ vi.mock("@/lib/supabase/admin", () => ({
 vi.mock("@/lib/telegram/api", () => ({
   isTelegramConfigured: () => isTelegramConfiguredMock(),
 }));
-vi.mock("@/lib/telegram/outbox", () => ({ scheduleTelegram: (...args: unknown[]) => scheduleTelegramMock(...args) }));
+vi.mock("@/lib/telegram/outbox", () => ({
+  scheduleTelegram: (...args: unknown[]) => scheduleTelegramMock(...args),
+  buildTelegramBatch: (cardId: string, chats: number[]) => ({ batchId: "batch", jobs: chats.map((c) => ({ chat_id: c, card_id: cardId })) }),
+}));
 
-import { hasNotificationChats, notifyCall, notifyScan } from "@/lib/notify";
+import {
+  hasNotificationChats,
+  notifyCall,
+  notifyPinFailures,
+  notifyScan,
+  prepareLocationNotification,
+} from "@/lib/notify";
 
 describe("notifyScan — тихие и срочные уведомления", () => {
   beforeEach(() => {
@@ -90,5 +99,36 @@ describe("notifyScan — тихие и срочные уведомления", (
     expect(scheduleTelegramMock).toHaveBeenCalledWith(
       "card-1", [111, 222], { text: expect.stringContaining("вызывает 103") },
     );
+  });
+
+  it("доля клиента: сверх неё событие не тратит общий потолок карточки", async () => {
+    rpcMock.mockResolvedValueOnce({ data: 9, error: null }); // urgentClient: 9 > 8
+    await notifyCall({
+      cardId: "card-1", ownerId: "owner-1", personName: "Арман", target: "103", contactName: null, client: "abc",
+    });
+    expect(rpcMock).toHaveBeenCalledExactlyOnceWith("rate_limit_hit", {
+      p_key: "urgentClient:card-1:abc", p_max: 8, p_window_s: 3600,
+    });
+    expect(scheduleTelegramMock).not.toHaveBeenCalled();
+  });
+
+  it("геопозицию нельзя заглушить общим потолком срочных уведомлений", async () => {
+    rpcMock.mockResolvedValue({ data: 99, error: null });
+    const prepared = await prepareLocationNotification({
+      cardId: "card-1", ownerId: "owner-1", personName: "Арман", lat: 43.2, lng: 76.9, accuracyM: 20,
+    });
+    expect(prepared).toMatchObject({ batchId: "batch" });
+    expect(rpcMock).not.toHaveBeenCalledWith("rate_limit_hit", expect.objectContaining({ p_key: "urgentCard:card-1" }));
+  });
+
+  it("неверные ПИН: одно предупреждение владельцу в час", async () => {
+    await notifyPinFailures({ cardId: "card-1", ownerId: "owner-1", personName: "Арман", attempts: 5 });
+    expect(rpcMock).toHaveBeenCalledWith("rate_limit_hit", { p_key: "pinAlert:card-1", p_max: 1, p_window_s: 3600 });
+    expect(scheduleTelegramMock).toHaveBeenCalledWith("card-1", [111, 222], { text: expect.stringContaining("неверный ПИН") });
+
+    scheduleTelegramMock.mockClear();
+    rpcMock.mockResolvedValueOnce({ data: 2, error: null });
+    await notifyPinFailures({ cardId: "card-1", ownerId: "owner-1", personName: "Арман", attempts: 6 });
+    expect(scheduleTelegramMock).not.toHaveBeenCalled();
   });
 });

@@ -1,8 +1,12 @@
 import type { MedicalFlagType } from "@/lib/card-view";
 import type { CommunicatorItem } from "@/lib/communicator";
+import type { Locale } from "@/lib/i18n";
+import { CARD_TEMPLATE_TEXT } from "./card-template-text";
+
+export type CardTemplateId = "autism" | "epilepsy" | "diabetes" | "allergy";
 
 export interface CardTemplate {
-  id: string;
+  id: CardTemplateId;
   label: string;
   description: string;
   summary: string;
@@ -110,3 +114,18 @@ export const CARD_TEMPLATES: readonly CardTemplate[] = [
     rescueMeds: "Автоинъектор адреналина — укажите, где лежит (например, внешний карман рюкзака).",
   },
 ];
+
+export function getCardTemplates(locale: Locale): readonly CardTemplate[] {
+  if (locale === "ru") return CARD_TEMPLATES;
+
+  return CARD_TEMPLATES.map((template) => {
+    const { flagNote, ...text } = CARD_TEMPLATE_TEXT[locale][template.id];
+    return {
+      ...template,
+      ...text,
+      doList: text.doList.join("\n"),
+      dontList: text.dontList.join("\n"),
+      flags: template.flags.map((flag) => ({ ...flag, note: flagNote })),
+    };
+  });
+}

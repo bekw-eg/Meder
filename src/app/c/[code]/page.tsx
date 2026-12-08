@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
@@ -8,7 +9,7 @@ import { parseScanVia } from "@/lib/nfc";
 import { hasNotificationChats, notifyScan } from "@/lib/notify";
 import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { clientKey } from "@/lib/rate-limit";
-import { scanSessionHash } from "@/lib/scan-session";
+import { createLocationScanToken, scanSessionHash } from "@/lib/scan-session";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
 import { CardScreen } from "./card-screen";
 
@@ -38,24 +39,31 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
   const requestHeaders = await headers();
   const ua = requestHeaders.get("user-agent");
   let scanId: string | null = null;
-  if (!isOwnerPreview && !isLikelyBot(ua)) {
+  const canLogScan = !isOwnerPreview && !isLikelyBot(ua);
+  const sessionHash = canLogScan ? scanSessionHash(requestHeaders) : null;
+  if (canLogScan) {
+    const client = clientKey(requestHeaders);
     const logged = await logScan(loaded.card.id, "public", shortUserAgent(ua), {
       via,
-      rateKey: clientKey(requestHeaders),
-      sessionHash: scanSessionHash(requestHeaders),
+      rateKey: client,
+      sessionHash,
     });
     scanId = logged.id;
     // Перезагрузка или смена языка — то же открытие: в режиме «Пропал»
     // (без антидребезга) иначе каждая ушла бы срочным уведомлением.
-    // Уведомление уходит уже после ответа: карточка открывается без ожидания Telegram.
+    // И постановка в очередь, и отправка — после ответа: карточка не ждёт
+    // ни базу, ни Telegram. Задание всё равно сохраняется в БД до отправки.
     if (logged.isNew) {
-      await notifyScan({
-        cardId: loaded.card.id,
-        ownerId: loaded.ownerId,
-        personName: loaded.card.person_name,
-        level: "public",
-        missing: loaded.missing,
-      });
+      after(() =>
+        notifyScan({
+          cardId: loaded.card.id,
+          ownerId: loaded.ownerId,
+          personName: loaded.card.person_name,
+          level: "public",
+          missing: loaded.missing,
+          client,
+        }),
+      );
     }
   }
 
@@ -77,6 +85,8 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
       communicator={loaded.communicator}
       missing={loaded.missing}
       scanId={scanId}
+      locationToken={scanId && sessionHash ? createLocationScanToken(code, scanId, sessionHash) : null}
+      locationUnavailable={canLogScan && !scanId}
       ownerPreview={isOwnerPreview}
     />
   );

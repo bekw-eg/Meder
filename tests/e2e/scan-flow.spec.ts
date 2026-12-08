@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEMO, resetDemoState } from "./helpers";
+import { DEMO, resetDemoState, telegramRequests } from "./helpers";
 
 /**
  * Один сквозной сценарий — то, ради чего существует продукт:
@@ -26,7 +26,9 @@ test.describe("без JavaScript", () => {
   });
 });
 
-test("сканирование карточки: посторонний → язык → медик → журнал владельца", async ({ page }) => {
+test("сканирование карточки: посторонний → язык → медик → журнал владельца", async ({ page, request }) => {
+  await resetDemoState({ telegram: true });
+  const offset = (await telegramRequests(request)).length;
   // 1. Посторонний открывает карточку по QR.
   await page.goto(`/c/${DEMO.code}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
@@ -62,6 +64,19 @@ test("сканирование карточки: посторонний → яз
   await expect(page.getByRole("heading", { name: "Данные для медика" })).toBeVisible();
   await expect(page.getByText(/вальпроевая кислота/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Ерлан/ })).toBeVisible();
+  await expect.poll(async () => (await telegramRequests(request)).slice(offset)).toEqual(expect.arrayContaining([
+    { method: "sendMessage", payload: expect.objectContaining({
+      chat_id: DEMO.fakeChatId,
+      text: expect.stringContaining("Арман"),
+      disable_notification: true,
+    }) },
+    { method: "sendMessage", payload: {
+      chat_id: DEMO.fakeChatId,
+      text: expect.stringContaining("ПИН-кодом медика"),
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    } },
+  ]));
 
   // 4. Владелец входит и видит оба открытия в журнале (языковые переключения — не отдельные сканы).
   await page.goto("/login");
@@ -126,6 +141,85 @@ test("экстренный доступ: медик открывает данн�
 test("экстренный доступ выключен в режиме ПИН", async ({ request }) => {
   const res = await request.post(`/c/${DEMO.code}/emergency`, { data: { confirm: true } });
   expect(res.status()).toBe(403);
+});
+
+test("ссылка, записанная через Web NFC, открывает карточку и отмечается в журнале", async ({ page, browser }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "NDEFReader", {
+      value: class {
+        async write(message: { records: unknown[] }) {
+          document.documentElement.dataset.nfc = JSON.stringify(message.records);
+        }
+      },
+    });
+  });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(DEMO.ownerEmail);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto(`/dashboard/cards/${DEMO.cardId}/qr`);
+  await page.getByRole("button", { name: "Записать на NFC-метку" }).click();
+  await expect(page.getByText(/Готово: ссылка записана/)).toBeVisible();
+  const url = new URL(`/c/${DEMO.code}?src=nfc`, page.url()).href;
+  await expect(page.locator("html")).toHaveAttribute("data-nfc", JSON.stringify([{ recordType: "url", data: url }]));
+
+  const guest = await browser.newPage({
+    userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  try {
+    await guest.goto(url);
+    await expect(guest.getByRole("heading", { level: 1 })).toContainText("Арман");
+    await page.goto("/dashboard");
+    await expect(page.locator("table tbody tr").getByText("NFC", { exact: true })).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+});
+
+test("переход в Telegram на ноутбуке и настройка языка и звука", async ({ page, request, browser }) => {
+  await resetDemoState({ telegram: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(DEMO.ownerEmail);
+  await page.getByLabel("Пароль", { exact: true }).fill(DEMO.ownerPassword);
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const telegram = page.getByRole("navigation").getByRole("link", { name: "Telegram", exact: true });
+  await telegram.click();
+  await expect(page).toHaveURL(/\/dashboard\/telegram$/);
+  await expect(telegram).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Уведомления в Telegram" })).toBeVisible();
+
+  await page.getByLabel("Язык уведомлений").selectOption("en");
+  await page.getByLabel("Обычные открытия со звуком").check();
+  await page.getByRole("button", { name: "Сохранить настройки" }).click();
+  await expect(page.getByText("Настройки сохранены.")).toBeVisible();
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("heading", { name: "Telegram notifications" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Notification language" })).toHaveValue("en");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  const offset = (await telegramRequests(request)).length;
+  const guest = await browser.newPage({
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  });
+  try {
+    await guest.goto(new URL(`/c/${DEMO.code}`, page.url()).href);
+    await expect.poll(async () => (await telegramRequests(request)).slice(offset)).toEqual(expect.arrayContaining([
+      { method: "sendMessage", payload: {
+        chat_id: DEMO.fakeChatId,
+        text: expect.stringContaining("Someone opened the card"),
+        parse_mode: "HTML",
+        link_preview_options: { is_disabled: true },
+      } },
+    ]));
+  } finally {
+    await guest.close();
+    await resetDemoState();
+  }
 });
 
 test("отозванная карточка и несуществующий код выглядят одинаково", async ({ page, request }) => {

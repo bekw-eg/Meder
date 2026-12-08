@@ -199,7 +199,7 @@ describe("Защита и rate-limit публичных API", () => {
 
     it("503 при записи не сжигает квоту: повтор проходит, списано по одной попытке", async () => {
       // Счётчик как в rate_limit_hit: номер попытки в окне, возврат удаляет одну.
-      const MAX: Record<string, number> = { location: 3, locationCard: 20, urgentCard: 30 };
+      const MAX: Record<string, number> = { location: 3, locationCard: 20 };
       const counts = new Map<string, number>();
       hitLimitMock.mockImplementation(async (name: string, ...parts: string[]) => {
         const key = [name, ...parts].join(":");
@@ -211,12 +211,8 @@ describe("Защита и rate-limit публичных API", () => {
         const key = [name, ...parts].join(":");
         counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
       });
-      // prepareLocationNotification замокан, поэтому срочный лимит списываем здесь,
-      // как это делает настоящая функция перед сборкой заданий.
-      prepareLocationNotificationMock.mockImplementation(async () => {
-        await hitLimitMock("urgentCard", "card-1");
-        return { batchId: "test-batch", jobs: [{ envelope: "test" }] };
-      });
+      // Геопозиция не упирается в общий потолок срочных уведомлений.
+      prepareLocationNotificationMock.mockResolvedValue({ batchId: "test-batch", jobs: [{ envelope: "test" }] });
       fromMock.mockImplementation(() => makeChain({ data: { lat: null }, error: null }));
       rpcMock
         .mockResolvedValueOnce({ data: null, error: { code: "57014" } })
@@ -231,16 +227,15 @@ describe("Защита и rate-limit публичных API", () => {
       expect(await failed.json()).toEqual({ error: "unavailable" });
       expect(refundLimitMock).toHaveBeenCalledWith("location", "card-1", "client-1");
       expect(refundLimitMock).toHaveBeenCalledWith("locationCard", "card-1");
-      expect(refundLimitMock).toHaveBeenCalledWith("urgentCard", "card-1");
       expect(counts.get("location:card-1:client-1")).toBe(0);
 
       const retried = await send();
       expect(retried.status).toBe(200);
       expect(await retried.json()).toEqual({ delivery: "delivered" });
-      expect(refundLimitMock).toHaveBeenCalledTimes(3);
+      expect(refundLimitMock).toHaveBeenCalledTimes(2);
       expect(counts.get("location:card-1:client-1")).toBe(1);
       expect(counts.get("locationCard:card-1")).toBe(1);
-      expect(counts.get("urgentCard:card-1")).toBe(1);
+      expect(hitLimitMock).not.toHaveBeenCalledWith("urgentCard", expect.anything());
     });
 
     it("лимит клиента и 429 сохраняются: после трёх успешных отправок четвёртая отклонена", async () => {
@@ -263,8 +258,8 @@ describe("Защита и rate-limit публичных API", () => {
       expect(refundLimitMock).not.toHaveBeenCalled();
     });
 
-    it("не возвращает срочный лимит, если задания не собирались (потолок исчерпан)", async () => {
-      prepareLocationNotificationMock.mockResolvedValueOnce({ delivery: "recorded" });
+    it("без привязанного Telegram 503 возвращает только лимиты геопозиции", async () => {
+      prepareLocationNotificationMock.mockResolvedValueOnce({ delivery: "not_linked" });
       fromMock.mockReturnValueOnce(makeChain({ data: { lat: null }, error: null }));
       rpcMock.mockResolvedValueOnce({ data: null, error: { code: "57014" } });
       vi.spyOn(console, "error").mockImplementation(() => {});

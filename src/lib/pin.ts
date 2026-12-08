@@ -11,7 +11,17 @@ const P = 1;
 const KEY_LEN = 32;
 const SALT_LEN = 16;
 
+/** Какие ПИН принимаются при вводе: 4–8 цифр, чтобы старые 4-значные ПИН работали. */
 export const PIN_PATTERN = /^[0-9]{4,8}$/;
+/**
+ * Новый ПИН — от 6 цифр. 4 цифры (10 000 вариантов) при общем лимите на
+ * карточку перебирались за недели; 6 цифр при PIN_DAILY_MAX — за десятки лет.
+ */
+export const NEW_PIN_PATTERN = /^[0-9]{6,8}$/;
+/** Попыток ПИН на карточку за сутки от всех клиентов. */
+export const PIN_DAILY_MAX = 30;
+/** С какой попытки за сутки предупреждать владельца о подборе. */
+export const PIN_ALERT_AFTER = 5;
 
 export function isValidPin(pin: string): boolean {
   return PIN_PATTERN.test(pin);

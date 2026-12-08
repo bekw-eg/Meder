@@ -4,6 +4,23 @@ import { isValidPublicCode } from "@/lib/codes";
 import { readScanSession, SCAN_SESSION_COOKIE, SCAN_SESSION_SECONDS } from "@/lib/scan-session";
 import { isLikelyBot } from "@/lib/user-agent";
 
+function contentSecurityPolicy(nonce: string): string {
+  const isProd = process.env.NODE_ENV === "production";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? "" : " 'unsafe-eval'"}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self'",
+    "connect-src 'self' https://*.supabase.co",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isProd ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
 /**
  * Обновляет сессию Supabase в cookies и не пускает в кабинет без входа.
  * Это только «оптимистичная» проверка: каждая страница кабинета и каждое
@@ -12,15 +29,25 @@ import { isLikelyBot } from "@/lib/user-agent";
  * Для публичной карточки выдаёт короткоживущий идентификатор браузера.
  */
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith("/c/")) {
-    const code = request.nextUrl.pathname.split("/")[2];
-    if (request.method !== "GET" || !isValidPublicCode(code) || isLikelyBot(request.headers.get("user-agent"))) {
-      return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+  const csp = contentSecurityPolicy(Buffer.from(crypto.randomUUID()).toString("base64"));
+  function next() {
+    const headers = new Headers(request.headers);
+    headers.set("Content-Security-Policy", csp);
+    const response = NextResponse.next({ request: { headers } });
+    response.headers.set("Content-Security-Policy", csp);
+    return response;
+  }
+
+  if (pathname.startsWith("/c/")) {
+    const [, , code, subpath] = pathname.split("/");
+    if (subpath || request.method !== "GET" || !isValidPublicCode(code) || isLikelyBot(request.headers.get("user-agent"))) {
+      return next();
     }
 
     const session = readScanSession(request.headers) ?? crypto.randomUUID();
     request.cookies.set(SCAN_SESSION_COOKIE, session);
-    const response = NextResponse.next({ request: { headers: request.headers } });
+    const response = next();
     response.cookies.set(SCAN_SESSION_COOKIE, session, {
       httpOnly: true,
       sameSite: "lax",
@@ -31,7 +58,8 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  let response = NextResponse.next({ request });
+  let response = next();
+  if (!/^\/(dashboard|login|auth|reset-password)(\/|$)/.test(pathname)) return response;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -44,7 +72,7 @@ export async function proxy(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = next();
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }
@@ -55,7 +83,6 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const isSignedIn = Boolean(data?.claims?.sub);
-  const { pathname, search } = request.nextUrl;
 
   if (!isSignedIn && pathname.startsWith("/dashboard")) {
     const loginUrl = request.nextUrl.clone();
@@ -75,5 +102,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/c/:code", "/dashboard/:path*", "/login", "/auth/:path*", "/reset-password"],
+  matcher: ["/((?!api/|_next/|.*\\.[^/]+$).*)"],
 };

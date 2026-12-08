@@ -3,7 +3,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { notifyCall } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit } from "@/lib/rate-limit";
-import { scanSessionHash } from "@/lib/scan-session";
+import { SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,6 @@ const bodySchema = z.object({
 });
 
 // Отметить звонок можно в течение часа после открытия карточки (как геопозицию).
-const SCAN_TTL_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">) {
   const { code } = await ctx.params;
@@ -32,7 +31,8 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
 
   const loaded = await loadActiveCard(code);
   if (!loaded) return json({ error: "not_found" }, 404);
-  if ((await hitLimit("call", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+  const client = clientKey(request.headers);
+  if ((await hitLimit("call", loaded.card.id, client)) !== "allowed") {
     return json({ error: "too_many" }, 429);
   }
 
@@ -59,6 +59,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
     personName: loaded.card.person_name,
     target,
     contactName: target === "contact" ? (primary?.name ?? null) : null,
+    client,
   });
   return json({ status: "noted" });
 }

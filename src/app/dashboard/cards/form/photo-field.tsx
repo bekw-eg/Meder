@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui";
 
@@ -23,6 +24,7 @@ export function PhotoField({
   serverError?: string;
   onRemoveChange: (removed: boolean) => void;
 }) {
+  const t = useOwnerTranslator();
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [removed, setRemoved] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -43,12 +45,12 @@ export function PhotoField({
 
     if (!ALLOWED_PHOTO_TYPES.has(file.type)) {
       e.target.value = "";
-      setLocalError("Поддерживаются только изображения JPG, PNG и WebP.");
+      setLocalError(t("Поддерживаются только изображения JPG, PNG и WebP."));
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
       e.target.value = "";
-      setLocalError("Фото больше 5 МБ. Выберите файл поменьше.");
+      setLocalError(t("Фото больше 5 МБ. Выберите файл поменьше."));
       return;
     }
 
@@ -78,22 +80,22 @@ export function PhotoField({
         <label
           htmlFor={photoInputId}
           className="group relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-line bg-surface transition-colors hover:border-accent"
-          aria-label={displayedPhotoUrl ? "Заменить фото" : "Загрузить фото"}
+          aria-label={displayedPhotoUrl ? t("Заменить фото") : t("Загрузить фото")}
         >
           {displayedPhotoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- локальный object URL или подписанный URL
-            <img src={displayedPhotoUrl} alt="Фото карточки" className="size-full object-cover" />
+            <img src={displayedPhotoUrl} alt={t("Фото карточки")} className="size-full object-cover" />
           ) : (
             <div className="flex flex-col items-center justify-center gap-1 text-muted transition-colors group-hover:text-accent">
               <span className="font-display text-2xl font-bold text-ink">{monogram}</span>
-              <span className="text-[11px] font-bold uppercase tracking-wide">Фото</span>
+              <span className="text-[11px] font-bold uppercase tracking-wide">{t("Фото")}</span>
             </div>
           )}
         </label>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-ink">Фото</p>
-          <p className="mt-0.5 text-xs text-muted">JPG, PNG, WebP до 5 МБ</p>
+          <p className="text-sm font-bold text-ink">{t("Фото")}</p>
+          <p className="mt-0.5 text-xs text-muted">{t("JPG, PNG, WebP до 5 МБ")}</p>
 
           <input
             ref={fileInputRef}
@@ -110,12 +112,10 @@ export function PhotoField({
               htmlFor={photoInputId}
               className="sticker-btn sticker-btn-secondary min-h-10 cursor-pointer px-4 py-2 text-sm"
             >
-              {displayedPhotoUrl ? "Заменить фото" : "Загрузить фото"}
+              {displayedPhotoUrl ? t("Заменить фото") : t("Загрузить фото")}
             </label>
             {displayedPhotoUrl ? (
-              <Button type="button" variant="ghost" className="min-h-10 px-3.5 py-2 text-sm" onClick={handleRemove}>
-                Удалить
-              </Button>
+              <Button type="button" variant="ghost" className="min-h-10 px-3.5 py-2 text-sm" onClick={handleRemove}>{t("Удалить")}</Button>
             ) : null}
           </div>
 
@@ -136,7 +136,7 @@ export function PhotoField({
               defaultChecked={defaultShowPhoto}
               className="size-4.5 shrink-0 accent-accent"
             />
-            <span>Показывать фото всем по QR</span>
+            <span>{t("Показывать фото всем по QR")}</span>
           </label>
         </div>
       </div>

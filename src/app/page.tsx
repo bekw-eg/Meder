@@ -9,7 +9,7 @@ import { getDict } from "@/lib/i18n/server";
 import { qrSvg } from "@/lib/qr";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [{ locale, dict }, params] = await Promise.all([getDict(), searchParams]);
+  const [{ dict }, params] = await Promise.all([getDict(), searchParams]);
   const t = dict.landing;
   const demoQrSvg = await qrSvg(`${siteUrl()}/demo`);
   const previewInitial = Array.from(t.heroPreview.personName.trim())[0] ?? "M";
@@ -52,9 +52,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
               <p className="mt-3.5 text-sm font-medium text-muted">{t.reassurance}</p>
 
-              {locale !== "ru" ? (
-                <p className="mt-2 text-sm font-medium text-muted">{dict.common.dashboardRuOnly}</p>
-              ) : null}
             </div>
 
             {/* Product Visual: Clickable Phone Screen Preview + Desktop-Only Scannable Demo QR */}

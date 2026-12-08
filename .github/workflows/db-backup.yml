@@ -1,0 +1,81 @@
+# Ежедневная резервная копия базы Supabase (роли, схема, данные).
+#
+# В базе медицинские данные, а артефакты публичного репозитория может скачать
+# любой вошедший пользователь GitHub. Поэтому дамп шифруется AES-256 (openssl,
+# PBKDF2) ДО загрузки; без BACKUP_PASSPHRASE запуск падает и ничего не выкладывает.
+# Пароль храните отдельно от GitHub (менеджер паролей команды): без него копия
+# бесполезна, с ним — это полные данные.
+#
+# Секреты репозитория (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL   — строка подключения к базе (Supabase → Project Settings →
+#                       Database → Connection string, режим Session pooler);
+#   BACKUP_PASSPHRASE — длинный случайный пароль шифрования.
+# Необязательный: BACKUP_HEALTHCHECK_URL — проверка во внешнем сервисе (период сутки).
+#
+# Фото (Storage) этот дамп не включает — см. docs/backup-restore.md.
+# Восстановление и его проверка — там же.
+name: DB backup
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # 02:17 по Астане
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::SUPABASE_DB_URL or BACKUP_PASSPHRASE secret is not set"
+            exit 1
+          fi
+          stamp=$(date -u +%Y%m%dT%H%MZ)
+          work=$(mktemp -d)
+          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/roles.sql" --role-only
+          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/schema.sql"
+          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/data.sql" --use-copy --data-only
+          for f in roles schema data; do
+            test -s "$work/$f.sql" || { echo "::error::$f.sql is empty"; exit 1; }
+          done
+          mkdir -p backup
+          tar -C "$work" -czf - roles.sql schema.sql data.sql \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
+              -out "backup/meder-db-$stamp.tar.gz.enc"
+          rm -rf "$work"
+          ls -l backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meder-db-backup
+          path: backup/*.enc
+          retention-days: 30
+          if-no-files-found: error
+      - name: Heartbeat
+        if: always()
+        env:
+          BACKUP_HEALTHCHECK_URL: ${{ secrets.BACKUP_HEALTHCHECK_URL }}
+          STATUS: ${{ job.status }}
+        run: |
+          if [ -n "$BACKUP_HEALTHCHECK_URL" ]; then
+            suffix=""; [ "$STATUS" = "success" ] || suffix="/fail"
+            curl --fail --silent --show-error --max-time 10 --retry 3 "${BACKUP_HEALTHCHECK_URL%/}$suffix" > /dev/null || true
+          fi

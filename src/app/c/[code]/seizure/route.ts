@@ -3,7 +3,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { notifySeizure } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit } from "@/lib/rate-limit";
-import { scanSessionHash } from "@/lib/scan-session";
+import { SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
 import { MAX_SEIZURE_SECONDS } from "@/lib/seizure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -27,7 +27,6 @@ const bodySchema = z.object({
 });
 
 // Как у звонков и геопозиции: в течение часа после открытия карточки.
-const SCAN_TTL_MS = 60 * 60 * 1000;
 // Не завершённый приступ можно перезапустить не раньше чем через минуту.
 const RESTART_AFTER_MS = 60 * 1000;
 
@@ -44,7 +43,8 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
   if (!loaded) return json({ error: "not_found" }, 404);
   const minutes = loaded.seizureMinutes;
   if (minutes === null) return json({ error: "not_available" }, 403);
-  if ((await hitLimit("seizure", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+  const client = clientKey(request.headers);
+  if ((await hitLimit("seizure", loaded.card.id, client)) !== "allowed") {
     return json({ error: "too_many" }, 429);
   }
 
@@ -85,6 +85,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
     event,
     minutes,
     durationS: event === "end" ? seconds : null,
+    client,
   });
   return json({ status: "noted" });
 }

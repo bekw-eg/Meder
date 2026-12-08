@@ -1,6 +1,9 @@
 /**
- * Текст на наклейке, который читается без интернета. По умолчанию — только
- * призыв и 103/112; имя и номер владелец добавляет сам (они видны всем).
+ * Текст на наклейке, который читается без интернета: призыв и 103/112 всегда.
+ * Номер главного контакта печатается по умолчанию — это единственный способ
+ * связаться с семьёй, если у нашедшего нет интернета или не отвечает сервер.
+ * Этот номер и так виден всем, кто отсканирует QR. Владелец может убрать его
+ * или выбрать другой контакт. Имя — только по выбору владельца.
  * Настройки живут в адресе страницы печати, в базе не хранятся.
  */
 
@@ -42,7 +45,11 @@ export function sortContacts<T extends { priority: number }>(contacts: T[]): T[]
   return [...contacts].sort((a, b) => a.priority - b.priority);
 }
 
-/** `?name=1&phone=<индекс контакта>` → что печатать. Неверные значения игнорируются. */
+/**
+ * `?name=1&phone=<индекс контакта>` → что печатать. Нет параметра phone —
+ * главный контакт (по умолчанию); `phone=` (пусто) — без номера. Неверные
+ * значения дают наклейку без номера.
+ */
 export function parseStickerOptions(
   params: Params,
   personName: string,
@@ -52,7 +59,7 @@ export function parseStickerOptions(
 
   const sorted = sortContacts(contacts);
   const raw = single(params.phone);
-  const index = raw !== undefined && /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+  const index = raw === undefined ? 0 : /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
   const contact = Number.isInteger(index) ? sorted[index] : undefined;
 
   return contact

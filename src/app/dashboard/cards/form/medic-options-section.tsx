@@ -1,11 +1,12 @@
 "use client";
 
+import { useOwnerLocale, useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import Link from "next/link";
 import { CommunicatorIcon } from "@/components/communicator-icons";
 import { Field, inputStyles } from "@/components/ui";
 import type { MedicAccessMode } from "@/lib/card-view";
 import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
-import { ru } from "@/lib/i18n/dictionaries/ru";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { DEFAULT_SEIZURE_MINUTES, SEIZURE_MINUTES_OPTIONS } from "@/lib/seizure";
 import type { FieldErrors } from "@/lib/validation/card";
 
@@ -19,7 +20,7 @@ const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: strin
   {
     value: "pin",
     title: "Только по ПИН-коду",
-    text: "Откроет только тот, кто знает ваш код из 4–8 цифр. Врачу скорой код придётся сообщить по телефону.",
+    text: "Откроет только тот, кто знает ваш код из 6–8 цифр. Врачу скорой код придётся сообщить по телефону.",
   },
 ];
 
@@ -47,6 +48,8 @@ export function MedicOptionsSection({
   onSeizureTimerChange: (val: string) => void;
   onCommunicatorChange: (next: CommunicatorItem[]) => void;
 }) {
+  const t = useOwnerTranslator();
+  const labels = getDictionary(useOwnerLocale()).communicator;
   function invalid(path: string) {
     return errors[path] ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
   }
@@ -54,12 +57,10 @@ export function MedicOptionsSection({
   return (
     <section aria-labelledby={id("medic")} className="sticker-card space-y-6 p-5 sm:p-7">
       <div className="space-y-4">
-        <h2 id={id("medic")} className="font-display border-b border-rule pb-4 text-lg text-ink sm:text-xl">
-          Доступ медика и инструменты
-        </h2>
+        <h2 id={id("medic")} className="font-display border-b border-rule pb-4 text-lg text-ink sm:text-xl">{t("Доступ медика и инструменты")}</h2>
 
         <fieldset className="space-y-2.5">
-          <legend className="sr-only">Режим доступа медика</legend>
+          <legend className="sr-only">{t("Режим доступа медика")}</legend>
           {MEDIC_ACCESS_OPTIONS.map((option) => (
             <label
               key={option.value}
@@ -76,41 +77,36 @@ export function MedicOptionsSection({
                 className="mt-1 size-5 shrink-0 accent-accent"
               />
               <span>
-                <span className="block font-bold text-ink">{option.title}</span>
-                <span className="mt-0.5 block text-sm text-ink-2">{option.text}</span>
+                <span className="block font-bold text-ink">{t(option.title)}</span>
+                <span className="mt-0.5 block text-sm text-ink-2">{t(option.text)}</span>
               </span>
             </label>
           ))}
         </fieldset>
         {errors.medicAccess ? <p className="font-bold text-danger-strong">{errors.medicAccess}</p> : null}
         {medicAccess === "break_glass" && !telegramLinked && !errors.medicAccess ? (
-          <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-3.5 text-sm font-semibold text-ink">
-            Telegram не подключён. Без уведомлений экстренный доступ не сработает: сначала{" "}
-            <Link href="/dashboard/telegram" className="font-extrabold underline underline-offset-4">
-              подключите Telegram
-            </Link>{" "}
-            или выберите режим по ПИН-коду.
-          </p>
+          <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-3.5 text-sm font-semibold text-ink">{t("Telegram не подключён. Без уведомлений экстренный доступ не сработает: сначала")}{" "}
+            <Link href="/dashboard/telegram" className="font-extrabold underline underline-offset-4">{t("подключите Telegram")}</Link>{" "}{t("или выберите режим по ПИН-коду.")}</p>
         ) : null}
 
         {medicAccess === "pin" ? (
           <div className="space-y-3 rounded-2xl border border-rule bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium text-muted">Не пишите ПИН на самой наклейке.</p>
+              <p className="text-sm font-medium text-muted">{t("Не пишите ПИН на самой наклейке.")}</p>
               <span
                 className={`sticker-badge text-xs ${
                   hasPin ? "border-success/35 bg-success-soft text-ink" : "border-rule bg-paper text-muted"
                 }`}
               >
-                {hasPin ? "ПИН задан" : "ПИН не задан"}
+                {hasPin ? t("ПИН задан") : t("ПИН не задан")}
               </span>
             </div>
 
             <div className="max-w-xs">
               <Field
                 id={id("pinInput")}
-                label={hasPin ? "Новый ПИН" : "ПИН (4–8 цифр)"}
-                hint={hasPin ? "Оставьте пустым, чтобы не менять." : undefined}
+                label={hasPin ? t("Новый ПИН") : t("ПИН (6–8 цифр)")}
+                hint={hasPin ? t("Оставьте пустым, чтобы не менять.") : undefined}
                 error={errors.pin}
               >
                 <input
@@ -136,8 +132,8 @@ export function MedicOptionsSection({
       <div className="border-t border-rule pt-5">
         <Field
           id={id("seizureTimer")}
-          label="Таймер приступа"
-          hint="Секундомер и кнопка вызова 103 прямо на карточке. Порог не больше 5 минут; меньше — только если так советует ваш врач."
+          label={t("Таймер приступа")}
+          hint={t("Секундомер и кнопка вызова 103 прямо на карточке. Порог не больше 5 минут; меньше — только если так советует ваш врач.")}
           error={errors.seizureTimer}
         >
           <select
@@ -148,10 +144,9 @@ export function MedicOptionsSection({
             className={inputStyles}
             {...invalid("seizureTimer")}
           >
-            <option value="">Выключен</option>
+            <option value="">{t("Выключен")}</option>
             {SEIZURE_MINUTES_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                Вызывать 103 после {m} мин{m === DEFAULT_SEIZURE_MINUTES ? " (обычно)" : ""}
+              <option key={m} value={m}>{t("Вызывать 103 после") + " "}{m}{" " + t("мин")}{m === DEFAULT_SEIZURE_MINUTES ? t("(обычно)") : ""}
               </option>
             ))}
           </select>
@@ -159,8 +154,8 @@ export function MedicOptionsSection({
       </div>
 
       <fieldset className="space-y-2.5 border-t border-rule pt-5">
-        <legend className="text-sm font-bold text-ink">Картинки для общения</legend>
-        <p className="text-sm text-muted">Крупные пиктограммы, которые человек может показать пальцем.</p>
+        <legend className="text-sm font-bold text-ink">{t("Картинки для общения")}</legend>
+        <p className="text-sm text-muted">{t("Крупные пиктограммы, которые человек может показать пальцем.")}</p>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {COMMUNICATOR_ITEMS.map((item) => (
             <label
@@ -180,7 +175,7 @@ export function MedicOptionsSection({
                 className="size-5 shrink-0 accent-accent"
               />
               <CommunicatorIcon item={item} className="size-6 shrink-0" />
-              <span className="min-w-0">{ru.communicator.items[item]}</span>
+              <span className="min-w-0">{labels.items[item]}</span>
             </label>
           ))}
         </div>
@@ -195,15 +190,12 @@ export function MedicOptionsSection({
             className="mt-1 size-5 shrink-0 accent-accent"
             {...invalid("consent")}
           />
-          <span className="text-sm font-semibold text-ink">
-            Я — сам этот человек или законный представитель и согласен с{" "}
+          <span className="text-sm font-semibold text-ink">{t("Я — сам этот человек или законный представитель и согласен с")}{" "}
             <Link
               href="/privacy"
               target="_blank"
               className="font-extrabold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
-            >
-              политикой конфиденциальности
-            </Link>
+            >{t("политикой конфиденциальности")}</Link>
             .
           </span>
         </label>

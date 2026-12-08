@@ -13,8 +13,9 @@ export type DeleteAccountState = { error?: string };
  */
 export async function deleteAccount(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
   const { supabase, user } = await requireUser();
-  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== "УДАЛИТЬ") {
-    return { error: "Чтобы подтвердить, введите слово УДАЛИТЬ." };
+  const word = String(formData.get("confirm") ?? "").trim().toUpperCase();
+  if (!["УДАЛИТЬ", "DELETE", "ЖОЮ"].includes(word)) {
+    return { error: "Чтобы подтвердить, введите показанное слово." };
   }
 
   const admin = createAdminClient();

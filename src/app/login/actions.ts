@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNextPath } from "@/lib/auth";
 import { siteUrl } from "@/lib/env";
+import { getLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/validation/password";
 
@@ -44,13 +45,13 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message, email };
 
-  const supabase = await createClient();
+  const [supabase, locale] = await Promise.all([createClient(), getLocale()]);
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       emailRedirectTo: `${siteUrl()}/auth/confirm`,
-      data: parsed.data.displayName ? { display_name: parsed.data.displayName } : undefined,
+      data: { locale, ...(parsed.data.displayName ? { display_name: parsed.data.displayName } : {}) },
     },
   });
   if (error) {

@@ -87,17 +87,16 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"display_name": string | null,"id": string,"telegram_chat_id": number | null
+                    "created_at": string,"display_name": string | null,"id": string,"notification_locale": string,"public_scan_sound": boolean,"telegram_chat_id": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"id": string,"telegram_chat_id"?: number | null
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"notification_locale": string,"public_scan_sound": boolean,"telegram_chat_id"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"telegram_chat_id"?: number | null
+                    "created_at"?: string,"display_name"?: string | null,"id"?: string,"notification_locale"?: string,"public_scan_sound"?: boolean,"telegram_chat_id"?: number | null
                   }
                   Relationships: [
-                    
                   ]
                 },"rate_limit_hits": {
                   Row: {
@@ -110,7 +109,8 @@ isOneToOne: false
                   Update: {
                     "hit_at"?: string,"id"?: never,"key"?: string
                   }
-                  Relationships: []
+                  Relationships: [
+                  ]
                 },"scan_log": {
                   Row: {
                     "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scan_session_hash": string | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
@@ -191,6 +191,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"telegram_undelivered": {
+                  Row: {
+                    "card_id": string | null,"chat_id": number,"created_at": string,"id": number,"owner_id": string,"queued_at": string | null,"reason": string,"recipient_label": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id"?: string | null,"chat_id": number,"created_at"?: string,"id"?: never,"owner_id": string,"queued_at"?: string | null,"reason": string,"recipient_label"?: string | null
+                  }
+                  Update: {
+                    "card_id"?: string | null,"chat_id"?: number,"created_at"?: string,"id"?: never,"owner_id"?: string,"queued_at"?: string | null,"reason"?: string,"recipient_label"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_undelivered_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "telegram_undelivered_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -217,6 +243,15 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"drop_blocked_telegram_chat":
+{ Args: { "p_chat_id": number }; Returns: boolean
+                           },
+"fail_telegram_job":
+{ Args: { "p_job_id": string,"p_reason": string }; Returns: undefined
+                           },
+"move_telegram_jobs_to_undelivered":
+{ Args: { "p_job_ids": (string)[],"p_reason": string }; Returns: number
+                           },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_max": number,"p_window_s": number }; Returns: number
                            },
@@ -244,6 +279,11 @@ isOneToOne: false
                            },
 "stop_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
+                           },
+"telegram_outbox_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "failures_last_hour": number,"oldest_pending_s": number,"pending": number
+            }[]
                            },
 "try_pin_attempt":
 { Args: { "p_card_id": string,"p_max"?: number,"p_window"?: string }; Returns: boolean

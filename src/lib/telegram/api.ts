@@ -14,11 +14,23 @@ export function botUsername(): string | null {
   return name || null;
 }
 
-async function call(method: string, payload: Record<string, unknown>): Promise<boolean> {
+/** sent — доставлено; blocked — чат недоступен навсегда; failed — можно повторить. */
+export type SendResult = "sent" | "blocked" | "failed";
+
+/**
+ * Ответы Telegram, после которых повтор бессмыслен: бот заблокирован, чат
+ * удалён, пользователь деактивирован или бота исключили из группы.
+ */
+export function isPermanentChatError(status: number, description: string): boolean {
+  if (status === 403) return true;
+  return status === 400 && /chat not found|user is deactivated|bot was kicked/i.test(description);
+}
+
+async function call(method: string, payload: Record<string, unknown>): Promise<SendResult> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) {
     console.warn(`[telegram] ${method} skipped: TELEGRAM_BOT_TOKEN is not set`);
-    return false;
+    return "failed";
   }
   // Подмену Bot API разрешаем только вне Vercel.
   const mockBase = process.env.VERCEL ? undefined : process.env.TELEGRAM_API_BASE;
@@ -32,13 +44,15 @@ async function call(method: string, payload: Record<string, unknown>): Promise<b
       cache: "no-store",
     });
     if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { description?: unknown } | null;
+      const description = typeof body?.description === "string" ? body.description : "";
       console.error(`[telegram] ${method} failed: ${res.status}`);
-      return false;
+      return isPermanentChatError(res.status, description) ? "blocked" : "failed";
     }
-    return true;
+    return "sent";
   } catch {
     console.error(`[telegram] ${method} transport error`);
-    return false;
+    return "failed";
   }
 }
 
@@ -46,7 +60,12 @@ async function call(method: string, payload: Record<string, unknown>): Promise<b
  * silent — сообщение приходит без звука (обычное открытие карточки).
  * Срочные события (звонок, медданные, геопозиция) шлются со звуком.
  */
-export function sendMessage(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<boolean> {
+export async function sendMessage(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<boolean> {
+  return (await sendMessageResult(chatId, text, options)) === "sent";
+}
+
+/** Как sendMessage, но отличает заблокированный чат от временной ошибки. */
+export function sendMessageResult(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<SendResult> {
   return call("sendMessage", {
     chat_id: chatId,
     text,
@@ -56,11 +75,11 @@ export function sendMessage(chatId: number, text: string, options: { silent?: bo
   });
 }
 
-export function sendLocation(chatId: number, lat: number, lng: number, accuracyM: number | null): Promise<boolean> {
-  return call("sendLocation", {
+export async function sendLocation(chatId: number, lat: number, lng: number, accuracyM: number | null): Promise<boolean> {
+  return (await call("sendLocation", {
     chat_id: chatId,
     latitude: lat,
     longitude: lng,
     ...(accuracyM ? { horizontal_accuracy: Math.min(1500, Math.max(0, accuracyM)) } : {}),
-  });
+  })) === "sent";
 }

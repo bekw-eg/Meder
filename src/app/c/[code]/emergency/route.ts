@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildEmergencyView } from "@/lib/card-view";
@@ -19,8 +20,8 @@ const bodySchema = z.object({ confirm: z.literal(true) });
  * Break-Glass: нажать кнопку может любой, у кого есть ссылка, поэтому:
  * - работает, только если владелец выбрал этот режим И подключил хотя бы одно
  *   уведомление в Telegram — без него об открытии никто бы не узнал;
- * - отдаёт урезанный набор (buildEmergencyView): без фото, полной даты
- *   рождения и номеров семьи кроме главного;
+ * - отдаёт урезанный набор (buildEmergencyView): без полной даты рождения
+ *   и номеров семьи кроме главного; фото — только если владелец открыл его всем;
  * - каждое открытие пишется в журнал с уровнем emergency и срочно уходит
  *   владельцу; с одного клиента — не больше LIMITS.emergency.
  */
@@ -46,7 +47,8 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
     }
     if (!notifiable) return json({ error: "not_available" }, 403);
 
-    if ((await hitLimit("emergency", loaded.card.id, clientKey(request.headers))) !== "allowed") {
+    const client = clientKey(request.headers);
+    if ((await hitLimit("emergency", loaded.card.id, client)) !== "allowed") {
       return json({ error: "too_many_attempts" }, 429);
     }
 
@@ -54,12 +56,16 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
       sessionHash: scanSessionHash(request.headers),
     });
     if (logged.isNew) {
-      await notifyScan({
-        cardId: loaded.card.id,
-        ownerId: loaded.ownerId,
-        personName: loaded.card.person_name,
-        level: "emergency",
-      });
+      // Постановка в очередь — после ответа: медик получает данные без ожидания базы.
+      after(() =>
+        notifyScan({
+          cardId: loaded.card.id,
+          ownerId: loaded.ownerId,
+          personName: loaded.card.person_name,
+          level: "emergency",
+          client,
+        }),
+      );
     }
   }
 

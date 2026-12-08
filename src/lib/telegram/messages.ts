@@ -1,6 +1,8 @@
 import type { ScanAccessLevel } from "@/lib/card-view";
+import { fmt, type Locale } from "@/lib/i18n";
 import { formatAstana } from "@/lib/time";
 import { formatDuration, type SeizureEvent } from "@/lib/seizure";
+import { TELEGRAM_TRANSLATIONS } from "./translations";
 
 /** Тексты сообщений бота (parse_mode: HTML). Чистые функции — покрыты тестами. */
 
@@ -12,9 +14,22 @@ export function mapUrl(lat: number, lng: number): string {
   return `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
-export function scanMessage(personName: string, at: Date, level: ScanAccessLevel, missing = false): string {
+export function scanMessage(
+  personName: string,
+  at: Date,
+  level: ScanAccessLevel,
+  missing = false,
+  locale: Locale = "ru",
+  sound = false,
+): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
+  if (locale !== "ru") {
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    const text = level === "emergency" ? t.emergency : level === "medic" ? t.medic :
+      missing ? t.missing : sound ? t.opened : `${t.opened}\n${t.quiet}`;
+    return fmt(text, { who, when: `${when} (Astana)` });
+  }
   if (level === "emergency") {
     return (
       `🚨 <b>Срочно:</b> медицинские данные <b>${who}</b> открыли через экстренный доступ — ${when} (Астана).\n` +
@@ -30,19 +45,21 @@ export function scanMessage(personName: string, at: Date, level: ScanAccessLevel
       `Похоже, кто-то сейчас рядом. На странице ему предложено позвонить вам и отправить местоположение.`
     );
   }
-  return (
-    `Карточку <b>${who}</b> открыли — ${when} (Астана).\n` +
-    `Это тихое уведомление. Если человек рядом позвонит, откроет медданные или отправит местоположение, придёт срочное сообщение.`
-  );
+  const opened = `Карточку <b>${who}</b> открыли — ${when} (Астана).`;
+  return sound ? opened : `${opened}\nЭто тихое уведомление. Если человек рядом позвонит, откроет медданные или отправит местоположение, придёт срочное сообщение.`;
 }
 
 export type CallTarget = "contact" | "103" | "112";
 
-export function callMessage(personName: string, at: Date, target: CallTarget, contactName: string | null): string {
+export function callMessage(personName: string, at: Date, target: CallTarget, contactName: string | null, locale: Locale = "ru"): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
+  const whom = contactName ? ` — ${escapeHtml(contactName)}` : "";
+  if (locale !== "ru") {
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    return fmt(target === "contact" ? t.call : t.callEmergency, { who, when: `${when} (Astana)`, contact: whom, target });
+  }
   if (target === "contact") {
-    const whom = contactName ? ` — ${escapeHtml(contactName)}` : "";
     return `📞 <b>Срочно:</b> человек рядом с <b>${who}</b> звонит главному контакту${whom} — ${when} (Астана).`;
   }
   return (
@@ -57,20 +74,60 @@ export function locationMessage(
   lat: number,
   lng: number,
   accuracyM: number | null,
+  locale: Locale = "ru",
 ): string {
+  if (locale !== "ru") {
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    return fmt(t.location, {
+      who: escapeHtml(personName), when: `${formatAstana(at)} (Astana)`, map: mapUrl(lat, lng),
+      accuracy: accuracyM ? fmt(t.accuracy, { meters: Math.round(accuracyM) }) : "",
+    });
+  }
   const accuracy = accuracyM ? ` (точность ±${Math.round(accuracyM)} м)` : "";
   return (
     `📍 Человек, открывший карточку <b>${escapeHtml(personName)}</b>, отправил своё местоположение — ` +
-    `${formatAstana(at)} (Астана)${accuracy}:\n${mapUrl(lat, lng)}`
+    `${formatAstana(at)} (Астана)${accuracy}:\n${mapUrl(lat, lng)}\n` +
+    `Координаты передал браузер этого человека, Meder их не проверяет. Уточните место по телефону.`
   );
 }
 
 /** Первое срочное событие сверх часового потолка по карточке. Дальше — тишина. */
-export function floodMessage(personName: string, at: Date): string {
+export function floodMessage(personName: string, at: Date, locale: Locale = "ru"): string {
+  if (locale !== "ru") {
+    return fmt(TELEGRAM_TRANSLATIONS[locale].flood, { who: escapeHtml(personName), when: `${formatAstana(at)} (Astana)` });
+  }
   return (
     `⚠️ По карточке <b>${escapeHtml(personName)}</b> слишком много срочных событий за последний час — ${formatAstana(at)} (Астана).\n` +
     `Возможно, кто-то балуется с QR-кодом. Следующие срочные уведомления по этой карточке приостановлены примерно на час. ` +
     `Все открытия видны в журнале в кабинете. Если наклейка попала в чужие руки, перевыпустите QR.`
+  );
+}
+
+/** Предупреждение команде: очередь стоит или уведомления не доходят. */
+export function outboxAlertMessage(
+  health: { pending: number; oldestPendingS: number; failuresLastHour: number },
+  at: Date,
+): string {
+  return (
+    `🔴 Meder: уведомления Telegram не доходят — ${formatAstana(at)} (Астана).
+` +
+    `В очереди: ${health.pending}, самое старое ждёт ${Math.round(health.oldestPendingS / 60)} мин, ` +
+    `недоставлено за час: ${health.failuresLastHour}.
+` +
+    `Проверьте Supabase, Telegram и запуски «Telegram outbox» в GitHub Actions.`
+  );
+}
+
+/** Неверные ПИН подряд: возможно, кто-то подбирает код медика. */
+export function pinAttemptsMessage(personName: string, at: Date, attempts: number, locale: Locale = "ru"): string {
+  if (locale !== "ru") {
+    return fmt(TELEGRAM_TRANSLATIONS[locale].pin, { who: escapeHtml(personName), when: `${formatAstana(at)} (Astana)`, attempts });
+  }
+  return (
+    `🔐 По карточке <b>${escapeHtml(personName)}</b> снова ввели неверный ПИН медика (попыток за сутки: ${attempts}) — ` +
+    `${formatAstana(at)} (Астана).
+` +
+    `Если это не вы и не медик рядом с человеком, смените ПИН или перевыпустите QR в кабинете.`
   );
 }
 
@@ -91,8 +148,13 @@ export const BOT_TEXT = {
   test: "Тестовое сообщение Meder: уведомления работают.",
 } as const;
 
+export function getBotText(locale: Locale) {
+  return locale === "ru" ? BOT_TEXT : TELEGRAM_TRANSLATIONS[locale].bot;
+}
+
 /** Ответ приглашённому получателю после /start. */
-export function recipientLinkedMessage(label: string): string {
+export function recipientLinkedMessage(label: string, locale: Locale = "ru"): string {
+  if (locale !== "ru") return fmt(TELEGRAM_TRANSLATIONS[locale].recipient, { label: escapeHtml(label) });
   return (
     `Готово! Вы будете получать уведомления Meder как «${escapeHtml(label)}»: ` +
     "когда кто-то откроет QR-карточку, нажмёт «Позвонить» или отправит геопозицию.\n\nОтключить: /stop"
@@ -105,9 +167,17 @@ export function seizureMessage(
   at: Date,
   event: SeizureEvent,
   info: { minutes: number; durationS?: number | null },
+  locale: Locale = "ru",
 ): string {
   const who = escapeHtml(personName);
   const when = formatAstana(at);
+  if (locale !== "ru") {
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    return fmt(event === "start" ? t.seizureStart : event === "overdue" ? t.seizureOverdue : t.seizureEnd, {
+      who, when: `${when} (Astana)`, minutes: info.minutes,
+      duration: info.durationS == null ? "" : fmt(t.duration, { time: formatDuration(info.durationS) }),
+    });
+  }
   if (event === "start") {
     return (
       `⏱ <b>Срочно:</b> человек рядом с <b>${who}</b> отметил начало приступа — ${when} (Астана).\n` +

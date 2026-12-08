@@ -1,6 +1,7 @@
 "use client";
 
-import { CARD_TEMPLATES, type CardTemplate } from "@/lib/card-templates";
+import { useOwnerLocale, useOwnerTranslator } from "@/lib/i18n/owner-locale";
+import { getCardTemplates, type CardTemplate } from "@/lib/card-templates";
 
 export function TemplatesPicker({
   headingId,
@@ -11,12 +12,12 @@ export function TemplatesPicker({
   appliedTemplate: string | null;
   onApply: (tpl: CardTemplate) => void;
 }) {
+  const t = useOwnerTranslator();
+  const locale = useOwnerLocale();
   return (
     <section aria-labelledby={headingId} className="flex flex-wrap items-center gap-2">
-      <span id={headingId} className="mr-1 text-sm font-bold text-muted">
-        Заполнить по шаблону:
-      </span>
-      {CARD_TEMPLATES.map((tpl) => (
+      <span id={headingId} className="mr-1 text-sm font-bold text-muted">{t("Заполнить по шаблону:")}</span>
+      {getCardTemplates(locale).map((tpl) => (
         <button
           key={tpl.id}
           type="button"
@@ -28,7 +29,7 @@ export function TemplatesPicker({
       ))}
       {appliedTemplate ? (
         <span role="status" className="w-full pt-1 text-xs font-semibold text-accent-deep">
-          Подставлен шаблон «{appliedTemplate}». Это общие правила первой помощи — проверьте текст и согласуйте его с лечащим врачом.
+          {t("Подставлен шаблон «")}{appliedTemplate}{t("». Это общие правила первой помощи — проверьте текст и согласуйте его с лечащим врачом.")}
         </span>
       ) : null}
     </section>

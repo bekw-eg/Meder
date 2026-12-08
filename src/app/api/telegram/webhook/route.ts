@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendMessage } from "@/lib/telegram/api";
-import { BOT_TEXT, recipientLinkedMessage } from "@/lib/telegram/messages";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
+import { getBotText, recipientLinkedMessage } from "@/lib/telegram/messages";
 import { parseUpdate, type BotCommand } from "@/lib/telegram/updates";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
   if (!message) return NextResponse.json({ ok: true });
 
   try {
-    await handleMessage(message.chatId, message.chatType, message.command);
+    await handleMessage(message.chatId, message.chatType, message.command, message.locale ?? DEFAULT_LOCALE);
   } catch {
     console.error("[telegram] webhook database operation failed");
     return NextResponse.json({ ok: false }, { status: 503 });
@@ -37,8 +38,9 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-async function handleMessage(chatId: number, chatType: string, command: BotCommand) {
+async function handleMessage(chatId: number, chatType: string, command: BotCommand, locale: Locale) {
   const admin = createAdminClient();
+  const BOT_TEXT = getBotText(locale);
 
   if (command.kind === "start") {
     if (!command.code) {
@@ -60,7 +62,7 @@ async function handleMessage(chatId: number, chatType: string, command: BotComma
       invalid: BOT_TEXT.badCode,
       full: BOT_TEXT.tooManyRecipients,
       conflict: BOT_TEXT.linkConflict,
-      linked: data.label ? recipientLinkedMessage(data.label) : BOT_TEXT.linked,
+      linked: data.label ? recipientLinkedMessage(data.label, locale) : BOT_TEXT.linked,
     };
     const text = replies[data.outcome as keyof typeof replies] ?? BOT_TEXT.badCode;
     await sendMessage(chatId, text);

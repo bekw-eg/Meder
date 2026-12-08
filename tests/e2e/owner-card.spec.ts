@@ -48,7 +48,7 @@ test("карточки владельца открываются по QR для 
       await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
       await page.locator('input[name="consent"]').check();
       // Telegram у нового владельца не подключён — по умолчанию режим «по ПИН-коду».
-      await page.getByLabel("ПИН (4–8 цифр)").fill("2468");
+      await page.getByLabel("ПИН (6–8 цифр)").fill("246813");
 
       if (index === 0) {
         const pictures = page.getByRole("group", { name: "Картинки для общения" });
@@ -146,7 +146,7 @@ test("устаревшая вкладка не затирает карточку
     const contacts = page.getByRole("region", { name: "Кому звонить" });
     await contacts.getByLabel("Имя", { exact: true }).fill("Тестовый контакт");
     await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
-    await page.getByLabel("ПИН (4–8 цифр)").fill("2468");
+    await page.getByLabel("ПИН (6–8 цифр)").fill("246813");
     await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: png });
     await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Создать карточку", exact: true }).click();

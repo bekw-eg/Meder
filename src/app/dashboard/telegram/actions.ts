@@ -3,15 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { generateLinkCode } from "@/lib/codes";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n";
+import { getOwnerTranslator } from "@/lib/i18n/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendMessage } from "@/lib/telegram/api";
-import { BOT_TEXT } from "@/lib/telegram/messages";
+import { getBotText } from "@/lib/telegram/messages";
 import { INVITE_TTL_MS, MAX_RECIPIENTS, normalizeLabel } from "@/lib/telegram/recipients";
 import { recipientChats, sendToAll } from "@/lib/notify";
 import { isUuid } from "@/lib/owner-cards";
 
 export type LinkCodeState = { code?: string; expiresAt?: string; error?: string };
 export type TestState = { result?: "sent" | "failed" | "not_linked" };
+export type TelegramPreferencesState = { result?: "saved" | "failed" };
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 
@@ -49,12 +52,33 @@ export async function unlinkTelegram(): Promise<void> {
 }
 
 export async function sendTestMessage(): Promise<TestState> {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
   if (!isTelegramConfigured()) return { result: "failed" };
   const chats = await recipientChats(user.id);
   if (chats.length === 0) return { result: "not_linked" };
-  const ok = await sendToAll(chats, (chatId) => sendMessage(chatId, BOT_TEXT.test));
+  const { data } = await supabase.from("profiles").select("notification_locale").eq("id", user.id).maybeSingle();
+  const locale = isLocale(data?.notification_locale) ? data.notification_locale : DEFAULT_LOCALE;
+  const ok = await sendToAll(chats, (chatId) => sendMessage(chatId, getBotText(locale).test));
   return { result: ok ? "sent" : "failed" };
+}
+
+export async function saveTelegramPreferences(
+  _previous: TelegramPreferencesState,
+  formData: FormData,
+): Promise<TelegramPreferencesState> {
+  const locale = formData.get("notificationLocale");
+  if (!isLocale(locale)) return { result: "failed" };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("profiles").update({
+    notification_locale: locale,
+    public_scan_sound: formData.get("publicScanSound") === "on",
+  }).eq("id", user.id);
+  if (error) {
+    console.error("[telegram] failed to save preferences", error.code);
+    return { result: "failed" };
+  }
+  revalidatePath("/dashboard/telegram");
+  return { result: "saved" };
 }
 
 export type InviteState = { code?: string; label?: string; expiresAt?: string; error?: string };
@@ -80,7 +104,8 @@ export async function createRecipientInvite(_prev: InviteState, formData: FormDa
       .is("used_at", null),
   ]);
   if ((recipients ?? 0) >= MAX_RECIPIENTS) {
-    return { error: `Уже ${MAX_RECIPIENTS} получателей — удалите кого-то, чтобы пригласить нового.` };
+    const t = await getOwnerTranslator();
+    return { error: t("Уже {0} получателей — удалите кого-то, чтобы пригласить нового.", MAX_RECIPIENTS) };
   }
   if ((pending ?? 0) >= MAX_RECIPIENTS) {
     return { error: "Слишком много неиспользованных приглашений. Они действуют сутки — попробуйте позже." };

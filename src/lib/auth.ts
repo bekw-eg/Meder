@@ -2,15 +2,16 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 /** Текущий пользователь, проверенный на сервере Supabase Auth. Иначе — на /login. */
-export async function requireUser() {
+export const requireUser = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/login");
   return { supabase, user: data.user };
-}
+});
 
 /**
  * id вошедшего пользователя или null. Для страницы карточки: владелец,

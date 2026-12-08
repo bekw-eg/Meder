@@ -10,6 +10,8 @@ const notifyScanMock = vi.fn();
 const verifyPinMock = vi.fn();
 const hasNotificationChatsMock = vi.fn();
 const hitLimitMock = vi.fn();
+const hitLimitStrictMock = vi.fn();
+const notifyPinFailuresMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/server", async () => {
@@ -31,12 +33,16 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/notify", () => ({
   notifyScan: (...args: unknown[]) => notifyScanMock(...args),
   hasNotificationChats: (...args: unknown[]) => hasNotificationChatsMock(...args),
+  notifyPinFailures: (...args: unknown[]) => notifyPinFailuresMock(...args),
 }));
 vi.mock("@/lib/rate-limit", () => ({
   clientKey: () => "client-1",
   hitLimit: (...args: unknown[]) => hitLimitMock(...args),
+  hitLimitStrict: (...args: unknown[]) => hitLimitStrictMock(...args),
 }));
 vi.mock("@/lib/pin", () => ({
+  PIN_ALERT_AFTER: 5,
+  PIN_DAILY_MAX: 30,
   verifyPin: (...args: unknown[]) => verifyPinMock(...args),
 }));
 
@@ -160,15 +166,45 @@ describe("noStoreJson и API доступа медика", () => {
   });
 
   it("POST /medic: возвращает 429 при превышении лимита попыток и 401 при неверном ПИН", async () => {
+    hitLimitStrictMock.mockResolvedValue("allowed");
     loadActiveCardMock.mockResolvedValueOnce({ ...SAMPLE_LOADED, medicAccess: "pin" });
-    registerPinAttemptMock.mockResolvedValueOnce("limited");
+    registerPinAttemptMock.mockResolvedValueOnce({ status: "limited", attempts: 30 });
     const limited = await medicPost(makeRequest({ pin: "1234" }), makeMedicCtx());
     expect(limited.status).toBe(429);
+    expect(registerPinAttemptMock).toHaveBeenLastCalledWith("card-1", 30);
 
     loadActiveCardMock.mockResolvedValueOnce({ ...SAMPLE_LOADED, medicAccess: "pin" });
-    registerPinAttemptMock.mockResolvedValueOnce("allowed");
+    registerPinAttemptMock.mockResolvedValueOnce({ status: "allowed", attempts: 2 });
     verifyPinMock.mockResolvedValueOnce(false);
     const wrong = await medicPost(makeRequest({ pin: "0000" }), makeMedicCtx());
     expect(wrong.status).toBe(401);
+    expect(notifyPinFailuresMock).not.toHaveBeenCalled();
+  });
+
+  it("POST /medic: лимит одного клиента не трогает общий счётчик карточки", async () => {
+    loadActiveCardMock.mockResolvedValueOnce({ ...SAMPLE_LOADED, medicAccess: "pin" });
+    hitLimitStrictMock.mockResolvedValueOnce("limited");
+    const res = await medicPost(makeRequest({ pin: "0000" }), makeMedicCtx());
+    expect(res.status).toBe(429);
+    expect(hitLimitStrictMock).toHaveBeenCalledWith("pin", "card-1", "client-1");
+    expect(registerPinAttemptMock).not.toHaveBeenCalled();
+  });
+
+  it("POST /medic: лимит недоступен — не пускаем (fail closed)", async () => {
+    loadActiveCardMock.mockResolvedValueOnce({ ...SAMPLE_LOADED, medicAccess: "pin" });
+    hitLimitStrictMock.mockResolvedValueOnce("error");
+    const res = await medicPost(makeRequest({ pin: "0000" }), makeMedicCtx());
+    expect(res.status).toBe(503);
+    expect(verifyPinMock).not.toHaveBeenCalled();
+  });
+
+  it("POST /medic: после 5 неверных ПИН за сутки владелец получает предупреждение", async () => {
+    hitLimitStrictMock.mockResolvedValue("allowed");
+    loadActiveCardMock.mockResolvedValueOnce({ ...SAMPLE_LOADED, medicAccess: "pin" });
+    registerPinAttemptMock.mockResolvedValueOnce({ status: "allowed", attempts: 5 });
+    verifyPinMock.mockResolvedValueOnce(false);
+    const res = await medicPost(makeRequest({ pin: "0000" }), makeMedicCtx());
+    expect(res.status).toBe(401);
+    expect(notifyPinFailuresMock).toHaveBeenCalledWith(expect.objectContaining({ cardId: "card-1", attempts: 5 }));
   });
 });

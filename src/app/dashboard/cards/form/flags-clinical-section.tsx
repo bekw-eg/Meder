@@ -1,8 +1,10 @@
 "use client";
 
+import { useOwnerLocale, useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useState } from "react";
 import { Button, Field, inputStyles } from "@/components/ui";
-import { FLAG_LABELS, type MedicalFlagType } from "@/lib/card-view";
+import type { MedicalFlagType } from "@/lib/card-view";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { FLAG_TYPES, LIMITS, sanitizeWeightInput, type FieldErrors } from "@/lib/validation/card";
 
 export interface FlagDraft {
@@ -39,12 +41,14 @@ export function FlagsClinicalSection({
   onMedicationsChange: (v: string) => void;
   onRescueMedsChange: (v: string) => void;
 }) {
+  const t = useOwnerTranslator();
+  const labels = getDictionary(useOwnerLocale()).flags;
   const [weightTouched, setWeightTouched] = useState(false);
 
   const parsedWeight = weightKg.trim() === "" ? null : Number(weightKg.replace(",", "."));
   const clientWeightError =
     weightTouched && parsedWeight !== null && (Number.isNaN(parsedWeight) || parsedWeight < 1 || parsedWeight > 250)
-      ? "Укажите вес от 1 до 250 кг"
+      ? t("Укажите вес от 1 до 250 кг")
       : undefined;
   const weightError = errors.weightKg ?? clientWeightError;
 
@@ -55,12 +59,8 @@ export function FlagsClinicalSection({
   return (
     <section aria-labelledby={id("flags")} className="sticker-card space-y-4 p-5 sm:p-7">
       <div className="border-b border-rule pb-4">
-        <h2 id={id("flags")} className="font-display text-lg text-ink sm:text-xl">
-          Медицинские метки
-        </h2>
-        <p className="mt-1 text-sm font-medium text-muted">
-          По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.
-        </p>
+        <h2 id={id("flags")} className="font-display text-lg text-ink sm:text-xl">{t("Медицинские метки")}</h2>
+        <p className="mt-1 text-sm font-medium text-muted">{t("По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.")}</p>
       </div>
 
       {errors.flags ? <p className="font-bold text-danger-strong">{errors.flags}</p> : null}
@@ -69,7 +69,7 @@ export function FlagsClinicalSection({
         {flags.map((flag, i) => (
           <li key={i} className="rounded-2xl border border-rule bg-paper p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id={id(`flags.${i}.type`)} label="Тип" error={errors[`flags.${i}.type`]}>
+              <Field id={id(`flags.${i}.type`)} label={t("Тип")} error={errors[`flags.${i}.type`]}>
                 <select
                   id={id(`flags.${i}.type`)}
                   value={flag.type}
@@ -78,14 +78,14 @@ export function FlagsClinicalSection({
                   }
                   className={inputStyles}
                 >
-                  {FLAG_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {FLAG_LABELS[t]}
+                  {FLAG_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {labels[type]}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field id={id(`flags.${i}.visible`)} label="Кто видит">
+              <Field id={id(`flags.${i}.visible`)} label={t("Кто видит")}>
                 <select
                   id={id(`flags.${i}.visible`)}
                   value={flag.visible_level}
@@ -98,13 +98,13 @@ export function FlagsClinicalSection({
                   }
                   className={inputStyles}
                 >
-                  <option value="medic">Только медик</option>
-                  <option value="public">Все сразу (жизненно важное)</option>
+                  <option value="medic">{t("Только медик")}</option>
+                  <option value="public">{t("Все сразу (жизненно важное)")}</option>
                 </select>
               </Field>
             </div>
             <div className="mt-4">
-              <Field id={id(`flags.${i}.note`)} label="Пояснение" error={errors[`flags.${i}.note`]}>
+              <Field id={id(`flags.${i}.note`)} label={t("Пояснение")} error={errors[`flags.${i}.note`]}>
                 <textarea
                   id={id(`flags.${i}.note`)}
                   rows={2}
@@ -122,9 +122,7 @@ export function FlagsClinicalSection({
               variant="ghost"
               className="mt-3 min-h-10 px-3.5 py-1.5 text-sm"
               onClick={() => onFlagsChange(flags.filter((_, j) => j !== i))}
-            >
-              Удалить метку
-            </Button>
+            >{t("Удалить метку")}</Button>
           </li>
         ))}
       </ol>
@@ -134,22 +132,18 @@ export function FlagsClinicalSection({
           type="button"
           variant="secondary"
           onClick={() => onFlagsChange([...flags, { type: "autism", note: "", visible_level: "medic" }])}
-        >
-          + Добавить метку
-        </Button>
+        >{t("+ Добавить метку")}</Button>
       ) : null}
 
       {/* Клинические детали для врача скорой (всегда скрыты от случайного взгляда) */}
       <div className="space-y-4 border-t border-rule pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base text-ink sm:text-lg">Данные для врача скорой</h3>
-          <span className="sticker-badge border-accent/30 bg-brand-soft text-xs text-accent-deep">
-            Видит только медик
-          </span>
+          <h3 className="font-display text-base text-ink sm:text-lg">{t("Данные для врача скорой")}</h3>
+          <span className="sticker-badge border-accent/30 bg-brand-soft text-xs text-accent-deep">{t("Видит только медик")}</span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field id={id("weightKg")} label="Вес (кг)" error={weightError}>
+          <Field id={id("weightKg")} label={t("Вес (кг)")} error={weightError}>
             <input
               id={id("weightKg")}
               name="weightKg"
@@ -166,13 +160,13 @@ export function FlagsClinicalSection({
           </Field>
 
           <div className="sm:col-span-2">
-            <Field id={id("rescueMeds")} label="Экстренный препарат с собой" error={errors.rescueMeds}>
+            <Field id={id("rescueMeds")} label={t("Экстренный препарат с собой")} error={errors.rescueMeds}>
               <input
                 id={id("rescueMeds")}
                 name="rescueMeds"
                 type="text"
                 maxLength={LIMITS.rescueMeds}
-                placeholder="В кармане рюкзака — Буколам 5 мг / ЭпиПен"
+                placeholder={t("В кармане рюкзака — Буколам 5 мг / ЭпиПен")}
                 value={rescueMeds}
                 onChange={(e) => onRescueMedsChange(e.target.value)}
                 className={inputStyles}
@@ -182,7 +176,7 @@ export function FlagsClinicalSection({
           </div>
         </div>
 
-        <Field id={id("medications")} label="Постоянные лекарства" error={errors.medications}>
+        <Field id={id("medications")} label={t("Постоянные лекарства")} error={errors.medications}>
           <textarea
             id={id("medications")}
             name="medications"
@@ -190,7 +184,7 @@ export function FlagsClinicalSection({
             maxLength={LIMITS.medications}
             value={medications}
             onChange={(e) => onMedicationsChange(e.target.value)}
-            placeholder="Например: Леветирацетам 250 мг 2 раза в день"
+            placeholder={t("Например: Леветирацетам 250 мг 2 раза в день")}
             className={`${inputStyles} min-h-[4.75rem] leading-relaxed`}
             {...invalid("medications")}
           />

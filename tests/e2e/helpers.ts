@@ -1,3 +1,4 @@
+import type { APIRequestContext } from "@playwright/test";
 import { assertLocal, getLocalSupabase } from "../../scripts/local-supabase.mjs";
 
 /** Данные из supabase/seed.sql (все выдуманные). */
@@ -19,17 +20,22 @@ export const DEMO = {
 export async function resetDemoState({
   medicAccess = "pin",
   active = true,
-}: { medicAccess?: "pin" | "break_glass"; active?: boolean } = {}): Promise<void> {
+  telegram = medicAccess === "break_glass",
+}: { medicAccess?: "pin" | "break_glass"; active?: boolean; telegram?: boolean } = {}): Promise<void> {
   const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
   assertLocal(url);
 
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
   const card = `card_id=eq.${DEMO.cardId}`;
 
-  for (const table of ["pin_attempts", "scan_log"]) {
+  for (const table of ["pin_attempts", "scan_log", "telegram_outbox"]) {
     const res = await fetch(`${url}/rest/v1/${table}?${card}`, { method: "DELETE", headers });
     if (!res.ok) throw new Error(`reset ${table}: ${res.status} ${await res.text()}`);
   }
+
+  // Лимит ПИН с одного клиента и прочие счётчики карточки (ключи содержат id карточки).
+  const limits = await fetch(`${url}/rest/v1/rate_limit_hits?key=like.*${DEMO.cardId}*`, { method: "DELETE", headers });
+  if (!limits.ok) throw new Error(`reset rate_limit_hits: ${limits.status} ${await limits.text()}`);
 
   const res = await fetch(`${url}/rest/v1/cards?id=eq.${DEMO.cardId}`, {
     method: "PATCH",
@@ -43,7 +49,14 @@ export async function resetDemoState({
   const profile = await fetch(`${url}/rest/v1/profiles?id=eq.${DEMO.ownerId}`, {
     method: "PATCH",
     headers,
-    body: JSON.stringify({ telegram_chat_id: medicAccess === "break_glass" ? DEMO.fakeChatId : null }),
+    body: JSON.stringify({ telegram_chat_id: telegram ? DEMO.fakeChatId : null, notification_locale: "ru", public_scan_sound: false }),
   });
   if (!profile.ok) throw new Error(`reset profile: ${profile.status} ${await profile.text()}`);
+}
+
+export async function telegramRequests(request: APIRequestContext) {
+  const port = process.env.E2E_BOT_PORT ?? Number(process.env.E2E_PORT ?? "3100") + 1;
+  const response = await request.get(`http://127.0.0.1:${port}/requests`);
+  if (!response.ok()) throw new Error(`Telegram mock log: ${response.status()}`);
+  return await response.json() as { method: string; payload: Record<string, unknown> }[];
 }

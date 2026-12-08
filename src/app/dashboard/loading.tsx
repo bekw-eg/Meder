@@ -1,7 +1,10 @@
-export default function DashboardLoading() {
+import { getOwnerTranslator } from "@/lib/i18n/server";
+
+export default async function DashboardLoading() {
+  const t = await getOwnerTranslator();
   return (
-    <div className="space-y-12" role="status" aria-busy="true" aria-label="Загрузка кабинета">
-      <span className="sr-only">Загружаем карточки и журнал открытий…</span>
+    <div className="space-y-12" role="status" aria-busy="true" aria-label={t("Загрузка кабинета")}>
+      <span className="sr-only">{t("Загружаем раздел кабинета…")}</span>
 
       <section aria-hidden="true">
         <div className="flex flex-wrap items-center justify-between gap-4">

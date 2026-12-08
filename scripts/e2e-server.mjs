@@ -8,19 +8,33 @@ import { createServer } from "node:http";
 import { assertLocal, getLocalSupabase } from "./local-supabase.mjs";
 
 const port = process.env.E2E_PORT ?? "3100";
+const botPort = Number(process.env.E2E_BOT_PORT ?? Number(port) + 1);
 const mode = process.env.E2E_SERVER_MODE === "production" ? "start" : "dev";
 const supabase = getLocalSupabase();
 assertLocal(supabase.url);
 
-const bot = createServer((request, response) => {
-  request.resume();
-  if (request.method !== "POST" || !/^\/botmeder-e2e\/(sendMessage|sendLocation)$/.test(request.url)) {
+const deliveries = [];
+const bot = createServer(async (request, response) => {
+  if (request.method === "GET" && request.url === "/requests") {
+    response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(deliveries));
+    return;
+  }
+  const method = /^\/botmeder-e2e\/(sendMessage|sendLocation)$/.exec(request.url)?.[1];
+  if (request.method !== "POST" || !method) {
     response.writeHead(404).end();
     return;
   }
-  response.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+  try {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const payload = JSON.parse(Buffer.concat(chunks));
+    deliveries.push({ method, payload });
+    response.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+  } catch {
+    response.writeHead(400).end();
+  }
 });
-bot.listen(0, "127.0.0.1");
+bot.listen(botPort, "127.0.0.1");
 await once(bot, "listening");
 
 const child = spawn("npx", ["next", mode, "-p", port], {

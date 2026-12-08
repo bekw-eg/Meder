@@ -1,3 +1,5 @@
+import { isLocale, type Locale } from "@/lib/i18n";
+
 /**
  * Разбор входящих апдейтов Telegram. Нас интересуют только текстовые
  * сообщения: /start <код>, /stop и всё остальное (подсказка).
@@ -12,6 +14,7 @@ export interface IncomingMessage {
   chatId: number;
   chatType: string;
   command: BotCommand;
+  locale?: Locale;
 }
 
 const LINK_CODE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -32,11 +35,17 @@ export function parseUpdate(update: unknown): IncomingMessage | null {
   if (!update || typeof update !== "object") return null;
   const message = (update as { message?: unknown }).message;
   if (!message || typeof message !== "object") return null;
-  const { chat, text } = message as { chat?: { id?: unknown; type?: unknown }; text?: unknown };
+  const { chat, text, from } = message as {
+    chat?: { id?: unknown; type?: unknown };
+    text?: unknown;
+    from?: { language_code?: unknown };
+  };
   if (!chat || typeof chat.id !== "number" || typeof text !== "string") return null;
+  const locale = typeof from?.language_code === "string" ? from.language_code.toLowerCase().split("-")[0] : null;
   return {
     chatId: chat.id,
     chatType: typeof chat.type === "string" ? chat.type : "unknown",
     command: parseCommand(text),
+    ...(isLocale(locale) ? { locale } : {}),
   };
 }

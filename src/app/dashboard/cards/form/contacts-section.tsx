@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useState } from "react";
 import { PhoneInput } from "@/components/phone-input";
 import { Button, Field, inputStyles } from "@/components/ui";
@@ -23,6 +24,7 @@ export function ContactsSection({
   errors: FieldErrors;
   onChange: (next: ContactDraft[]) => void;
 }) {
+  const t = useOwnerTranslator();
   const [touchedPhones, setTouchedPhones] = useState<Record<number, boolean>>({});
 
   function invalid(path: string, hasError: boolean) {
@@ -33,12 +35,8 @@ export function ContactsSection({
     <section aria-labelledby={id("contacts")} className="sticker-card space-y-4 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule pb-4">
         <div>
-          <h2 id={id("contacts")} className="font-display text-lg text-ink sm:text-xl">
-            Кому звонить
-          </h2>
-          <p className="mt-1 text-sm font-medium text-muted">
-            Первый номер виден всем по QR, остальные — медику.
-          </p>
+          <h2 id={id("contacts")} className="font-display text-lg text-ink sm:text-xl">{t("Кому звонить")}</h2>
+          <p className="mt-1 text-sm font-medium text-muted">{t("Первый номер виден всем по QR, остальные — медику.")}</p>
         </div>
       </div>
 
@@ -66,7 +64,7 @@ export function ContactsSection({
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <p className="font-bold text-ink">{i === 0 ? "Главный контакт" : `Контакт ${i + 1}`}</p>
+                  <p className="font-bold text-ink">{i === 0 ? t("Главный контакт") : t("Контакт {0}", i + 1)}</p>
                 </div>
                 {contacts.length > 1 ? (
                   <Button
@@ -74,19 +72,17 @@ export function ContactsSection({
                     variant="ghost"
                     className="min-h-10 px-3.5 py-1.5 text-sm"
                     onClick={() => onChange(contacts.filter((_, j) => j !== i))}
-                  >
-                    Удалить
-                  </Button>
+                  >{t("Удалить")}</Button>
                 ) : null}
               </div>
 
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <Field id={id(namePath)} label="Имя" error={errors[namePath]}>
+                <Field id={id(namePath)} label={t("Имя")} error={errors[namePath]}>
                   <input
                     id={id(namePath)}
                     type="text"
                     autoComplete="given-name"
-                    placeholder="Айгерим"
+                    placeholder={t("Айгерим")}
                     value={contact.name}
                     onChange={(e) =>
                       onChange(contacts.map((c, j) => (j === i ? { ...c, name: e.target.value } : c)))
@@ -96,12 +92,12 @@ export function ContactsSection({
                   />
                 </Field>
 
-                <Field id={id(relationPath)} label="Кем приходится" error={errors[relationPath]}>
+                <Field id={id(relationPath)} label={t("Кем приходится")} error={errors[relationPath]}>
                   <input
                     id={id(relationPath)}
                     type="text"
                     autoComplete="off"
-                    placeholder="мама"
+                    placeholder={t("мама")}
                     value={contact.relation}
                     onChange={(e) =>
                       onChange(contacts.map((c, j) => (j === i ? { ...c, relation: e.target.value } : c)))
@@ -115,11 +111,9 @@ export function ContactsSection({
                   id={id(phonePath)}
                   label={
                     <span className="inline-flex items-center gap-1.5">
-                      <span>Телефон</span>
+                      <span>{t("Телефон")}</span>
                       {phoneValid ? (
-                        <span className="text-xs font-bold text-success" aria-label="Номер введён полностью">
-                          ✓ ок
-                        </span>
+                        <span className="text-xs font-bold text-success" aria-label={t("Номер введён полностью")}>{t("✓ ок")}</span>
                       ) : null}
                     </span>
                   }
@@ -146,9 +140,7 @@ export function ContactsSection({
           type="button"
           variant="secondary"
           onClick={() => onChange([...contacts, { name: "", relation: "", phone: "" }])}
-        >
-          + Добавить контакт
-        </Button>
+        >{t("+ Добавить контакт")}</Button>
       ) : null}
     </section>
   );

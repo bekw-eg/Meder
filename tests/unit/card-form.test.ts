@@ -33,7 +33,7 @@ describe("валидация формы карточки", () => {
   });
 
   it("принимает только известный режим доступа медика", () => {
-    expect(parseCardForm(form({ medicAccess: "pin", pin: "2468" })).success).toBe(true);
+    expect(parseCardForm(form({ medicAccess: "pin", pin: "246813" })).success).toBe(true);
     const res = parseCardForm(form({ medicAccess: "open_to_all" }));
     expect(res.success).toBe(false);
     if (res.success) return;
@@ -68,10 +68,12 @@ describe("валидация формы карточки", () => {
     expect(res.errors["contacts.0.phone"]).toBeDefined();
   });
 
-  it("ПИН — только 4–8 цифр", () => {
+  it("новый ПИН — только 6–8 цифр", () => {
     expect(parseCardForm(form({ pin: "12" })).success).toBe(false);
-    expect(parseCardForm(form({ pin: "abcd" })).success).toBe(false);
-    expect(parseCardForm(form({ pin: "2468" })).success).toBe(true);
+    expect(parseCardForm(form({ pin: "abcdef" })).success).toBe(false);
+    expect(parseCardForm(form({ pin: "2468" })).success).toBe(false);
+    expect(parseCardForm(form({ pin: "246813" })).success).toBe(true);
+    expect(parseCardForm(form({ pin: "123456789" })).success).toBe(false);
   });
 
   it("не принимает год из будущего и неизвестный тип метки", () => {

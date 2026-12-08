@@ -25,15 +25,44 @@ type Status =
 export function LocationButton({
   code,
   scanId,
+  token,
   labels,
   demoMessage,
+  preview = false,
+  unavailable = false,
 }: {
   code: string;
   scanId: string | null;
+  token?: string | null;
   labels: LocationLabels;
   demoMessage?: string;
+  /**
+   * Предпросмотр владельца: открытие не записано, отправлять нечего. Кнопку
+   * всё равно показываем (неактивной), иначе владелец думает, что она сломана.
+   */
+  preview?: boolean;
+  unavailable?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("idle");
+
+  if (preview || unavailable) {
+    return (
+      <div>
+        <button
+          type="button"
+          disabled
+          aria-describedby="location-disabled-hint"
+          className="sticker-btn sticker-btn-ink min-h-16 w-full cursor-not-allowed px-5 py-3 text-center text-lg font-bold opacity-60 sm:text-xl"
+        >
+          <PinIcon className="size-6 shrink-0" />
+          <span className="min-w-0 break-words">{labels.button}</span>
+        </button>
+        <p id="location-disabled-hint" className="mt-2 px-1 text-sm font-medium text-muted">
+          {preview ? labels.previewHint : labels.unavailableHint}
+        </p>
+      </div>
+    );
+  }
 
   if (!scanId && !demoMessage) return null;
 
@@ -63,6 +92,7 @@ export function LocationButton({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               scanId,
+              token: token ?? undefined,
               lat: pos.coords.latitude,
               lng: pos.coords.longitude,
               accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,

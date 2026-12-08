@@ -1,9 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { deliver } = vi.hoisted(() => ({ deliver: vi.fn() }));
+const { deliver, health, send, hit } = vi.hoisted(() => ({
+  deliver: vi.fn(),
+  health: vi.fn(),
+  send: vi.fn(),
+  hit: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/telegram/outbox", () => ({ deliverQueuedTelegram: deliver }));
+vi.mock("@/lib/telegram/outbox", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/telegram/outbox")>("@/lib/telegram/outbox");
+  return { deliverQueuedTelegram: deliver, outboxHealth: health, isOutboxHealthy: actual.isOutboxHealthy };
+});
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/telegram/api", () => ({ sendMessage: send }));
+vi.mock("@/lib/rate-limit", () => ({ hitLimit: hit }));
+
+const HEALTHY = { pending: 0, oldestPendingS: 0, failuresLastHour: 0 };
 
 import { GET } from "@/app/api/internal/telegram-outbox/route";
 
@@ -17,6 +30,9 @@ function call(authorization?: string) {
 describe("GET /api/internal/telegram-outbox", () => {
   beforeEach(() => {
     deliver.mockResolvedValue({ attempted: 2, delivered: 1 });
+    health.mockResolvedValue(HEALTHY);
+    hit.mockResolvedValue("allowed");
+    send.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -52,9 +68,36 @@ describe("GET /api/internal/telegram-outbox", () => {
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("no-store");
-    expect(await res.json()).toEqual({ attempted: 2, delivered: 1 });
+    expect(await res.json()).toEqual({ attempted: 2, delivered: 1, health: HEALTHY, healthy: true });
     expect(deliver).toHaveBeenCalledTimes(1);
     expect(deliver).toHaveBeenCalledWith();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("очередь стоит: healthy false и одно предупреждение команде", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "-1001234");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    health.mockResolvedValue({ pending: 4, oldestPendingS: 20 * 60, failuresLastHour: 2 });
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(200);
+    expect((await res.json()).healthy).toBe(false);
+    expect(hit).toHaveBeenCalledWith("teamAlert", "outbox");
+    expect(send).toHaveBeenCalledWith(-1001234, expect.stringContaining("не доходят"));
+
+    hit.mockResolvedValue("limited");
+    await call(`Bearer ${SECRET}`);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("без TELEGRAM_ALERT_CHAT_ID предупреждение не отправляется, но healthy false остаётся", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    health.mockResolvedValue({ pending: 0, oldestPendingS: 0, failuresLastHour: 1 });
+    const res = await call(`Bearer ${SECRET}`);
+    expect((await res.json()).healthy).toBe(false);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("при сбое очереди отвечает 503, чтобы планировщик показал ошибку", async () => {

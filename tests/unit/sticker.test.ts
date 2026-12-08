@@ -7,8 +7,17 @@ const contacts = [
 ];
 
 describe("наклейка без интернета", () => {
-  it("по умолчанию ничего лишнего не печатает", () => {
-    expect(parseStickerOptions({}, "Арман Сейтов", contacts)).toEqual({ name: null, phone: null, phoneIndex: null });
+  it("по умолчанию печатает главный номер (на случай без интернета), но не имя", () => {
+    expect(parseStickerOptions({}, "Арман Сейтов", contacts)).toEqual({
+      name: null,
+      phone: "+7 700 000 00 01",
+      phoneIndex: 0,
+    });
+    expect(parseStickerOptions({}, "Арман", [])).toEqual({ name: null, phone: null, phoneIndex: null });
+  });
+
+  it("пустой phone — владелец выбрал «Не печатать»", () => {
+    expect(parseStickerOptions({ phone: "" }, "Арман", contacts).phone).toBeNull();
   });
 
   it("имя — только первое слово", () => {

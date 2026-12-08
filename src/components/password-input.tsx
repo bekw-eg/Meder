@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useState, type ComponentProps } from "react";
 import { inputStyles } from "./ui";
 
@@ -10,10 +11,11 @@ type PasswordInputProps = Omit<ComponentProps<"input">, "type"> & {
 
 export function PasswordInput({
   className = "",
-  showLabel = "Показать пароль",
-  hideLabel = "Скрыть пароль",
+  showLabel,
+  hideLabel,
   ...props
 }: PasswordInputProps) {
+  const t = useOwnerTranslator();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -26,7 +28,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? hideLabel : showLabel}
+        aria-label={visible ? (hideLabel ?? t("Скрыть пароль")) : (showLabel ?? t("Показать пароль"))}
         aria-pressed={visible}
         className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:text-ink"
       >

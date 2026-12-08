@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import {
   startTransition,
   useActionState,
@@ -88,6 +89,7 @@ export function CardForm({
   /** Подключено ли хоть одно уведомление в Telegram (для экстренного доступа). */
   telegramLinked: boolean;
 }) {
+  const t = useOwnerTranslator();
   const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
   const [flags, setFlags] = useState<FlagDraft[]>(initial.flags);
   const [contacts, setContacts] = useState<ContactDraft[]>(initial.contacts);
@@ -113,7 +115,17 @@ export function CardForm({
   const doRef = useRef<HTMLTextAreaElement>(null);
   const dontRef = useRef<HTMLTextAreaElement>(null);
 
-  const errors = state.errors ?? {};
+  const errors = Object.fromEntries(Object.entries(state.errors ?? {}).map(([field, message]) => {
+    const max = /^Не больше (\d+) (символов|контактов|меток)$/.exec(message);
+    if (max) return [field, t(`Не больше {0} ${max[2]}`, max[1])];
+    const list = /^(Что делать|Чего не делать): (пункт длиннее|не больше) (\d+) (символов|пунктов)$/.exec(message);
+    if (list) {
+      const key = list[2] === "пункт длиннее" ? "Пункт длиннее {0} символов" : "Не больше {0} пунктов";
+      return [field, `${t(list[1])}: ${t(key, list[3])}`];
+    }
+    if (message.startsWith("Не хватает номера:")) return [field, t("Введите полный номер в формате +7 (777) 000-00-00")];
+    return [field, t(message)];
+  }));
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
   const errorCount = Object.keys(errors).length;
@@ -176,7 +188,7 @@ export function CardForm({
 
   function applyTemplate(tpl: CardTemplate) {
     const hasDraft = Boolean(summary.trim() || doList.trim() || dontList.trim());
-    if (hasDraft && !window.confirm(`Заменить тексты карточки шаблоном «${tpl.label}»? Контакты и имя сохранятся.`)) {
+    if (hasDraft && !window.confirm(t("Заменить тексты карточки шаблоном «{0}»? Контакты и имя сохранятся.", t(tpl.label)))) {
       return;
     }
     setSummary(tpl.summary);
@@ -213,17 +225,15 @@ export function CardForm({
       <input type="hidden" name="contacts" value={JSON.stringify(contacts)} />
       <input type="hidden" name="removePhoto" value={removePhoto ? "1" : "0"} />
 
-      {errorCount > 0 ? <Alert>{errors.form ?? "Проверьте поля, отмеченные ниже."}</Alert> : null}
+      {errorCount > 0 ? <Alert>{errors.form ?? t("Проверьте поля, отмеченные ниже.")}</Alert> : null}
 
       <TemplatesPicker headingId={id("templates")} appliedTemplate={appliedTemplate} onApply={applyTemplate} />
 
       {/* 1. Основное */}
       <section aria-labelledby={id("main")} className="sticker-card space-y-6 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
-          <h2 id={id("main")} className="font-display text-lg text-ink sm:text-xl">
-            Основное — видят все
-          </h2>
-          <span className="sticker-badge border-rule bg-paper text-xs text-muted">Публичная карточка</span>
+          <h2 id={id("main")} className="font-display text-lg text-ink sm:text-xl">{t("Основное — видят все")}</h2>
+          <span className="sticker-badge border-rule bg-paper text-xs text-muted">{t("Публичная карточка")}</span>
         </div>
 
         <PhotoField
@@ -236,7 +246,7 @@ export function CardForm({
           onRemoveChange={setRemovePhoto}
         />
 
-        <Field id={id("personName")} label="Имя человека" error={errors.personName}>
+        <Field id={id("personName")} label={t("Имя человека")} error={errors.personName}>
           <input
             id={id("personName")}
             name="personName"
@@ -244,7 +254,7 @@ export function CardForm({
             maxLength={LIMITS.personName}
             defaultValue={initial.personName}
             onChange={(e) => setPreviewName(e.target.value)}
-            placeholder="Например: Арман"
+            placeholder={t("Например: Арман")}
             className={`${inputStyles} text-base font-bold sm:text-lg`}
             {...invalid("personName")}
           />
@@ -252,8 +262,8 @@ export function CardForm({
 
         <Field
           id={id("summary")}
-          label="Главное в 1–2 фразах"
-          hint="Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся»."
+          label={t("Главное в 1–2 фразах")}
+          hint={t("Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся».")}
           error={errors.summary}
         >
           <textarea
@@ -274,7 +284,7 @@ export function CardForm({
           <div>
             <Field
               id={id("birthDate")}
-              label="Дата рождения"
+              label={t("Дата рождения")}
               error={errors.birthDate ?? errors.birthYear}
             >
               <input
@@ -292,12 +302,12 @@ export function CardForm({
             {!birthDateValue && initial.birthYear ? (
               <>
                 <input type="hidden" name="birthYear" value={initial.birthYear} />
-                <p className="mt-1.5 text-xs font-medium text-muted">Год: {initial.birthYear}</p>
+                <p className="mt-1.5 text-xs font-medium text-muted">{t("Год:") + " "}{initial.birthYear}</p>
               </>
             ) : null}
           </div>
 
-          <Field id={id("showBirthYear")} label="Видимость даты">
+          <Field id={id("showBirthYear")} label={t("Видимость даты")}>
             <label
               htmlFor={id("showBirthYear")}
               className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-muted"
@@ -309,7 +319,7 @@ export function CardForm({
                 defaultChecked={initial.showBirthYear}
                 className="size-5 shrink-0 accent-accent"
               />
-              <span>Показывать всем по QR</span>
+              <span>{t("Показывать всем по QR")}</span>
             </label>
           </Field>
         </div>
@@ -318,7 +328,7 @@ export function CardForm({
       {/* 2. Рекомендовано / Запрещено (синхронный auto-grow) */}
       <section
         ref={guidanceSectionRef}
-        aria-label="Инструкции поведения"
+        aria-label={t("Инструкции поведения")}
         className="grid items-stretch gap-5 sm:grid-cols-2"
       >
         <div className="sticker-card flex flex-col p-5">
@@ -329,9 +339,9 @@ export function CardForm({
             >
               ✓
             </span>
-            <span className="text-xs font-bold uppercase tracking-wide text-muted">Рекомендовано</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-muted">{t("Рекомендовано")}</span>
           </div>
-          <Field id={id("doList")} label="Что делать" hint="По пункту на строку." error={errors.doList}>
+          <Field id={id("doList")} label={t("Что делать")} hint={t("По пункту на строку.")} error={errors.doList}>
             <textarea
               ref={doRef}
               id={id("doList")}
@@ -340,7 +350,7 @@ export function CardForm({
               value={doList}
               onChange={(e) => setDoList(e.target.value)}
               onInput={syncGuidanceHeights}
-              placeholder={"Говорите спокойно\nПомогите отойти от шума"}
+              placeholder={t("Говорите спокойно Помогите отойти от шума")}
               className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
               {...invalid("doList")}
             />
@@ -355,12 +365,12 @@ export function CardForm({
             >
               ✕
             </span>
-            <span className="text-xs font-bold uppercase tracking-wide text-danger-strong">Запрещено</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-danger-strong">{t("Запрещено")}</span>
           </div>
           <Field
             id={id("dontList")}
-            label="Чего не делать"
-            hint="По пункту на строку."
+            label={t("Чего не делать")}
+            hint={t("По пункту на строку.")}
             error={errors.dontList}
           >
             <textarea
@@ -371,7 +381,7 @@ export function CardForm({
               value={dontList}
               onChange={(e) => setDontList(e.target.value)}
               onInput={syncGuidanceHeights}
-              placeholder={"Не удерживайте за руки\nНе светите в глаза"}
+              placeholder={t("Не удерживайте за руки Не светите в глаза")}
               className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
               {...invalid("dontList")}
             />
@@ -409,7 +419,7 @@ export function CardForm({
 
       <div className="flex flex-wrap items-center justify-end gap-4">
         <Button type="submit" disabled={pending} className="min-h-14 w-full px-8 text-lg sm:w-auto">
-          {pending ? "Сохраняем…" : submitLabel}
+          {pending ? t("Сохраняем…") : submitLabel}
         </Button>
       </div>
     </form>

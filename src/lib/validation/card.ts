@@ -156,7 +156,7 @@ export const cardFormSchema = z
       .string()
       .trim()
       .default("")
-      .refine((v) => v === "" || /^[0-9]{4,8}$/.test(v), "ПИН — от 4 до 8 цифр"),
+      .refine((v) => v === "" || /^[0-9]{6,8}$/.test(v), "ПИН — от 6 до 8 цифр"),
     removePin: z.boolean(),
     medicAccess: z.enum(MEDIC_ACCESS_MODES, "Выберите, как медик откроет данные"),
     seizureTimer: z

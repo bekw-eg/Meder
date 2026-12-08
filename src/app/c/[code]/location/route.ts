@@ -3,7 +3,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { prepareLocationNotification } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit, refundLimit, type LimitName } from "@/lib/rate-limit";
-import { scanSessionHash } from "@/lib/scan-session";
+import { readLocationScanToken, SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deliverQueuedTelegram } from "@/lib/telegram/outbox";
 
@@ -16,20 +16,18 @@ export const dynamic = "force-dynamic";
  */
 const bodySchema = z.object({
   scanId: z.uuid(),
+  token: z.string().max(128).optional(),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   accuracy: z.number().min(0).max(100_000).nullable().optional(),
 });
 
-// Отправить координаты можно в течение часа после открытия карточки.
-const SCAN_TTL_MS = 60 * 60 * 1000;
-
 export async function POST(request: Request, ctx: RouteContext<"/c/[code]/location">) {
   const { code } = await ctx.params;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
-  const { scanId, lat, lng } = parsed.data;
-  const sessionHash = scanSessionHash(request.headers);
+  const { scanId, token, lat, lng } = parsed.data;
+  const sessionHash = token ? readLocationScanToken(code, scanId, token) : scanSessionHash(request.headers);
   if (!sessionHash) return json({ error: "scan_required" }, 403);
   const accuracy = parsed.data.accuracy ?? null;
 
@@ -76,8 +74,6 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
     return null;
   });
   if (!prepared) return unavailable();
-  // Задания собраны только если потолок срочных уведомлений разрешил отправку.
-  if ("jobs" in prepared) charged.push(["urgentCard", loaded.card.id]);
 
   const { data: saved, error } = await admin.rpc("save_scan_location", {
     p_scan_id: scanId,

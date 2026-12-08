@@ -128,14 +128,33 @@ export async function logScan(
   }
 }
 
-/** Атомарная проверка лимита: не более 5 попыток ПИН за 15 минут на карточку. */
-export async function registerPinAttempt(cardId: string): Promise<"allowed" | "limited" | "error"> {
+export interface PinAttempt {
+  status: "allowed" | "limited" | "error";
+  /** Сколько попыток (с этой) за окно; 0, если неизвестно. */
+  attempts: number;
+}
+
+/**
+ * Атомарный общий потолок попыток ПИН на карточку: не более maxPerDay за сутки.
+ * Лимит одного клиента (5 за 15 минут) проверяется отдельно в роуте.
+ */
+export async function registerPinAttempt(cardId: string, maxPerDay: number): Promise<PinAttempt> {
   const admin = createAdminClient();
-  const { data, error } = await admin.rpc("try_pin_attempt", { p_card_id: cardId });
+  const { data, error } = await admin.rpc("try_pin_attempt", {
+    p_card_id: cardId,
+    p_max: maxPerDay,
+    p_window: "1 day",
+  });
   if (error) {
     console.error("[public-card] pin attempt failed", error.message);
     // Если не можем проверить лимит — не пускаем (fail closed).
-    return "error";
+    return { status: "error", attempts: 0 };
   }
-  return data === true ? "allowed" : "limited";
+  if (data !== true) return { status: "limited", attempts: maxPerDay };
+  const { count } = await admin
+    .from("pin_attempts")
+    .select("card_id", { count: "exact", head: true })
+    .eq("card_id", cardId)
+    .gt("attempted_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+  return { status: "allowed", attempts: count ?? 0 };
 }

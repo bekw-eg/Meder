@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import Link from "next/link";
 import { useActionState, useRef, useState, type KeyboardEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
@@ -17,6 +18,7 @@ export function AuthForms({
   linkError: "confirm" | "reset" | null;
   initialMode?: Mode;
 }) {
+  const t = useOwnerTranslator();
   const [mode, setMode] = useState<Mode>(initialMode);
   const signinTabRef = useRef<HTMLButtonElement>(null);
   const signupTabRef = useRef<HTMLButtonElement>(null);
@@ -55,13 +57,13 @@ export function AuthForms({
     <div>
       <div
         role="tablist"
-        aria-label="Вход или регистрация"
+        aria-label={t("Вход или регистрация")}
         className="grid grid-cols-2 gap-1.5 rounded-full border-[1.5px] border-rule bg-paper-2 p-1"
       >
         {(
           [
-            ["signin", "Войти"],
-            ["signup", "Регистрация"],
+            ["signin", t("Войти")],
+            ["signup", t("Регистрация")],
           ] as const
         ).map(([value, label]) => {
           const active = mode === value;
@@ -91,14 +93,11 @@ export function AuthForms({
 
       {linkError ? (
         <div className="mt-5">
-          <Alert>
-            Ссылка из письма устарела или уже использована.{" "}
+          <Alert>{t("Ссылка из письма устарела или уже использована.")}{" "}
             {linkError === "reset" ? (
-              <Link href="/login/forgot" className="underline decoration-2 underline-offset-4">
-                Запросить новую ссылку для пароля
-              </Link>
+              <Link href="/login/forgot" className="underline decoration-2 underline-offset-4">{t("Запросить новую ссылку для пароля")}</Link>
             ) : (
-              "Войдите или зарегистрируйтесь заново."
+              t("Войдите или зарегистрируйтесь заново.")
             )}
           </Alert>
         </div>
@@ -112,13 +111,14 @@ export function AuthForms({
 }
 
 function SignInForm({ next }: { next: string }) {
+  const t = useOwnerTranslator();
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
   const hasError = Boolean(state.error);
 
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
-      {state.error ? <Alert id="signin-error">{state.error}</Alert> : null}
+      {state.error ? <Alert id="signin-error">{t(state.error)}</Alert> : null}
       <Field id="signin-email" label="Email">
         <input
           id="signin-email"
@@ -132,7 +132,7 @@ function SignInForm({ next }: { next: string }) {
           className={inputStyles}
         />
       </Field>
-      <Field id="signin-password" label="Пароль">
+      <Field id="signin-password" label={t("Пароль")}>
         <PasswordInput
           id="signin-password"
           name="password"
@@ -144,31 +144,30 @@ function SignInForm({ next }: { next: string }) {
         />
       </Field>
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Входим…" : "Войти"}
+        {pending ? t("Входим…") : t("Войти")}
       </Button>
       <p className="pt-1 text-center">
         <Link
           href="/login/forgot"
           className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
-        >
-          Забыли пароль?
-        </Link>
+        >{t("Забыли пароль?")}</Link>
       </p>
     </form>
   );
 }
 
 function SignUpForm() {
+  const t = useOwnerTranslator();
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   const hasError = Boolean(state.error);
 
   if (state.message) {
-    return <Alert tone="success">{state.message}</Alert>;
+    return <Alert tone="success">{t(state.message)}</Alert>;
   }
   return (
     <form action={action} className="space-y-4">
-      {state.error ? <Alert id="signup-error">{state.error}</Alert> : null}
-      <Field id="signup-name" label="Как к вам обращаться" hint="Необязательно. Видите только вы.">
+      {state.error ? <Alert id="signup-error">{t(state.error)}</Alert> : null}
+      <Field id="signup-name" label={t("Как к вам обращаться")} hint={t("Необязательно. Видите только вы.")}>
         <input
           id="signup-name"
           name="displayName"
@@ -192,7 +191,7 @@ function SignUpForm() {
           className={inputStyles}
         />
       </Field>
-      <Field id="signup-password" label="Пароль" hint="Минимум 8 символов.">
+      <Field id="signup-password" label={t("Пароль")} hint={t("Минимум 8 символов.")}>
         <PasswordInput
           id="signup-password"
           name="password"
@@ -203,18 +202,15 @@ function SignUpForm() {
           aria-describedby={hasError ? "signup-password-hint signup-error" : "signup-password-hint"}
         />
       </Field>
-      <p className="text-sm font-medium text-muted">
-        Регистрируясь, вы соглашаетесь с{" "}
+      <p className="text-sm font-medium text-muted">{t("Регистрируясь, вы соглашаетесь с")}{" "}
         <Link
           href="/privacy"
           className="font-bold text-ink underline decoration-accent/60 decoration-2 underline-offset-4 hover:text-accent"
-        >
-          политикой конфиденциальности
-        </Link>
+        >{t("политикой конфиденциальности")}</Link>
         .
       </p>
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? "Создаём…" : "Создать аккаунт"}
+        {pending ? t("Создаём…") : t("Создать аккаунт")}
       </Button>
     </form>
   );

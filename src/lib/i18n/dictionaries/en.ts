@@ -11,7 +11,6 @@ export const en: Dictionary = {
     language: "Language",
     login: "Sign in",
     backHome: "← Back to home",
-    dashboardRuOnly: "The parent dashboard is currently available in Russian only.",
     accountDeleted: "Your account and all cards have been permanently deleted.",
   },
   landing: {
@@ -95,7 +94,7 @@ export const en: Dictionary = {
     pageTitle: "Emergency card",
     badge: "Emergency card · Meder",
     medicJump: "For medics ↓",
-    previewBanner: "Owner preview (not logged).",
+    previewBanner: "Owner preview: this visit is not logged, and no notifications or location are sent.",
     photoAlt: "Photo: {name}",
     call: "Call: {name}",
     missingTitle: "This person is missing — family is searching",
@@ -224,6 +223,9 @@ export const en: Dictionary = {
     locating: "Finding your location…",
     sending: "Sending…",
     sentLabel: "Location sent",
+    previewHint:
+      "This is how the button looks to someone who scans the QR. In the owner preview no location is sent — test it from another phone that is not signed in.",
+    unavailableHint: "We could not register this card visit. Call a contact or try reloading the page later.",
     hint: "Sent once after browser permission.",
     messages: {
       delivered:
@@ -346,7 +348,7 @@ export const en: Dictionary = {
       {
         title: "How long we keep data",
         paragraphs: [
-          "The card and access log are kept until you delete them. Counter records older than a day are cleared during some requests to the counter, so they may be kept longer. After deletion, data may remain temporarily in database backups if the hosting provider creates them.",
+          "The card and access log are kept until you delete them. An hourly job removes coordinates and their accuracy after 30 days. Counter records older than a day are cleared during some requests to the counter, so they may be kept longer. Records of undelivered Telegram notifications (who and why, without the message text) are kept for 30 days. Encrypted database backups are kept for 30 days: after deletion, data remains in them until that period ends.",
         ],
       },
       {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -42,10 +43,11 @@ const TABS: { href: string; label: string; match: (path: string) => boolean; ico
 ];
 
 export function DashboardTabs({ className = "" }: { className?: string }) {
+  const t = useOwnerTranslator();
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Разделы кабинета" className={className}>
+    <nav aria-label={t("Разделы кабинета")} className={className}>
       <ul className="flex w-full items-center rounded-full border border-paper/20 bg-paper/10 p-0.5 sm:w-auto">
         {TABS.map((tab) => {
           const active = tab.match(pathname);
@@ -70,7 +72,7 @@ export function DashboardTabs({ className = "" }: { className?: string }) {
                 >
                   {tab.icon}
                 </svg>
-                {tab.label}
+                {t(tab.label)}
               </Link>
             </li>
           );

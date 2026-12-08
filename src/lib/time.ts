@@ -16,3 +16,8 @@ export function formatAstana(value: string | Date): string {
   const date = typeof value === "string" ? new Date(value) : value;
   return astanaFormat.format(date).replace(",", "");
 }
+
+/** Момент «days суток назад» в ISO — для фильтров «за последние N дней». */
+export function isoDaysAgo(days: number, now: number = Date.now()): string {
+  return new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+}

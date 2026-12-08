@@ -1,3 +1,4 @@
+import { getOwnerTranslator } from "@/lib/i18n/server";
 import { normalizeCommunicator } from "@/lib/communicator";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,9 +14,13 @@ import { CardForm, type CardFormInitial } from "../../card-form";
 import { DeleteCardButton } from "./delete-card-button";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Карточка" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getOwnerTranslator();
+  return { title: t("Карточка") };
+}
 
 export default async function EditCardPage({ params, searchParams }: PageProps<"/dashboard/cards/[id]/edit">) {
+  const t = await getOwnerTranslator();
   const { id } = await params;
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
@@ -75,58 +80,46 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   return (
     <div className="space-y-10">
       <div>
-        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">
-          ← Мои карточки
-        </ButtonLink>
+        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl text-ink sm:text-3xl">{card.person_name}</h1>
           {card.is_active ? (
-            <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">QR активен</span>
+            <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">{t("QR активен")}</span>
           ) : (
-            <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">
-              QR отключён — по коду карточка не открывается.
-            </span>
+            <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">{t("QR отключён — по коду карточка не открывается.")}</span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">
-            QR, печать, перевыпуск
-          </ButtonLink>
+          <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">{t("QR, печать, перевыпуск")}</ButtonLink>
           {card.is_active ? (
             <ButtonLink
               href={`/c/${card.public_code}`}
               target="_blank"
               variant="ghost"
               className="min-h-11 px-4 text-sm"
-            >
-              Посмотреть, как видят по QR ↗
-            </ButtonLink>
+            >{t("Посмотреть, как видят по QR ↗")}</ButtonLink>
           ) : null}
         </div>
       </div>
 
-      {saved === "created" ? <Alert tone="success">Карточка создана.</Alert> : null}
-      {saved === "updated" ? <Alert tone="success">Изменения сохранены.</Alert> : null}
+      {saved === "created" ? <Alert tone="success">{t("Карточка создана.")}</Alert> : null}
+      {saved === "updated" ? <Alert tone="success">{t("Изменения сохранены.")}</Alert> : null}
 
       <section aria-labelledby="log-title">
-        <h2 id="log-title" className="font-display text-xl text-ink">
-          Журнал открытий
-        </h2>
+        <h2 id="log-title" className="font-display text-xl text-ink">{t("Журнал открытий")}</h2>
         <div className="mt-4">
           <ScanLog rows={scans ?? []} />
         </div>
       </section>
 
       <section aria-labelledby="edit-title" className="sticker-rule pt-8">
-        <h2 id="edit-title" className="font-display text-xl text-ink">
-          Данные карточки
-        </h2>
+        <h2 id="edit-title" className="font-display text-xl text-ink">{t("Данные карточки")}</h2>
         <div className="mt-6">
           <CardForm
             key={card.updated_at}
             action={boundUpdate}
             initial={initial}
-            submitLabel="Сохранить изменения"
+            submitLabel={t("Сохранить изменения")}
             telegramLinked={telegramLinked}
           />
         </div>
@@ -136,12 +129,8 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         aria-labelledby="danger-title"
         className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 sm:p-6"
       >
-        <h2 id="danger-title" className="font-display text-xl text-danger-strong">
-          Удалить карточку
-        </h2>
-        <p className="mt-1.5 text-sm font-medium text-ink">
-          Удалит карточку и журнал навсегда, QR-код перестанет работать.
-        </p>
+        <h2 id="danger-title" className="font-display text-xl text-danger-strong">{t("Удалить карточку")}</h2>
+        <p className="mt-1.5 text-sm font-medium text-ink">{t("Удалит карточку и журнал навсегда, QR-код перестанет работать.")}</p>
         <div className="mt-4">
           <DeleteCardButton cardId={card.id} />
         </div>

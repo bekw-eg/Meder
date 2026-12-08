@@ -21,6 +21,17 @@ export const LIMITS = {
   locationCard: { max: 20, windowS: 10 * 60 },
   /** Срочные уведомления по карточке: дальше — одно сообщение «слишком много» и тишина. */
   urgentCard: { max: 30, windowS: 60 * 60 },
+  /**
+   * Доля одного клиента в потолке urgentCard: один человек (один адрес) не
+   * может в одиночку исчерпать срочные тревоги карточки и заглушить настоящую.
+   */
+  urgentClient: { max: 8, windowS: 60 * 60 },
+  /** Ввод ПИН с одного клиента. Общий потолок по карточке — try_pin_attempt (сутки). */
+  pin: { max: 5, windowS: 15 * 60 },
+  /** Предупреждение владельцу о неверных ПИН — не чаще раза в час на карточку. */
+  pinAlert: { max: 1, windowS: 60 * 60 },
+  /** Предупреждение команде о сбое очереди — не чаще раза в час. */
+  teamAlert: { max: 1, windowS: 60 * 60 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;
@@ -40,7 +51,10 @@ export function clientIp(headers: Headers): string {
  * восстановить адрес без секрета. Записи старше суток удаляются при части
  * обращений к счётчику.
  */
-export function clientKey(headers: Headers, secret = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""): string {
+export function clientKey(
+  headers: Headers,
+  secret = process.env.RATE_LIMIT_HMAC_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "",
+): string {
   return createHmac("sha256", `meder-rate:${secret}`).update(clientIp(headers)).digest("base64url").slice(0, 22);
 }
 
@@ -66,6 +80,26 @@ export async function hitLimit(name: LimitName, ...parts: string[]): Promise<Rat
   } catch (err) {
     console.error("[rate-limit] check failed", err instanceof Error ? err.message : err);
     return "allowed";
+  }
+}
+
+/**
+ * Как hitLimit, но при ошибке базы запрещает (fail closed). Для ПИН-кода:
+ * лучше временно не пустить медика по ПИН, чем снять защиту от перебора.
+ */
+export async function hitLimitStrict(name: LimitName, ...parts: string[]): Promise<RateResult | "error"> {
+  const { max, windowS } = LIMITS[name];
+  try {
+    const { data, error } = await createAdminClient().rpc("rate_limit_hit", {
+      p_key: [name, ...parts].join(":"),
+      p_max: max,
+      p_window_s: windowS,
+    });
+    if (error) throw error;
+    return rateResult(Number(data), max);
+  } catch (err) {
+    console.error("[rate-limit] strict check failed", err instanceof Error ? err.message : err);
+    return "error";
   }
 }
 

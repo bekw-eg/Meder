@@ -20,7 +20,6 @@ export interface Dictionary {
     language: string;
     login: string;
     backHome: string;
-    dashboardRuOnly: string;
     accountDeleted: string;
   };
   landing: {
@@ -174,6 +173,9 @@ export interface Dictionary {
     sending: string;
     sentLabel: string;
     hint: string;
+    /** Предпросмотр владельца: почему кнопка не активна. */
+    previewHint: string;
+    unavailableHint: string;
     messages: {
       delivered: string;
       queued: string;

@@ -34,6 +34,8 @@ export async function CardScreen({
   medicAccess = "pin",
   breakGlassAvailable = true,
   scanId = null,
+  locationToken,
+  locationUnavailable = false,
   ownerPreview = false,
   missing = false,
   seizureMinutes = null,
@@ -46,6 +48,8 @@ export async function CardScreen({
   /** false — экстренный доступ выбран, но уведомления не подключены: кнопки нет. */
   breakGlassAvailable?: boolean;
   scanId?: string | null;
+  locationToken?: string | null;
+  locationUnavailable?: boolean;
   ownerPreview?: boolean;
   /** Режим «Пропал»: призыв наверху, геопозиция сразу под звонком. */
   missing?: boolean;
@@ -62,13 +66,21 @@ export async function CardScreen({
   const callLabel = primary
     ? `${fmt(t.call, { name: primary.name })}${primary.relation ? ` (${primary.relation})` : ""}`
     : "";
-  const showLocation = Boolean(scanId || demo?.locationDemoMessage);
+  const showLocation = Boolean(scanId || demo?.locationDemoMessage || ownerPreview || locationUnavailable);
   const timerMinutes = demo ? DEFAULT_SEIZURE_MINUTES : seizureMinutes;
   const hasCommunicator = communicator.length > 0;
   const messageText = fmt(t.messageText, { name: view.personName });
   const whatsappLink = primary ? whatsappHref(primary.phone, messageText) : null;
   const locationButton = (
-    <LocationButton code={code} scanId={scanId} labels={dict.location} demoMessage={demo?.locationDemoMessage} />
+    <LocationButton
+      code={code}
+      scanId={scanId}
+      token={locationToken}
+      unavailable={locationUnavailable}
+      labels={dict.location}
+      demoMessage={demo?.locationDemoMessage}
+      preview={ownerPreview && !demo}
+    />
   );
 
   const screen = (
@@ -118,7 +130,7 @@ export async function CardScreen({
           </p>
           <a
             href="#medic-panel"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/30 bg-brand-soft px-3 py-1 text-xs font-bold text-accent-deep transition-colors hover:border-accent/55 hover:bg-accent-2 sm:text-sm"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/30 bg-brand-soft px-3 py-1 text-xs font-bold text-accent-deep transition-colors hover:border-accent/55 hover:bg-accent-2 sm:text-sm"
           >
             <ShieldIcon className="size-3.5 shrink-0" />
             <span>{t.medicJump}</span>

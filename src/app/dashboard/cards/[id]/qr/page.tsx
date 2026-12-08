@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
@@ -18,7 +19,10 @@ import { PrintButton, QrControls } from "./qr-controls";
 import { Sticker } from "./sticker";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "QR для печати" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getOwnerTranslator();
+  return { title: t("QR для печати") };
+}
 
 const DONE_MESSAGES: Record<string, string> = {
   created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
@@ -33,12 +37,14 @@ function qrHref(cardId: string, sheet: boolean, options: StickerOptions, lang: S
   if (sheet) query.set("layout", "sheet");
   if (lang !== "bilingual") query.set("lang", lang);
   if (options.name) query.set("name", "1");
-  if (options.phoneIndex !== null) query.set("phone", String(options.phoneIndex));
+  // Пустой phone — «не печатать»: без параметра по умолчанию печатается главный номер.
+  query.set("phone", options.phoneIndex === null ? "" : String(options.phoneIndex));
   const qs = query.toString();
   return `/dashboard/cards/${cardId}/qr${qs ? `?${qs}` : ""}`;
 }
 
 export default async function QrPage({ params, searchParams }: PageProps<"/dashboard/cards/[id]/qr">) {
+  const t = await getOwnerTranslator();
   const { id } = await params;
   const query = await searchParams;
   const { done, layout } = query;
@@ -56,64 +62,53 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   return (
     <div className="space-y-9">
       <div className="no-print">
-        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">
-          ← Мои карточки
-        </ButtonLink>
-        <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">QR для печати: {card.person_name}</h1>
+        <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
+        <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">{t("QR для печати:") + " "}{card.person_name}</h1>
       </div>
 
       {message ? (
         <div className="no-print">
-          <Alert tone={done === "revoked" ? "info" : "success"}>{message}</Alert>
+          <Alert tone={done === "revoked" ? "info" : "success"}>{t(message)}</Alert>
         </div>
       ) : null}
 
       {!card.is_active ? (
         <div className="no-print">
-          <Alert>
-            QR сейчас отключён: по этому коду карточка не откроется. Включите его ниже,
-            прежде чем печатать.
-          </Alert>
+          <Alert>{t("QR сейчас отключён: по этому коду карточка не откроется. Включите его ниже, прежде чем печатать.")}</Alert>
         </div>
       ) : null}
 
       <section aria-labelledby="print-title" className="space-y-4">
         <div className="no-print flex flex-wrap items-center justify-between gap-3">
-          <h2 id="print-title" className="font-display text-xl text-ink">
-            Печать
-          </h2>
-          <nav aria-label="Макет печати" className="flex flex-wrap gap-2.5">
+          <h2 id="print-title" className="font-display text-xl text-ink">{t("Печать")}</h2>
+          <nav aria-label={t("Макет печати")} className="flex flex-wrap gap-2.5">
             <Link
               href={qrHref(card.id, false, options, lang)}
               aria-current={!sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 !sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
               }`}
-            >
-              Одна наклейка 7 см
-            </Link>
+            >{t("Одна наклейка 7 см")}</Link>
             <Link
               href={qrHref(card.id, true, options, lang)}
               aria-current={sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
               }`}
-            >
-              Лист A4: 12 наклеек
-            </Link>
+            >{t("Лист A4: 12 наклеек")}</Link>
           </nav>
         </div>
 
         <form method="get" className="no-print sticker-card space-y-5 p-5">
           {sheet ? <input type="hidden" name="layout" value="sheet" /> : null}
           <fieldset>
-            <legend className="font-display text-lg text-ink">Язык наклейки</legend>
+            <legend className="font-display text-lg text-ink">{t("Язык наклейки")}</legend>
             <div className="mt-2.5 flex flex-wrap gap-4">
               {(
                 [
-                  ["bilingual", "Қазақша + Русский (рекомендуем)"],
-                  ["ru", "Только русский"],
-                  ["kk", "Тек қазақша"],
+                  ["bilingual", t("Қазақша + Русский (рекомендуем)")],
+                  ["ru", t("Только русский")],
+                  ["kk", t("Тек қазақша")],
                 ] as const
               ).map(([value, label]) => (
                 <label key={value} className="flex cursor-pointer items-center gap-2 font-semibold text-ink">
@@ -130,20 +125,18 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
             </div>
           </fieldset>
           <fieldset className="border-t border-rule pt-4">
-            <legend className="font-display text-lg text-ink">Текст на самой наклейке (работает без интернета)</legend>
+            <legend className="font-display text-lg text-ink">{t("Текст на самой наклейке (работает без интернета)")}</legend>
             <label className="mt-2.5 flex items-center gap-2.5 font-semibold text-ink">
-              <input type="checkbox" name="name" value="1" defaultChecked={options.name !== null} className="size-5 accent-accent" />
-              Имя: «{firstName(card.person_name)}»
+              <input type="checkbox" name="name" value="1" defaultChecked={options.name !== null} className="size-5 accent-accent" />{t("Имя: «")}{firstName(card.person_name)}»
             </label>
           </fieldset>
           {contacts.length > 0 ? (
             <fieldset>
-              <legend className="font-semibold text-ink">Запасной номер</legend>
+              <legend className="font-semibold text-ink">{t("Запасной номер")}</legend>
+              <p className="mt-1 text-sm font-medium text-muted">{t("Помогает, если у нашедшего нет интернета или сайт не открылся. Этот номер и так видит каждый, кто отсканирует QR.")}</p>
               <div className="mt-2 space-y-2">
                 <label className="flex items-center gap-2.5 font-medium text-ink">
-                  <input type="radio" name="phone" value="" defaultChecked={options.phoneIndex === null} className="size-5 accent-accent" />
-                  Не печатать
-                </label>
+                  <input type="radio" name="phone" value="" defaultChecked={options.phoneIndex === null} className="size-5 accent-accent" />{t("Не печатать")}</label>
                 {contacts.map((c, i) => (
                   <label key={`${c.phone}-${i}`} className="flex items-center gap-2.5 font-medium text-ink">
                     <input
@@ -159,9 +152,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
               </div>
             </fieldset>
           ) : null}
-          <button type="submit" className="sticker-btn sticker-btn-secondary min-h-11 px-4 py-1.5 text-sm">
-            Обновить наклейку
-          </button>
+          <button type="submit" className="sticker-btn sticker-btn-secondary min-h-11 px-4 py-1.5 text-sm">{t("Обновить наклейку")}</button>
         </form>
 
         <div className="print-area sticker-card overflow-x-auto bg-paper-2 p-5 sm:p-7">
@@ -180,39 +171,26 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
         <div className="no-print flex flex-wrap gap-3">
           <PrintButton />
-          <a href={`/dashboard/cards/${card.id}/qr/png`} className="sticker-btn sticker-btn-secondary">
-            Скачать PNG (1200 × 1200)
-          </a>
+          <a href={`/dashboard/cards/${card.id}/qr/png`} className="sticker-btn sticker-btn-secondary">{t("Скачать PNG (1200 × 1200)")}</a>
         </div>
-        <p className="no-print text-sm font-medium text-muted">
-          Для PDF выберите «Сохранить как PDF» в окне печати. После печати проверьте QR камерой.
-        </p>
+        <p className="no-print text-sm font-medium text-muted">{t("Для PDF выберите «Сохранить как PDF» в окне печати. После печати проверьте QR камерой.")}</p>
       </section>
 
       <section aria-labelledby="link-title" className="no-print sticker-rule pt-7">
-        <h2 id="link-title" className="font-display text-xl text-ink">
-          Ссылка в коде
-        </h2>
+        <h2 id="link-title" className="font-display text-xl text-ink">{t("Ссылка в коде")}</h2>
         <p className="sticker-card mt-3 break-all p-4 font-mono text-sm font-bold text-ink">
           {url}
         </p>
       </section>
 
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
-        <h2 id="nfc-title" className="font-display text-xl text-ink">
-          NFC-метка
-        </h2>
-        <p className="max-w-2xl text-base font-medium text-muted">
-          Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. На метку
-          записывается та же ссылка с пометкой NFC, чтобы в журнале было видно, чем открыли карточку.
-        </p>
+        <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
+        <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. На метку записывается та же ссылка с пометкой NFC, чтобы в журнале было видно, чем открыли карточку.")}</p>
         <NfcWriter url={nfcUrl(url)} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
-        <h2 id="manage-title" className="font-display text-xl text-ink">
-          Если наклейку потеряли или украли
-        </h2>
+        <h2 id="manage-title" className="font-display text-xl text-ink">{t("Если наклейку потеряли или украли")}</h2>
         <QrControls cardId={card.id} isActive={card.is_active} />
       </section>
     </div>

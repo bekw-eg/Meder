@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { CARD_TEMPLATES } from "@/lib/card-templates";
+import { getCardTemplates } from "@/lib/card-templates";
+import { LOCALES } from "@/lib/i18n";
 import { parseCardForm } from "@/lib/validation/card";
 
 describe("шаблоны карточек для родителей", () => {
-  it("каждый шаблон проходит серверную валидацию формы", () => {
-    expect(CARD_TEMPLATES.length).toBeGreaterThanOrEqual(4);
+  it.each(LOCALES)("шаблоны %s проходят серверную валидацию формы", (locale) => {
+    const templates = getCardTemplates(locale);
+    expect(templates.length).toBeGreaterThanOrEqual(4);
 
-    for (const tpl of CARD_TEMPLATES) {
+    for (const tpl of templates) {
       const fd = new FormData();
       fd.set("personName", "Тест");
       fd.set("summary", tpl.summary);
       fd.set("doList", tpl.doList);
       fd.set("dontList", tpl.dontList);
       fd.set("flags", JSON.stringify(tpl.flags));
+      fd.set("rescueMeds", tpl.rescueMeds);
       fd.set("contacts", JSON.stringify([{ name: "Мама", relation: "мама", phone: "+7 700 000 00 01" }]));
       fd.set("medicAccess", "break_glass");
       fd.set("seizureTimer", tpl.seizureTimer === null ? "" : String(tpl.seizureTimer));

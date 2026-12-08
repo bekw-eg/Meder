@@ -3,7 +3,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isTelegramConfigured, sendLocation, sendMessage } from "./api";
+import { isTelegramConfigured, sendLocation, sendMessageResult } from "./api";
 
 export type TelegramDelivery = {
   text: string;
@@ -11,27 +11,47 @@ export type TelegramDelivery = {
   location?: { lat: number; lng: number; accuracyM: number | null };
 };
 
-function encryptionKey(): Buffer {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) throw new Error("Telegram outbox has no server key");
-  return createHmac("sha256", secret).update("meder:telegram-outbox:v1").digest();
+/**
+ * Ключи шифрования очереди, первый — текущий. TELEGRAM_OUTBOX_KEY отделяет
+ * очередь от ключа Supabase: ротация SUPABASE_SERVICE_ROLE_KEY больше не
+ * делает задания нечитаемыми. При смене TELEGRAM_OUTBOX_KEY старое значение
+ * кладут в TELEGRAM_OUTBOX_KEY_PREVIOUS хотя бы на 30 минут (срок жизни
+ * задания). SUPABASE_SERVICE_ROLE_KEY остаётся последним вариантом для
+ * заданий, созданных до появления отдельного ключа.
+ */
+export function outboxKeys(): Buffer[] {
+  const secrets = [
+    process.env.TELEGRAM_OUTBOX_KEY,
+    process.env.TELEGRAM_OUTBOX_KEY_PREVIOUS,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+  ].filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index);
+  if (secrets.length === 0) throw new Error("Telegram outbox has no server key");
+  return secrets.map((secret) => createHmac("sha256", secret).update("meder:telegram-outbox:v1").digest());
 }
 
 function seal(payload: TelegramDelivery, id: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const cipher = createCipheriv("aes-256-gcm", outboxKeys()[0], iv);
   cipher.setAAD(Buffer.from(id));
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64url");
 }
 
-function unseal(envelope: string, id: string): TelegramDelivery {
+/** null — ни один ключ не подошёл: задание повторять бессмысленно. */
+export function unseal(envelope: string, id: string): TelegramDelivery | null {
   const bytes = Buffer.from(envelope, "base64url");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), bytes.subarray(0, 12));
-  decipher.setAAD(Buffer.from(id));
-  decipher.setAuthTag(bytes.subarray(12, 28));
-  const content = Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
-  return JSON.parse(content.toString("utf8")) as TelegramDelivery;
+  for (const key of outboxKeys()) {
+    try {
+      const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12));
+      decipher.setAAD(Buffer.from(id));
+      decipher.setAuthTag(bytes.subarray(12, 28));
+      const content = Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
+      return JSON.parse(content.toString("utf8")) as TelegramDelivery;
+    } catch {
+      // Следующий ключ: тег GCM не совпал.
+    }
+  }
+  return null;
 }
 
 export function buildTelegramBatch(cardId: string, chats: number[], payload: TelegramDelivery) {
@@ -71,8 +91,23 @@ export async function deliverQueuedTelegram(batch?: string): Promise<{ attempted
 
   const results = await Promise.allSettled(jobs.map(async (job) => {
     const payload = unseal(job.envelope, job.id);
-    const sent = await sendMessage(job.chat_id, payload.text, { silent: payload.silent });
-    if (!sent) return false;
+    if (!payload) {
+      // Ключ шифрования сменили без TELEGRAM_OUTBOX_KEY_PREVIOUS: не крутим
+      // задание до истечения, а сразу записываем в недоставленные.
+      console.error("[telegram-outbox] job could not be decrypted");
+      await admin.rpc("fail_telegram_job", { p_job_id: job.id, p_reason: "undecryptable" });
+      return false;
+    }
+    const sent = await sendMessageResult(job.chat_id, payload.text, { silent: payload.silent });
+    if (sent === "blocked") {
+      // Бот заблокирован или чат удалён: отвязываем чат. Без чатов экстренный
+      // доступ без кода отключается, а владелец видит причину в кабинете.
+      console.error("[telegram-outbox] chat is unreachable, unlinking");
+      const { error: dropError } = await admin.rpc("drop_blocked_telegram_chat", { p_chat_id: job.chat_id });
+      if (dropError) console.error("[telegram-outbox] unlink failed");
+      return false;
+    }
+    if (sent !== "sent") return false;
 
     // После отправки текста в нём уже есть ссылка на координаты. Отдельный пин
     // карты не должен становиться причиной повторной отправки того же текста.
@@ -90,4 +125,27 @@ export async function deliverQueuedTelegram(batch?: string): Promise<{ attempted
     console.warn("[telegram-outbox] deliveries left for retry", results.length - delivered);
   }
   return { attempted: jobs.length, delivered };
+}
+
+export interface OutboxHealth {
+  pending: number;
+  oldestPendingS: number;
+  /** Просроченные и нерасшифрованные задания за час (без заблокированных чатов). */
+  failuresLastHour: number;
+}
+
+/** Состояние очереди для планировщика и мониторинга. */
+export async function outboxHealth(): Promise<OutboxHealth> {
+  const { data, error } = await createAdminClient().rpc("telegram_outbox_health").single();
+  if (error) throw new Error("Telegram outbox health failed", { cause: error });
+  return {
+    pending: data.pending,
+    oldestPendingS: data.oldest_pending_s,
+    failuresLastHour: data.failures_last_hour,
+  };
+}
+
+/** Очередь стоит дольше 15 минут или за час есть недоставленные по нашей вине. */
+export function isOutboxHealthy(health: OutboxHealth): boolean {
+  return health.oldestPendingS <= 15 * 60 && health.failuresLastHour === 0;
 }
