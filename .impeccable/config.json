@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "docs/submission/lean-canvas.html"
+        ],
+        "createdAt": "2026-12-06T13:23:07.535Z",
+        "reason": "Claude: print-only A4 document title set at 13pt, matching the reference PDF format; no viewport/hero"
+      }
+    ]
+  }
+}
