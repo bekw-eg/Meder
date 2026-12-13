@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "QR-наклейка или браслет для человека с особыми потребностями: любой, кто отсканирует код, увидит, что делать и кому позвонить.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f7f6f2",
-    theme_color: "#10171e",
+    background_color: "#faf9f4",
+    theme_color: "#faf9f4",
     icons: [
       {
         src: "/favicon.ico",

@@ -1,41 +1,42 @@
-html,
-body {
-  overflow-x: clip;
+html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-block: 1rem var(--scroll-room, 2rem);
+  scrollbar-color: var(--color-line) var(--color-paper);
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-body);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  caret-color: var(--color-accent);
 }
 
-::selection {
-  background: var(--color-brand-soft);
-  color: var(--color-ink);
-}
+main, section, article, fieldset, form, input, textarea, select, button { min-width: 0; }
+a, button, summary, label { touch-action: manipulation; }
+a { text-underline-offset: .22em; }
+select, input, textarea { max-width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: 1; }
+summary { cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+::selection { background: var(--color-accent-2); color: var(--color-ink); }
 
-/* Instant visible focus ring for keyboard and switch-device navigation */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
-  transition: none;
 }
-
-header :focus-visible,
-.surface-dark :focus-visible {
-  outline-color: var(--color-focus-on-dark);
-}
+.surface-dark :focus-visible { outline-color: var(--color-focus-on-dark); }
 
 .font-display {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: var(--tracking-display);
   line-height: 1.15;
-  overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
 }
+
+button, summary { min-height: 3rem; }
