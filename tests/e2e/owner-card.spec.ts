@@ -43,6 +43,8 @@ test("карточки владельца открываются по QR для 
       await page.goto("/dashboard/cards/new");
       await page.getByRole("button", { name: scenario.template, exact: true }).click();
       await page.getByLabel("Имя человека", { exact: true }).fill(scenario.name);
+      await page.getByTestId("card-section-3").click();
+      await page.getByTestId("card-section-5").click();
       const contacts = page.getByRole("region", { name: "Кому звонить" });
       await contacts.getByLabel("Имя", { exact: true }).fill("Тестовый контакт");
       await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
@@ -143,6 +145,8 @@ test("устаревшая вкладка не затирает карточку
     await page.goto("/dashboard/cards/new");
     await page.getByRole("button", { name: "Эпилепсия", exact: true }).click();
     await page.getByLabel("Имя человека", { exact: true }).fill("Первая версия");
+    await page.getByTestId("card-section-3").click();
+    await page.getByTestId("card-section-5").click();
     const contacts = page.getByRole("region", { name: "Кому звонить" });
     await contacts.getByLabel("Имя", { exact: true }).fill("Тестовый контакт");
     await contacts.getByLabel("Телефон").fill("+7 700 000 00 00");
@@ -164,11 +168,13 @@ test("устаревшая вкладка не затирает карточку
     const staleTab = await context.newPage();
     await Promise.all([page.goto(editUrl), staleTab.goto(editUrl)]);
     await page.getByLabel("Имя человека", { exact: true }).fill("Сохранённая версия");
+    await page.getByTestId("card-section-5").click();
     await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await expect(page).toHaveURL(/\?saved=updated$/);
 
     await staleTab.getByLabel("Имя человека", { exact: true }).fill("Устаревшая версия");
+    await staleTab.getByTestId("card-section-5").click();
     await staleTab.locator('input[name="consent"]').check();
     await staleTab.getByRole("button", { name: "Сохранить изменения" }).click();
     await expect(staleTab.getByRole("alert").filter({ hasText: "Карточку уже изменили" })).toBeVisible();

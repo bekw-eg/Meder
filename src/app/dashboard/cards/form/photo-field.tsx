@@ -76,10 +76,10 @@ export function PhotoField({
 
   return (
     <div className="rounded-2xl border border-rule bg-paper p-4 sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div className="flex items-start gap-3">
         <label
           htmlFor={photoInputId}
-          className="group relative flex size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-line bg-surface transition-colors hover:border-accent"
+          className="group relative flex size-16 sm:size-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-[1.5px] border-line bg-surface transition-colors hover:border-accent"
           aria-label={displayedPhotoUrl ? t("Заменить фото") : t("Загрузить фото")}
         >
           {displayedPhotoUrl ? (

@@ -1,6 +1,13 @@
 import { fmt, type Locale } from "./index";
 
 const OWNER_TEXT: Record<string, readonly [en: string, kk: string]> = {
+  "Раздел {0} из {1}": ["Section {0} of {1}", "{0} / {1} бөлім"],
+  "Изменить": ["Edit", "Өңдеу"],
+  "Как видят по QR": ["View as scanned", "QR арқылы көру"],
+  "Открыть QR": ["Open QR", "QR-кодты ашу"],
+  "К карточкам": ["Go to cards", "Карточкаларға өту"],
+  "Памятка": ["Instructions", "Жадынама"],
+  "Email": ["Email", "Электрондық пошта"],
   "Выберите тип метки": ["Choose a tag type.", "Белгі түрін таңдаңыз."],
   "Укажите имя": ["Enter a name.", "Атын енгізіңіз."],
   "Слишком длинное имя": ["The name is too long.", "Аты тым ұзын."],

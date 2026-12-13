@@ -55,9 +55,9 @@ export function MedicOptionsSection({
   }
 
   return (
-    <section aria-labelledby={id("medic")} className="sticker-card space-y-6 p-5 sm:p-7">
+    <section aria-labelledby={id("medic")} className="space-y-6">
       <div className="space-y-4">
-        <h2 id={id("medic")} className="font-display border-b border-rule pb-4 text-lg text-ink sm:text-xl">{t("Доступ медика и инструменты")}</h2>
+        <h2 id={id("medic")} className="sr-only">{t("Доступ медика и инструменты")}</h2>
 
         <fieldset className="space-y-2.5">
           <legend className="sr-only">{t("Режим доступа медика")}</legend>
@@ -156,7 +156,7 @@ export function MedicOptionsSection({
       <fieldset className="space-y-2.5 border-t border-rule pt-5">
         <legend className="text-sm font-bold text-ink">{t("Картинки для общения")}</legend>
         <p className="text-sm text-muted">{t("Крупные пиктограммы, которые человек может показать пальцем.")}</p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="grid gap-2.5 min-[440px]:grid-cols-2 sm:grid-cols-3">
           {COMMUNICATOR_ITEMS.map((item) => (
             <label
               key={item}

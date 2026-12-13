@@ -32,10 +32,10 @@ export function ContactsSection({
   }
 
   return (
-    <section aria-labelledby={id("contacts")} className="sticker-card space-y-4 p-5 sm:p-7">
+    <section aria-labelledby={id("contacts")} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule pb-4">
         <div>
-          <h2 id={id("contacts")} className="font-display text-lg text-ink sm:text-xl">{t("Кому звонить")}</h2>
+          <h2 id={id("contacts")} className="sr-only">{t("Кому звонить")}</h2>
           <p className="mt-1 text-sm font-medium text-muted">{t("Первый номер виден всем по QR, остальные — медику.")}</p>
         </div>
       </div>

@@ -11,6 +11,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { StickyActionBar } from "@/components/layout";
+import { FormPart } from "./form/form-part";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import type { MedicAccessMode, MedicalFlagType } from "@/lib/card-view";
 import type { CardTemplate } from "@/lib/card-templates";
@@ -91,6 +93,8 @@ export function CardForm({
 }) {
   const t = useOwnerTranslator();
   const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
+  const [currentPart, setCurrentPart] = useState(1);
+  const formRef = useRef<HTMLFormElement>(null);
   const [flags, setFlags] = useState<FlagDraft[]>(initial.flags);
   const [contacts, setContacts] = useState<ContactDraft[]>(initial.contacts);
   const [previewName, setPreviewName] = useState(initial.personName);
@@ -206,6 +210,16 @@ export function CardForm({
     });
   }
 
+  useEffect(() => {
+    const form = formRef.current;
+    if (!state.errors || !form) return;
+    const invalid = form.querySelectorAll<HTMLDetailsElement>("details:has([aria-invalid=true], p.text-danger-strong, [role=alert])");
+    for (const part of invalid) part.open = true;
+    const target = form.querySelector<HTMLElement>("[aria-invalid=true]") ?? form.querySelector<HTMLElement>("[role=alert]");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  }, [state.errors]);
+
   function invalid(name: string) {
     return errors[name] ? { "aria-invalid": true as const, "aria-describedby": `${id(name)}-error` } : {};
   }
@@ -213,7 +227,12 @@ export function CardForm({
   return (
     <form
       noValidate
-      className="space-y-6"
+      ref={formRef}
+      className="card-editor"
+      onFocusCapture={(event) => {
+        const part = event.target.closest("details")?.dataset.part;
+        if (part) setCurrentPart(Number(part));
+      }}
       // Без автоматического сброса формы React: при ошибке ввод не теряется.
       onSubmit={(e) => {
         e.preventDefault();
@@ -229,199 +248,209 @@ export function CardForm({
 
       <TemplatesPicker headingId={id("templates")} appliedTemplate={appliedTemplate} onApply={applyTemplate} />
 
-      {/* 1. Основное */}
-      <section aria-labelledby={id("main")} className="sticker-card space-y-6 p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
-          <h2 id={id("main")} className="font-display text-lg text-ink sm:text-xl">{t("Основное — видят все")}</h2>
-          <span className="sticker-badge border-rule bg-paper text-xs text-muted">{t("Публичная карточка")}</span>
-        </div>
+      <FormPart number={1} title={t("Основное — видят все")}>
+        <section aria-labelledby={id("main")} className="space-y-5">
+          <h2 id={id("main")} className="sr-only">{t("Основное — видят все")}</h2>
 
-        <PhotoField
-          photoInputId={id("photo")}
-          showPhotoId={id("showPhoto")}
-          initialPhotoUrl={initial.photoUrl}
-          defaultShowPhoto={initial.showPhoto}
-          monogram={monogram}
-          serverError={errors.photo}
-          onRemoveChange={setRemovePhoto}
-        />
-
-        <Field id={id("personName")} label={t("Имя человека")} error={errors.personName}>
-          <input
-            id={id("personName")}
-            name="personName"
-            required
-            maxLength={LIMITS.personName}
-            defaultValue={initial.personName}
-            onChange={(e) => setPreviewName(e.target.value)}
-            placeholder={t("Например: Арман")}
-            className={`${inputStyles} text-base font-bold sm:text-lg`}
-            {...invalid("personName")}
-          />
-        </Field>
-
-        <Field
-          id={id("summary")}
-          label={t("Главное в 1–2 фразах")}
-          hint={t("Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся».")}
-          error={errors.summary}
-        >
-          <textarea
-            ref={summaryRef}
-            id={id("summary")}
-            name="summary"
-            rows={3}
-            maxLength={LIMITS.summary}
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            onInput={(e) => autoGrowElement(e.currentTarget, 92)}
-            className={`${inputStyles} min-h-[5.75rem] resize-none overflow-hidden leading-relaxed`}
-            {...invalid("summary")}
-          />
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-          <div>
-            <Field
-              id={id("birthDate")}
-              label={t("Дата рождения")}
-              error={errors.birthDate ?? errors.birthYear}
-            >
-              <input
-                ref={birthDateRef}
-                id={id("birthDate")}
-                name="birthDate"
-                type="date"
-                min="1900-01-01"
-                defaultValue={initial.birthDate}
-                onChange={(e) => setBirthDateValue(e.target.value)}
-                className={`${inputStyles} font-semibold`}
-                {...invalid(errors.birthDate ? "birthDate" : "birthYear")}
-              />
-            </Field>
-            {!birthDateValue && initial.birthYear ? (
-              <>
-                <input type="hidden" name="birthYear" value={initial.birthYear} />
-                <p className="mt-1.5 text-xs font-medium text-muted">{t("Год:") + " "}{initial.birthYear}</p>
-              </>
-            ) : null}
-          </div>
-
-          <Field id={id("showBirthYear")} label={t("Видимость даты")}>
-            <label
-              htmlFor={id("showBirthYear")}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-muted"
-            >
-              <input
-                id={id("showBirthYear")}
-                type="checkbox"
-                name="showBirthYear"
-                defaultChecked={initial.showBirthYear}
-                className="size-5 shrink-0 accent-accent"
-              />
-              <span>{t("Показывать всем по QR")}</span>
-            </label>
-          </Field>
-        </div>
-      </section>
-
-      {/* 2. Рекомендовано / Запрещено (синхронный auto-grow) */}
-      <section
-        ref={guidanceSectionRef}
-        aria-label={t("Инструкции поведения")}
-        className="grid items-stretch gap-5 sm:grid-cols-2"
-      >
-        <div className="sticker-card flex flex-col p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-6 items-center justify-center rounded-full bg-success text-xs font-bold text-white"
-            >
-              ✓
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wide text-muted">{t("Рекомендовано")}</span>
-          </div>
-          <Field id={id("doList")} label={t("Что делать")} hint={t("По пункту на строку.")} error={errors.doList}>
-            <textarea
-              ref={doRef}
-              id={id("doList")}
-              name="doList"
-              rows={4}
-              value={doList}
-              onChange={(e) => setDoList(e.target.value)}
-              onInput={syncGuidanceHeights}
-              placeholder={t("Говорите спокойно Помогите отойти от шума")}
-              className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
-              {...invalid("doList")}
+          <Field id={id("personName")} label={t("Имя человека")} error={errors.personName}>
+            <input
+              id={id("personName")}
+              name="personName"
+              required
+              maxLength={LIMITS.personName}
+              defaultValue={initial.personName}
+              onChange={(e) => setPreviewName(e.target.value)}
+              placeholder={t("Например: Арман")}
+              className={`${inputStyles} text-base font-bold sm:text-lg`}
+              {...invalid("personName")}
             />
           </Field>
-        </div>
 
-        <div className="flex flex-col rounded-2xl border-[1.5px] border-danger/30 bg-danger-soft/50 p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-flex size-6 items-center justify-center rounded-full bg-danger text-xs font-bold text-white"
-            >
-              ✕
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wide text-danger-strong">{t("Запрещено")}</span>
-          </div>
+          <PhotoField
+            photoInputId={id("photo")}
+            showPhotoId={id("showPhoto")}
+            initialPhotoUrl={initial.photoUrl}
+            defaultShowPhoto={initial.showPhoto}
+            monogram={monogram}
+            serverError={errors.photo}
+            onRemoveChange={setRemovePhoto}
+          />
+
           <Field
-            id={id("dontList")}
-            label={t("Чего не делать")}
-            hint={t("По пункту на строку.")}
-            error={errors.dontList}
+            id={id("summary")}
+            label={t("Главное в 1–2 фразах")}
+            hint={t("Например: «У меня аутизм, я почти не говорю. Если я один — я потерялся».")}
+            error={errors.summary}
           >
             <textarea
-              ref={dontRef}
-              id={id("dontList")}
-              name="dontList"
-              rows={4}
-              value={dontList}
-              onChange={(e) => setDontList(e.target.value)}
-              onInput={syncGuidanceHeights}
-              placeholder={t("Не удерживайте за руки Не светите в глаза")}
-              className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
-              {...invalid("dontList")}
+              ref={summaryRef}
+              id={id("summary")}
+              name="summary"
+              rows={3}
+              maxLength={LIMITS.summary}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              onInput={(e) => autoGrowElement(e.currentTarget, 92)}
+              className={`${inputStyles} min-h-[5.75rem] resize-none overflow-hidden leading-relaxed`}
+              {...invalid("summary")}
             />
           </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+            <div>
+              <Field
+                id={id("birthDate")}
+                label={t("Дата рождения")}
+                error={errors.birthDate ?? errors.birthYear}
+              >
+                <input
+                  ref={birthDateRef}
+                  id={id("birthDate")}
+                  name="birthDate"
+                  type="date"
+                  min="1900-01-01"
+                  defaultValue={initial.birthDate}
+                  onChange={(e) => setBirthDateValue(e.target.value)}
+                  className={`${inputStyles} font-semibold`}
+                  {...invalid(errors.birthDate ? "birthDate" : "birthYear")}
+                />
+              </Field>
+              {!birthDateValue && initial.birthYear ? (
+                <>
+                  <input type="hidden" name="birthYear" value={initial.birthYear} />
+                  <p className="mt-1.5 text-xs font-medium text-muted">{t("Год:") + " "}{initial.birthYear}</p>
+                </>
+              ) : null}
+            </div>
+
+            <Field id={id("showBirthYear")} label={t("Видимость даты")}>
+              <label
+                htmlFor={id("showBirthYear")}
+                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-muted"
+              >
+                <input
+                  id={id("showBirthYear")}
+                  type="checkbox"
+                  name="showBirthYear"
+                  defaultChecked={initial.showBirthYear}
+                  className="size-5 shrink-0 accent-accent"
+                />
+                <span>{t("Показывать всем по QR")}</span>
+              </label>
+            </Field>
+          </div>
+        </section>
+      </FormPart>
+
+      <FormPart number={2} title={t("Памятка")}>
+        {/* 2. Рекомендовано / Запрещено (синхронный auto-grow) */}
+        <section
+          ref={guidanceSectionRef}
+          aria-label={t("Инструкции поведения")}
+          className="grid items-stretch gap-5 sm:grid-cols-2"
+        >
+          <div className="flex flex-col rounded-2xl bg-brand-soft p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-6 items-center justify-center rounded-full bg-success text-xs font-bold text-white"
+              >
+                ✓
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wide text-muted">{t("Рекомендовано")}</span>
+            </div>
+            <Field id={id("doList")} label={t("Что делать")} hint={t("По пункту на строку.")} error={errors.doList}>
+              <textarea
+                ref={doRef}
+                id={id("doList")}
+                name="doList"
+                rows={4}
+                value={doList}
+                onChange={(e) => setDoList(e.target.value)}
+                onInput={syncGuidanceHeights}
+                placeholder={t("Говорите спокойно Помогите отойти от шума")}
+                className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
+                {...invalid("doList")}
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-col rounded-2xl bg-danger-soft p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-6 items-center justify-center rounded-full bg-danger text-xs font-bold text-white"
+              >
+                ✕
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wide text-danger-strong">{t("Запрещено")}</span>
+            </div>
+            <Field
+              id={id("dontList")}
+              label={t("Чего не делать")}
+              hint={t("По пункту на строку.")}
+              error={errors.dontList}
+            >
+              <textarea
+                ref={dontRef}
+                id={id("dontList")}
+                name="dontList"
+                rows={4}
+                value={dontList}
+                onChange={(e) => setDontList(e.target.value)}
+                onInput={syncGuidanceHeights}
+                placeholder={t("Не удерживайте за руки Не светите в глаза")}
+                className={`${inputStyles} resize-none overflow-hidden leading-relaxed`}
+                {...invalid("dontList")}
+              />
+            </Field>
+          </div>
+        </section>
+      </FormPart>
+
+      <FormPart number={3} title={t("Кому звонить")}>
+        <ContactsSection id={id} contacts={contacts} errors={errors} onChange={setContacts} />
+      </FormPart>
+
+      <FormPart number={4} title={t("Медицинские метки")}>
+        <FlagsClinicalSection
+          id={id}
+          flags={flags}
+          weightKg={weightKg}
+          medications={medications}
+          rescueMeds={rescueMeds}
+          errors={errors}
+          onFlagsChange={setFlags}
+          onWeightChange={setWeightKg}
+          onMedicationsChange={setMedications}
+          onRescueMedsChange={setRescueMeds}
+        />
+      </FormPart>
+
+      <FormPart number={5} title={t("Доступ медика и инструменты")}>
+        <MedicOptionsSection
+          id={id}
+          hasPin={initial.hasPin}
+          telegramLinked={telegramLinked}
+          medicAccess={medicAccess}
+          seizureTimer={seizureTimer}
+          communicator={communicator}
+          errors={errors}
+          onMedicAccessChange={setMedicAccess}
+          onSeizureTimerChange={setSeizureTimer}
+          onCommunicatorChange={setCommunicator}
+        />
+      </FormPart>
+
+      <StickyActionBar className="editor-save">
+        <div className="form-progress">
+          <span>{t("Раздел {0} из {1}", currentPart, 5)}</span>
+          <progress aria-label={t("Раздел {0} из {1}", currentPart, 5)} value={currentPart} max={5} />
         </div>
-      </section>
-
-      <ContactsSection id={id} contacts={contacts} errors={errors} onChange={setContacts} />
-
-      <FlagsClinicalSection
-        id={id}
-        flags={flags}
-        weightKg={weightKg}
-        medications={medications}
-        rescueMeds={rescueMeds}
-        errors={errors}
-        onFlagsChange={setFlags}
-        onWeightChange={setWeightKg}
-        onMedicationsChange={setMedications}
-        onRescueMedsChange={setRescueMeds}
-      />
-
-      <MedicOptionsSection
-        id={id}
-        hasPin={initial.hasPin}
-        telegramLinked={telegramLinked}
-        medicAccess={medicAccess}
-        seizureTimer={seizureTimer}
-        communicator={communicator}
-        errors={errors}
-        onMedicAccessChange={setMedicAccess}
-        onSeizureTimerChange={setSeizureTimer}
-        onCommunicatorChange={setCommunicator}
-      />
-
-      <div className="flex flex-wrap items-center justify-end gap-4">
         <Button type="submit" disabled={pending} className="min-h-14 w-full px-8 text-lg sm:w-auto">
           {pending ? t("Сохраняем…") : submitLabel}
         </Button>
-      </div>
+      </StickyActionBar>
     </form>
   );
 }

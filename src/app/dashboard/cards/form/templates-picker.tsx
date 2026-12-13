@@ -15,14 +15,14 @@ export function TemplatesPicker({
   const t = useOwnerTranslator();
   const locale = useOwnerLocale();
   return (
-    <section aria-labelledby={headingId} className="flex flex-wrap items-center gap-2">
+    <section aria-labelledby={headingId} className="templates">
       <span id={headingId} className="mr-1 text-sm font-bold text-muted">{t("Заполнить по шаблону:")}</span>
       {getCardTemplates(locale).map((tpl) => (
         <button
           key={tpl.id}
           type="button"
           onClick={() => onApply(tpl)}
-          className="sticker-btn sticker-btn-secondary min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
+          className="sticker-btn sticker-btn-secondary min-h-12 px-3.5 py-1.5 text-xs sm:text-sm"
         >
           {tpl.label}
         </button>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Illustration } from "@/components/ui/illustrations";
+import { Card } from "@/components/ui/surfaces";
 import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useActionState, useState, useTransition } from "react";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
@@ -50,7 +52,8 @@ export function LinkTelegram({ botUsername }: { botUsername: string }) {
   const link = state.code ? `https://t.me/${botUsername}?start=${state.code}` : null;
 
   return (
-    <section className="sticker-card space-y-4 p-5 sm:p-6">
+    <Card as="section" variant="feature" className="telegram-connect space-y-4">
+      <Illustration kind="send" />
       <h2 className="font-display text-xl text-ink">{t("Подключить")}</h2>
       <p className="text-sm font-medium text-ink-2">{t("Получите одноразовую ссылку, откройте бота @")}{botUsername}{" " + t("и нажмите «Start».")}</p>
 
@@ -70,7 +73,7 @@ export function LinkTelegram({ botUsername }: { botUsername: string }) {
           {pending ? t("Создаём…") : t("Получить ссылку")}
         </Button>
       )}
-    </section>
+    </Card>
   );
 }
 
