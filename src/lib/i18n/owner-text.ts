@@ -71,6 +71,7 @@ const OWNER_TEXT: Record<string, readonly [en: string, kk: string]> = {
   "Пароли не совпадают": ["Passwords do not match.","Құпиясөздер сәйкес келмейді."],
   "Неверный email или пароль, либо почта ещё не подтверждена.": ["Your email or password is incorrect, or your email address still needs to be verified.","Электрондық пошта немесе құпиясөз қате, не пошта әлі расталмаған."],
   "Не удалось зарегистрироваться. Попробуйте другой email или пароль.": ["We could not register you. Try another email address or password.","Тіркелу мүмкін болмады. Басқа электрондық поштаны немесе құпиясөзді қолданып көріңіз."],
+  "Эта почта уже используется.": ["This email address is already in use.","Бұл электрондық пошта мекенжайы тіркелген."],
   "Мы отправили письмо со ссылкой. Откройте его, чтобы подтвердить почту и войти.": ["We sent you an email. Follow its link to verify your email address and sign in.","Сілтемесі бар хат жібердік. Поштаңызды растау және кіру үшін сілтемені ашыңыз."],
   "Если такой аккаунт есть, мы отправили письмо со ссылкой для нового пароля.": ["If the account exists, we sent an email with a link to set a new password.","Мұндай аккаунт болса, жаңа құпиясөз орнатуға арналған сілтемені поштаға жібердік."],
   "Новый пароль должен отличаться от старого.": ["Your new password must be different from the old one.","Жаңа құпиясөз бұрынғысынан өзгеше болуы керек."],

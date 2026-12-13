@@ -9,7 +9,7 @@ import { getLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/validation/password";
 
-export type AuthState = { error?: string; message?: string; email?: string };
+export type AuthState = { error?: string; message?: string; email?: string; emailInUse?: boolean };
 
 const FLOW_COOKIE = "meder_flow";
 
@@ -54,6 +54,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       data: { locale, ...(parsed.data.displayName ? { display_name: parsed.data.displayName } : {}) },
     },
   });
+  // При включённом подтверждении Supabase может вернуть пустой список identities для занятого адреса.
+  if (error?.code === "user_already_exists" || error?.code === "email_exists" || data.user?.identities?.length === 0) {
+    return { error: "Эта почта уже используется.", email, emailInUse: true };
+  }
   if (error) {
     return { error: "Не удалось зарегистрироваться. Попробуйте другой email или пароль.", email };
   }
