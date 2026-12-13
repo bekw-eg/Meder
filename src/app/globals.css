@@ -2,6 +2,7 @@
 @import "./tokens.css";
 @import "./navigation.css";
 @import "./help.css";
+@import "./landing.css";
 @import "./base.css" layer(base);
 
 html:has(.communicator-dialog[open]) {

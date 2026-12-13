@@ -15,9 +15,14 @@ export const en: Dictionary = {
     accountDeleted: "Your account and all cards have been permanently deleted.",
   },
   landing: {
-    title: "A QR card that speaks when a person can’t",
-    intro:
-      "For children and adults with autism, epilepsy, cerebral palsy, and diabetes. Scan with any camera to see instructions and call family.",
+    title: "A QR card",
+    second: "that speaks",
+    highlight: "for you",
+    intro: "If someone you love gets lost or can’t explain what happened, a passer-by can see how to help and who to call.",
+    who: "Who Meder can help",
+    access: "Who can see what",
+    cta: "Make a card for a loved one",
+    note: "Loud noises can scare me. Please call my mom.",
     create: "Create a card",
     demoButton: "See live example",
     reassurance: "Free · no app needed · 2-minute setup",
@@ -35,22 +40,21 @@ export const en: Dictionary = {
     },
     howTitle: "How it works",
     steps: [
-      {
-        title: "Fill in the card",
-        text: "Name, 2–3 help rules, and a contact. Medical data stays hidden for medics.",
-      },
-      {
-        title: "Print the QR",
-        text: "For a backpack, tag, or bracelet. Disable a lost code in one click.",
-      },
-      {
-        title: "Scan with camera",
-        text: "Passers-by or paramedics see instructions and a call button right in the browser.",
-      },
-      {
-        title: "Telegram alert",
-        text: "Get notified instantly when the card is opened, called, or shared with location.",
-      },
+      { title: "Create a card", text: "Add a name, a family contact and a short note on how to help." },
+      { title: "Attach the QR code", text: "Print a sticker for a backpack or write the link to an NFC tag." },
+      { title: "Scan with a camera", text: "Anyone nearby can read the instructions and call family without an app." },
+    ],
+    audience: [
+      { title: "Autism", text: "Explain how to communicate and what helps the person feel calm." },
+      { title: "Epilepsy", text: "Add instructions and enable the seizure timer." },
+      { title: "Cerebral palsy", text: "Explain how the person answers questions and what help they need." },
+      { title: "Pacemaker", text: "Decide who can see this medical tag." },
+      { title: "Older adults", text: "Add a family contact in case your loved one gets lost." },
+    ],
+    levels: [
+      { title: "Anyone with the QR code", text: "Name, instructions, one contact and the fields you choose to share." },
+      { title: "Medic with a PIN", text: "Additional medical information and contacts after entering the code." },
+      { title: "Emergency access", text: "When enabled, anyone with the link can confirm and access medical details without a PIN. Requires a linked Telegram chat." },
     ],
     faqTitle: "Frequently asked questions",
     faq: [
@@ -76,7 +80,7 @@ export const en: Dictionary = {
       },
     ],
     noTrackTitle: "No constant tracking",
-    noTrackText: "We never track movement — alerts fire only when someone scans the QR.",
+    noTrackText: "Location is shared once, with permission from the person who opens the card. The owner can disable the QR code at any time.",
     footer: "Free QR emergency cards.",
     privacyLink: "Privacy policy",
   },

@@ -24,6 +24,14 @@ export interface Dictionary {
     accountDeleted: string;
   };
   landing: {
+    second: string;
+    highlight: string;
+    who: string;
+    access: string;
+    cta: string;
+    note: string;
+    audience: { title: string; text: string }[];
+    levels: { title: string; text: string }[];
     title: string;
     intro: string;
     create: string;
