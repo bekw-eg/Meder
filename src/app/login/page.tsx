@@ -1,3 +1,4 @@
+import { AuthLayout } from "@/components/layout/auth-layout";
 import { getDict, getOwnerTranslator } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-footer";
@@ -19,15 +20,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
       <SiteHeader action={{ href: "/", label: dict.common.backHome }} />
 
-      <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
-        <div className="sticker-card p-6 sm:p-7">
-          <h1 className="font-display text-2xl text-ink">{t("Кабинет родителя")}</h1>
-          <p className="mt-1.5 text-sm font-medium text-muted">{t("Карточки, печать QR и журнал открытий.")}</p>
-          <div className="mt-6">
-            <AuthForms next={next} linkError={linkError} initialMode={initialMode} />
-          </div>
-        </div>
-      </main>
+      <AuthLayout mode="card" title={t("Кабинет родителя")} description={t("Карточки, печать QR и журнал открытий.")}>
+        <AuthForms next={next} linkError={linkError} initialMode={initialMode} />
+      </AuthLayout>
 
       <SiteFooter showLogin={false} />
     </>

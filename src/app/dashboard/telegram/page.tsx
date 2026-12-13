@@ -1,3 +1,4 @@
+import { PageHeader, Stack } from "@/components/layout";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -23,11 +24,8 @@ export default async function TelegramPage() {
   const linked = Boolean(profile?.telegram_chat_id);
 
   return (
-    <div className="max-w-2xl space-y-7">
-      <div>
-        <h1 className="font-display text-2xl text-ink sm:text-3xl">{t("Уведомления в Telegram")}</h1>
-        <p className="mt-1.5 text-sm font-medium text-muted sm:text-base">{t("Бот сообщает об открытии карточки, звонках и отправленной геопозиции. Доставка зависит от Telegram: если сообщение не дойдёт, здесь появится предупреждение.")}</p>
-      </div>
+    <Stack className="owner-settings">
+      <PageHeader title={t("Уведомления в Telegram")} description={t("Бот сообщает об открытии карточки, звонках и отправленной геопозиции. Доставка зависит от Telegram: если сообщение не дойдёт, здесь появится предупреждение.")} />
 
       <Suspense fallback={null}>
         <UndeliveredNotice supabase={supabase} showTelegramLink={false} />
@@ -55,6 +53,6 @@ export default async function TelegramPage() {
           recipients={(recipients ?? []).map((r) => ({ id: r.id, label: r.label, createdAt: r.created_at }))}
         />
       ) : null}
-    </div>
+    </Stack>
   );
 }

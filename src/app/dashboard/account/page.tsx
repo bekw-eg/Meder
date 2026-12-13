@@ -1,3 +1,5 @@
+import { PageHeader, Stack } from "@/components/layout";
+import { Card } from "@/components/ui/surfaces";
 import type { Metadata } from "next";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
@@ -16,11 +18,11 @@ export default async function AccountPage() {
   const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
 
   return (
-    <div className="max-w-2xl space-y-9">
-      <section className="sticker-card p-5 sm:p-6">
-        <h1 className="font-display text-2xl text-ink sm:text-3xl">{t("Аккаунт")}</h1>
+    <Stack className="owner-settings">
+      <Card as="section">
+        <PageHeader title={t("Аккаунт")} />
         <dl className="mt-5 grid gap-3 sm:grid-cols-[11rem_1fr]">
-          <dt className="font-extrabold text-ink">Email</dt>
+          <dt className="font-extrabold text-ink">{t("Email")}</dt>
           <dd className="font-semibold text-ink-2">{user.email}</dd>
           <dt className="font-extrabold text-ink">{t("Имя")}</dt>
           <dd className="font-semibold text-ink-2">
@@ -34,7 +36,7 @@ export default async function AccountPage() {
           >{t("политике конфиденциальности")}</Link>
           .
         </p>
-      </section>
+      </Card>
 
       <section
         aria-labelledby="delete-title"
@@ -46,6 +48,6 @@ export default async function AccountPage() {
           <DeleteAccountForm />
         </div>
       </section>
-    </div>
+    </Stack>
   );
 }

@@ -3,13 +3,9 @@
 import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BottomNav } from "@/components/layout";
 import type { ReactNode } from "react";
 
-/**
- * Разделы кабинета одним сегментированным переключателем — в том же стиле,
- * что и выбор языка RU / KK / EN в шапке сайта. Активный раздел подсвечен
- * и помечен aria-current="page".
- */
 const TABS: { href: string; label: string; match: (path: string) => boolean; icon: ReactNode }[] = [
   {
     href: "/dashboard",
@@ -42,28 +38,25 @@ const TABS: { href: string; label: string; match: (path: string) => boolean; ico
   },
 ];
 
-export function DashboardTabs({ className = "" }: { className?: string }) {
+export function DashboardTabs() {
   const t = useOwnerTranslator();
   const pathname = usePathname();
 
   return (
-    <nav aria-label={t("Разделы кабинета")} className={className}>
-      <ul className="flex w-full items-center rounded-full border border-paper/20 bg-paper/10 p-0.5 sm:w-auto">
+    <BottomNav aria-label={t("Разделы кабинета")}>
+      <ul>
         {TABS.map((tab) => {
           const active = tab.match(pathname);
           return (
-            <li key={tab.href} className="flex flex-1 sm:flex-none">
+            <li key={tab.href}>
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors sm:px-4 ${
-                  active ? "bg-surface text-ink shadow-xs" : "text-paper/80 hover:bg-paper/15 hover:text-paper"
-                }`}
               >
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
-                  className={`hidden size-4 shrink-0 min-[380px]:block ${active ? "text-accent" : ""}`}
+                  className="size-5 shrink-0"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -78,6 +71,6 @@ export function DashboardTabs({ className = "" }: { className?: string }) {
           );
         })}
       </ul>
-    </nav>
+    </BottomNav>
   );
 }

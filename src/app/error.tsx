@@ -1,37 +1,34 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect } from "react";
-import { Button } from "@/components/ui";
+import { useEffect, useSyncExternalStore } from "react";
+import { Container, PageHeader, Stack } from "@/components/layout";
+import { Button, ButtonLink } from "@/components/ui";
+import { Card } from "@/components/ui/surfaces";
+import { Illustration } from "@/components/ui/illustrations";
+import { pageError } from "@/lib/i18n/page-error";
+import { isLocale } from "@/lib/i18n";
 
-export default function AppError({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
+const subscribe = () => () => {};
+
+export default function AppError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
+  const lang = useSyncExternalStore(subscribe, () => document.documentElement.lang, () => "ru");
+  const t = pageError[isLocale(lang) ? lang : "ru"];
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-      <div className="sticker-card p-6 sm:p-8" role="alert">
-        <h1 className="font-display text-2xl text-ink sm:text-3xl">Не удалось загрузить страницу</h1>
-        <p className="mt-3 text-base leading-relaxed text-ink-2">
-          Произошла временная ошибка. Попробуйте обновить экран. Если человеку рядом нужна срочная помощь,
-          позвоните 103 или 112.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button type="button" variant="primary" onClick={() => retry()}>
-            Попробовать снова
-          </Button>
-          <Link href="/" className="sticker-btn sticker-btn-secondary">
-            На главную
-          </Link>
-        </div>
-      </div>
-    </main>
+    <Container as="main" id="main" size="small" className="status-screen">
+      <Card role="alert">
+        <Stack>
+          <Illustration kind="scan" />
+          <PageHeader title={t.title} description={t.text} />
+          <div className="status-actions">
+            <Button type="button" onClick={() => retry()}>{t.retry}</Button>
+            <ButtonLink href="/" variant="ghost">{t.home}</ButtonLink>
+          </div>
+        </Stack>
+      </Card>
+    </Container>
   );
 }

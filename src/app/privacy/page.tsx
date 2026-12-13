@@ -1,3 +1,6 @@
+import { Container, PageHeader, Stack } from "@/components/layout";
+import { Card } from "@/components/ui/surfaces";
+import { Illustration } from "@/components/ui/illustrations";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -16,15 +19,12 @@ export default async function PrivacyPage() {
     <>
       <SiteHeader />
 
-      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
-        <h1 className="font-display text-3xl text-ink sm:text-4xl">{t.heading}</h1>
-        <p className="mt-5 rounded-2xl border-[1.5px] border-accent/25 bg-brand-soft p-5 text-lg font-medium text-ink">
-          {t.lead}
-        </p>
-
-        <div className="mt-8 space-y-6 text-base sm:text-lg">
+      <Container as="main" size="read" id="main" className="privacy-page">
+        <Stack gap="lg">
+          <PageHeader title={t.heading} />
+          <Card variant="tinted" className="privacy-lead"><Illustration kind="lock" />{t.lead}</Card>
           {t.sections.map((section) => (
-            <section key={section.title} className="sticker-card p-5 sm:p-6">
+            <Card as="section" key={section.title}>
               <h2 className="font-display text-lg text-ink sm:text-xl">{section.title}</h2>
               {section.paragraphs?.map((p) => (
                 <p key={p} className="mt-3 text-ink-2">
@@ -41,10 +41,10 @@ export default async function PrivacyPage() {
                   ))}
                 </ul>
               ) : null}
-            </section>
+            </Card>
           ))}
-        </div>
-      </main>
+        </Stack>
+      </Container>
 
       <SiteFooter />
     </>

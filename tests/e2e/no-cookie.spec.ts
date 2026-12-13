@@ -21,7 +21,7 @@ test("геопозиция уходит в Telegram без cookie открыти
   expect(nonce).toBeTruthy();
   expect(scriptPolicy).not.toContain("unsafe-inline");
   expect(await page.locator("script[nonce]").first().evaluate((script: HTMLScriptElement) => script.nonce)).toBe(nonce);
-  const button = page.getByRole("button", { name: /Отправить моё местоположение/ });
+  const button = page.getByRole("button", { name: /Отправить местоположение/ });
   await expect(button).toBeVisible();
 
   // Браузер «потерял» cookie: как встроенный браузер, который её не хранит.

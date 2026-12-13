@@ -57,9 +57,9 @@ export function FlagsClinicalSection({
   }
 
   return (
-    <section aria-labelledby={id("flags")} className="sticker-card space-y-4 p-5 sm:p-7">
+    <section aria-labelledby={id("flags")} className="space-y-4">
       <div className="border-b border-rule pb-4">
-        <h2 id={id("flags")} className="font-display text-lg text-ink sm:text-xl">{t("Медицинские метки")}</h2>
+        <h2 id={id("flags")} className="sr-only">{t("Медицинские метки")}</h2>
         <p className="mt-1 text-sm font-medium text-muted">{t("По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.")}</p>
       </div>
 

@@ -18,7 +18,7 @@ export function DemoCallButton({
       <button
         type="button"
         onClick={() => setClicked(true)}
-        className="sticker-btn sticker-btn-danger min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
+        className="sticker-btn sticker-btn-danger help-call"
       >
         <PhoneIcon className="size-6 shrink-0" />
         <span className="min-w-0 break-words">{label}</span>

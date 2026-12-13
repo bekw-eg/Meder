@@ -1,224 +1,164 @@
 import Link from "next/link";
-import { PhoneIcon, ShieldIcon } from "@/app/c/[code]/icons";
+import { PhoneIcon } from "@/app/c/[code]/icons";
+import { Mark } from "@/components/brand";
 import { CommunicatorIcon } from "@/components/communicator-icons";
+import { Container, Grid, Section, Stack } from "@/components/layout";
+import { Reveal } from "@/components/layout/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Alert, ButtonLink } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
+import { Illustration, Landscape, Portrait } from "@/components/ui/illustrations";
+import { Card } from "@/components/ui/surfaces";
 import { siteUrl } from "@/lib/env";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getDict } from "@/lib/i18n/server";
 import { qrSvg } from "@/lib/qr";
+
+function Preview({ dict, qr }: { dict: Dictionary; qr: string }) {
+  const t = dict.landing.heroPreview;
+  return (
+    <Link href="/demo" className="product-stage" aria-label={t.openLabel}>
+      <Landscape />
+      <div className="model-phone" aria-hidden>
+        <div className="model-brand"><Mark className="size-[1.6em]" /> Meder</div>
+        <div className="model-id">
+          <Portrait />
+          <strong className="font-display">{t.personName}</strong>
+          <p>{dict.landing.note}</p>
+        </div>
+        <div className="model-directions">
+          <strong>{dict.card.doTitle}</strong>
+          <p><Icon name="check" className="size-[1.3em]" />{t.doItem}</p>
+        </div>
+        <div className="model-call"><PhoneIcon className="size-[1.35em] shrink-0" />{t.callCta}</div>
+      </div>
+      <div className="model-tag" aria-hidden>
+        <div className="tag-code" dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="tag-label">Meder
+          <svg viewBox="0 0 30 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M4 9q2 3 0 6m5-9q4 6 0 12m5-14q6 8 0 16m5-18q8 10 0 20"/>
+          </svg>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+const stepArt = ["card", "bag", "scan"] as const;
+const audienceIcons = ["chat", "clock", "person", "heart", "home"] as const;
+const accessIcons = ["eye", "lock", "shield"] as const;
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const [{ dict }, params] = await Promise.all([getDict(), searchParams]);
   const t = dict.landing;
   const demoQrSvg = await qrSvg(`${siteUrl()}/demo`);
-  const previewInitial = Array.from(t.heroPreview.personName.trim())[0] ?? "M";
-  const accountDeleted = params.account === "deleted";
+  const create = (
+    <ButtonLink href="/login?mode=signup" className="create-card">{t.create}<Icon name="right" /></ButtonLink>
+  );
 
   return (
     <>
-      <SiteHeader />
-
-      <main id="main" className="flex-1">
-        {accountDeleted ? (
-          <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
-            <Alert tone="success">{dict.common.accountDeleted}</Alert>
+      <SiteHeader navigation />
+      <main id="main" className="landing">
+        {params.account === "deleted" && <Container><Alert tone="success">{dict.common.accountDeleted}</Alert></Container>}
+        <Container as="section" className="hero">
+          <div className="hero-copy">
+            <h1 className="font-display">{t.title} {t.second} <span>{t.highlight}
+              <svg viewBox="0 0 250 20" fill="none" preserveAspectRatio="none" aria-hidden>
+                <path d="M4 15Q108-3 245 10" stroke="#ffbb69" strokeWidth="8" strokeLinecap="round" />
+              </svg>
+            </span></h1>
+            <p>{t.intro}</p>
+            <div className="hero-actions">
+              {create}
+              <ButtonLink href="/demo" variant="secondary">{t.demoButton}</ButtonLink>
+            </div>
+            <div className="hero-trust"><Icon name="shield" />{t.reassurance}</div>
           </div>
-        ) : null}
-        {/* Hero Stage: mobile-first copy + CTA above the fold, clickable phone card preview + desktop QR */}
-        <section className="mx-auto max-w-5xl px-4 py-7 sm:px-6 sm:py-12 lg:py-16">
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12">
-            {/* Hero Copy & Primary Control Pair */}
-            <div className="order-1 min-w-0">
-              <h1 className="font-display text-[1.75rem] leading-[1.14] text-ink sm:text-4xl lg:text-[2.65rem]">
-                {t.title}
-              </h1>
-              <p className="mt-3.5 max-w-xl text-base leading-relaxed text-ink-2 sm:mt-4 sm:text-lg">
-                {t.intro}
-              </p>
-
-              <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap">
-                <ButtonLink href="/login?mode=signup" variant="primary" className="min-h-13 px-6 text-base sm:text-lg">
-                  {t.create}
-                </ButtonLink>
-                <ButtonLink href="/demo" variant="secondary" className="min-h-13 px-6 text-base sm:text-lg">
-                  {t.demoButton}
-                </ButtonLink>
-                <ButtonLink href="/communicator" variant="secondary" className="min-h-13 touch-manipulation px-6 text-base sm:text-lg">
-                  <CommunicatorIcon item="yes" className="size-5 shrink-0" />
-                  {dict.communicator.standalone}
-                </ButtonLink>
-              </div>
-
-              <p className="mt-3.5 text-sm font-medium text-muted">{t.reassurance}</p>
-
-            </div>
-
-            {/* Product Visual: Clickable Phone Screen Preview + Desktop-Only Scannable Demo QR */}
-            <div className="order-2 mx-auto w-full max-w-md space-y-4">
-              <Link
-                href="/demo"
-                className="group block rounded-2xl border-[1.5px] border-line bg-surface p-4 transition-[transform,border-color,box-shadow] duration-150 hover:border-accent/60 hover:shadow-[var(--shadow-overlay)] motion-safe:hover:-translate-y-0.5 sm:p-5"
-              >
-                <div aria-hidden="true" className="mx-auto mb-3.5 h-1.5 w-14 rounded-full bg-rule" />
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-rule bg-paper px-3 py-1 text-xs font-semibold text-ink-2">
-                    <span aria-hidden="true" className="size-2 rounded-full bg-danger" />
-                    <span>{t.heroPreview.statusBadge}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper px-3 py-1 text-xs font-semibold text-muted">
-                    <ShieldIcon className="size-3.5 shrink-0 text-ink-2" />
-                    <span>{t.heroPreview.medicBadge}</span>
-                  </span>
-                </div>
-
-                <div className="mt-4 flex items-center gap-3.5 border-b border-rule pb-4">
-                  <span
-                    aria-hidden="true"
-                    className="font-display inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-paper-2 text-lg font-bold text-ink"
-                  >
-                    {previewInitial}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display text-lg font-bold text-ink">{t.heroPreview.personName}</p>
-                    <p className="text-sm font-medium text-muted">{t.heroPreview.personHint}</p>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 flex items-center justify-center gap-2 rounded-full border border-danger/25 bg-danger-soft px-3.5 py-2 text-sm font-bold text-danger-strong">
-                  <PhoneIcon className="size-4 shrink-0" />
-                  <span className="truncate">{t.heroPreview.callCta}</span>
-                </div>
-
-                <div className="mt-3 space-y-2 text-sm font-medium text-ink">
-                  <div className="flex items-start gap-2.5 rounded-xl border border-rule/80 bg-paper px-3 py-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-paper-2 text-xs font-bold text-ink"
-                    >
-                      ✓
-                    </span>
-                    <span>{t.heroPreview.doItem}</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger-soft/40 px-3 py-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-danger-soft text-xs font-bold text-danger-strong"
-                    >
-                      ✕
-                    </span>
-                    <span>{t.heroPreview.dontItem}</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-rule pt-3 text-sm font-bold text-accent transition-colors group-hover:text-accent-deep">
-                  <span>{t.heroPreview.openLabel}</span>
-                  <span aria-hidden="true" className="transition-transform duration-150 motion-safe:group-hover:translate-x-0.5">
-                    →
-                  </span>
-                </div>
-              </Link>
-
-              <div className="sticker-card hidden items-center gap-4 p-4 lg:flex">
-                <div
-                  aria-hidden="true"
-                  className="size-24 shrink-0 overflow-hidden rounded-xl border border-rule bg-white p-1.5 [&>svg]:block [&>svg]:size-full"
-                  dangerouslySetInnerHTML={{ __html: demoQrSvg }}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-ink">{t.heroPreview.qrCaption}</p>
-                  <p className="mt-1 text-xs font-medium text-muted">{t.heroPreview.qrHint}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works */}
-        <section aria-labelledby="how" className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="border-t border-rule py-12 sm:py-16">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 id="how" className="font-display text-2xl text-ink sm:text-3xl">
-                {t.howTitle}
-              </h2>
-            </div>
-
-            <ol className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {t.steps.map((step, i) => (
-                <li key={step.title} className="sticker-card flex flex-col p-5">
-                  <span aria-hidden="true" className="font-display text-xs font-bold tracking-wider text-accent">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <h3 className="font-display mt-2.5 text-lg text-ink">{step.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-2 sm:text-base">{step.text}</p>
+          <Preview dict={dict} qr={demoQrSvg} />
+        </Container>
+        <Reveal>
+          <Section tone="white" aria-labelledby="how">
+            <Container>
+              <h2 id="how" className="font-display">{t.howTitle}</h2>
+              <Grid as="ol" columns={3} className="steps">
+                {t.steps.map((step, i) => (
+                  <Card as="li" key={step.title}>
+                    <span aria-hidden>{i + 1}</span>
+                    <Illustration kind={stepArt[i]} />
+                    <h3 className="font-display">{step.title}</h3>
+                    <p>{step.text}</p>
+                  </Card>
+                ))}
+              </Grid>
+            </Container>
+          </Section>
+          <Section aria-labelledby="who">
+            <Container>
+              <h2 id="who" className="font-display">{t.who}</h2>
+              <Grid as="ul" className="audience">
+                {t.audience.map((item, i) => (
+                  <Card as="li" key={item.title}>
+                    <Icon name={audienceIcons[i]} className="size-8" />
+                    <h3 className="font-display">{item.title}</h3>
+                    <p>{item.text}</p>
+                  </Card>
+                ))}
+                <li>
+                  <Link href="/communicator" className="tool-link">
+                    <CommunicatorIcon item="yes" className="size-9" />
+                    <span className="font-display">{dict.communicator.standalone}</span>
+                    <Icon name="right" className="size-7" />
+                  </Link>
                 </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Parent Trust FAQ Accordion */}
-        <section aria-labelledby="faq" className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="border-t border-rule py-12 sm:py-16">
-            <h2 id="faq" className="font-display text-2xl text-ink sm:text-3xl">
-              {t.faqTitle}
-            </h2>
-
-            <div className="sticker-card mt-7 divide-y divide-rule overflow-hidden">
-              {t.faq.map((item) => (
-                <details key={item.q} className="group">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-ink transition-colors duration-150 hover:bg-paper focus-visible:outline-offset-[-3px] group-open:bg-paper/60 sm:px-6 sm:text-lg [&::-webkit-details-marker]:hidden">
-                    <span>{item.q}</span>
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </summary>
-                  <div className="faq-answer px-5 pb-5 pt-2.5 text-base leading-relaxed text-ink-2 sm:px-6">
-                    {item.a}
-                  </div>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Dark Ink Statement Band */}
-        <section aria-labelledby="privacy" className="surface-dark bg-ink py-12 text-paper sm:py-16">
-          <div className="mx-auto grid max-w-5xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0">
-              <h2 id="privacy" className="font-display text-2xl text-paper sm:text-3xl">
-                {t.noTrackTitle}
-              </h2>
-              <p className="mt-3 max-w-2xl text-lg text-paper/85">{t.noTrackText}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 justify-self-start lg:justify-self-end">
-              <Link
-                href="/login?mode=signup"
-                className="sticker-btn min-h-12 border-[1.5px] border-surface bg-surface px-6 py-3 text-base font-bold text-ink hover:border-paper-2 hover:bg-paper-2 motion-safe:hover:-translate-y-px"
-              >
-                {t.create}
-              </Link>
-              <Link
-                href="/privacy"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-paper/85 underline decoration-paper/45 underline-offset-4 transition-colors hover:text-paper hover:decoration-paper sm:text-base"
-              >
-                {t.privacyLink}
-              </Link>
-            </div>
-          </div>
-        </section>
+              </Grid>
+            </Container>
+          </Section>
+          <Section tone="mint" aria-labelledby="access">
+            <Container className="access-layout">
+              <div>
+                <h2 id="access" className="font-display">{t.access}</h2>
+                <div className="levels">
+                  {t.levels.map((level, i) => (
+                    <div key={level.title}>
+                      <Icon name={accessIcons[i]} className="size-12" />
+                      <div><h3 className="font-display">{level.title}</h3><p>{level.text}</p></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <Card as="aside" className="privacy-note">
+                <Illustration kind="lock" />
+                <h3 className="font-display">{t.noTrackTitle}</h3>
+                <p>{t.noTrackText}</p>
+                <Link href="/privacy">{t.privacyLink}<Icon name="right" /></Link>
+              </Card>
+            </Container>
+          </Section>
+          <Section tone="white" aria-labelledby="faq">
+            <Container className="faq-layout">
+              <h2 id="faq" className="font-display">{t.faqTitle}</h2>
+              <div>
+                {t.faq.map((item) => (
+                  <details key={item.q}>
+                    <summary>{item.q}<Icon name="plus" className="size-7" /></summary>
+                    <p className="faq-answer">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </Container>
+          </Section>
+          <Section className="closing">
+            <Container>
+              <Stack>
+                <h2 className="font-display">{t.cta}</h2>
+                {create}
+              </Stack>
+            </Container>
+          </Section>
+        </Reveal>
       </main>
-
       <SiteFooter />
     </>
   );

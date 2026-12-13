@@ -1,65 +1,58 @@
 @theme static {
-  /* Warm neutral surfaces + crisp white cards */
-  --color-paper: oklch(97.8% 0.004 85);
-  --color-paper-2: oklch(95.2% 0.005 245);
-  --color-paper-3: oklch(100% 0 0);
-  --color-surface: oklch(100% 0 0);
-  --color-white: oklch(100% 0 0);
+  --color-paper: #faf9f4;
+  --color-paper-2: #edf3ee;
+  --color-paper-3: #fffef9;
+  --color-surface: #fff;
+  --color-white: #fff;
+  --color-ink: #102f2c;
+  --color-ink-2: #294a47;
+  --color-muted: #4b6461;
+  --color-rule: #d9e4de;
+  --color-line: #abc2bb;
 
-  /* High-contrast graphite ink & restrained neutral rules */
-  --color-ink: oklch(20% 0.018 250);
-  --color-ink-2: oklch(34% 0.015 250);
-  --color-muted: oklch(48% 0.014 250);
-  --color-rule: oklch(88% 0.009 245);
-  --color-line: oklch(81% 0.012 245);
+  --color-accent: #087568;
+  --color-accent-deep: #05594f;
+  --color-accent-ink: #fff;
+  --color-brand: var(--color-accent);
+  --color-brand-strong: var(--color-accent-deep);
+  --color-brand-soft: #e0f4eb;
+  --color-accent-2: #c6ebdd;
+  --color-accent-2-deep: #9edbc9;
+  --color-slot: #ebf5f0;
+  --color-mint: #d5f3e5;
+  --color-peach: #ffe4ce;
+  --color-lilac: #ebe5ff;
+  --color-sky: #deeffb;
 
-  /* Single calm brand accent: clinical slate-blue */
-  --color-accent: oklch(42% 0.115 248);
-  --color-accent-deep: oklch(35% 0.11 248);
-  --color-accent-ink: oklch(99.5% 0 0);
-  --color-brand: oklch(42% 0.115 248);
-  --color-brand-strong: oklch(35% 0.11 248);
-  --color-brand-soft: oklch(95.5% 0.018 248);
-  --color-slot: oklch(95.5% 0.012 248);
+  --color-success: #17664c;
+  --color-success-soft: #ddf6e7;
+  --color-danger: #c1283d;
+  --color-danger-strong: #951d31;
+  --color-danger-soft: #fff0f0;
+  --color-warn-soft: #fff3d7;
+  --color-focus: #075eae;
+  --color-focus-on-dark: #ffda81;
 
-  /* Restrained secondary & status tones (no neon/traffic-light clash) */
-  --color-accent-2: oklch(93% 0.025 248);
-  --color-accent-2-deep: oklch(87% 0.035 248);
-  --color-success: oklch(44% 0.085 165);
-  --color-success-soft: oklch(95.5% 0.018 165);
+  --font-display: var(--font-onest), var(--font-golos-text), system-ui, sans-serif;
+  --font-sans: var(--font-golos-text), system-ui, sans-serif;
+  --font-body: var(--font-sans);
 
-  /* Signal crimson reserved strictly for emergency call, warnings, and errors */
-  --color-danger: oklch(50% 0.185 22);
-  --color-danger-strong: oklch(42% 0.165 22);
-  --color-danger-soft: oklch(97% 0.014 22);
-  --color-warn-soft: oklch(95.8% 0.012 75);
-
-  /* Accessible focus rings on light & dark surfaces */
-  --color-focus: oklch(42% 0.115 248);
-  --color-focus-on-dark: oklch(84% 0.065 235);
-
-  /* Typography with full Cyrillic + Kazakh glyph support */
-  --font-display: var(--font-onest), var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-golos-text), ui-sans-serif, system-ui, sans-serif;
-
-  /* Three-tier radius system by role: controls (12px), cards (16px), pills (999px) */
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-photo: 16px;
+  --radius-control: 14px;
+  --radius-card: 22px;
+  --radius-photo: 20px;
   --radius-pill: 999px;
-
-  /* Shadows reserved strictly for floating overlays and elevated interactive previews */
-  --shadow-overlay: 0 2px 6px oklch(22% 0.022 238 / 0.08), 0 10px 24px oklch(22% 0.022 238 / 0.1);
-  --shadow-press: 0 1px 1px oklch(22% 0.022 238 / 0.08);
-
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-overlay: 0 16px 44px -12px #103c3840, 0 3px 8px #103c380c;
+  --shadow-card: 0 10px 30px -12px #18443b29;
+  --shadow-press: 0 2px 4px #08392e12;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
 :root {
   --dur-micro: 150ms;
   --dur-short: 220ms;
   --rule-bar: 1px;
-  --tracking-display: -0.02em;
+  --tracking-display: -.025em;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-height: calc(4.5rem + var(--safe-bottom));
 }

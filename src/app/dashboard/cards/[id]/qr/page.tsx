@@ -1,3 +1,4 @@
+import { PageHeader, Stack } from "@/components/layout";
 import type { Metadata } from "next";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
@@ -60,10 +61,10 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
 
   return (
-    <div className="space-y-9">
+    <Stack gap="lg" className="qr-page">
       <div className="no-print">
         <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
-        <h1 className="font-display mt-5 text-2xl text-ink sm:text-3xl">{t("QR для печати:") + " "}{card.person_name}</h1>
+        <PageHeader title={t("QR для печати:") + " " + card.person_name} />
       </div>
 
       {message ? (
@@ -155,7 +156,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           <button type="submit" className="sticker-btn sticker-btn-secondary min-h-11 px-4 py-1.5 text-sm">{t("Обновить наклейку")}</button>
         </form>
 
-        <div className="print-area sticker-card overflow-x-auto bg-paper-2 p-5 sm:p-7">
+        <div className="print-area sticker-card bg-paper-2 p-4 sm:p-7">
           {sheet ? (
             <div className="mx-auto grid w-max grid-cols-3 gap-[5mm]">
               {Array.from({ length: 12 }, (_, i) => (
@@ -193,6 +194,6 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
         <h2 id="manage-title" className="font-display text-xl text-ink">{t("Если наклейку потеряли или украли")}</h2>
         <QrControls cardId={card.id} isActive={card.is_active} />
       </section>
-    </div>
+    </Stack>
   );
 }

@@ -1,0 +1,42 @@
+.site-bar { background: var(--color-paper); }
+.bar-inner { min-height: 5rem; display: flex; align-items: center; gap: clamp(.45rem, 1.5vw, 1.25rem); }
+.brand { display: inline-flex; align-items: center; gap: .42rem; min-height: 3rem; flex-shrink: 0; font-size: 1.65rem; letter-spacing: -.045em; font-weight: 800; }
+.bar-inner > .brand { margin-right: auto; }
+.bar-link, .language summary {
+  display: inline-flex; justify-content: center; align-items: center; gap: .4rem;
+  font-weight: 650; min-height: 3rem; border-radius: 2rem; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-micro);
+}
+.bar-link { background: var(--color-ink); color: white; padding-inline: 1.4rem; }
+.bar-link:hover { background: var(--color-accent-deep); }
+.language { flex: none; position: relative; z-index: 32; }
+.language summary { font-size: .875rem; padding: 0 .85rem; border: 1px solid var(--color-rule); background: white; list-style: none; }
+.language summary:hover, .language details[open] summary { background: var(--color-brand-soft); }
+.language details[open] summary svg:last-child { rotate: 180deg; }
+.language-options {
+  position: absolute; top: calc(100% + .5rem); right: 0;
+  width: 11rem; background: white; padding: .4rem;
+  border-radius: 1.1rem; color: var(--color-ink); box-shadow: var(--shadow-overlay);
+}
+.language-options button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding-inline: .9rem; border-radius: .75rem; cursor: pointer;
+}
+.language-options button:hover { background: var(--color-paper-2); }
+.language-options [aria-pressed="true"] { background: var(--color-brand-soft); color: var(--color-accent-deep); font-weight: 700; }
+.site-footer { border-top: 1px solid var(--color-rule); padding-block: 2.5rem; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+.site-footer nav a { display: flex; min-width: 3rem; min-height: 3rem; align-items: center; color: var(--color-ink-2); font-weight: 600; font-size: .9rem; }
+.site-footer nav a:hover { text-decoration: underline; }
+@media (max-width: 40rem) {
+  .bar-inner { min-height: 4.35rem; }
+  .brand { font-size: 1.35rem; gap: .25rem; }
+  .bar-link { font-size: .875rem; padding-inline: .85rem; }
+  .language summary { gap: .25rem; padding-inline: .65rem; }
+}
+@media (max-width: 24rem) {
+  .bar-link { padding-inline: .65rem; font-size: .8125rem; }
+  .language summary { padding-inline: .5rem; }
+  .language summary svg:first-child { display: none; }
+  .language-options { right: -.75rem; }
+}

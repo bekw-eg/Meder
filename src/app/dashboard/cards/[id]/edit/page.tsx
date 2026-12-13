@@ -1,3 +1,4 @@
+import { PageHeader, Stack } from "@/components/layout";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import { normalizeCommunicator } from "@/lib/communicator";
 import type { Metadata } from "next";
@@ -78,11 +79,11 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   const boundUpdate = updateCard.bind(null, card.id, card.updated_at);
 
   return (
-    <div className="space-y-10">
+    <Stack gap="lg" className="editor-page">
       <div>
         <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-2xl text-ink sm:text-3xl">{card.person_name}</h1>
+          <PageHeader title={card.person_name} />
           {card.is_active ? (
             <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">{t("QR активен")}</span>
           ) : (
@@ -105,13 +106,6 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       {saved === "created" ? <Alert tone="success">{t("Карточка создана.")}</Alert> : null}
       {saved === "updated" ? <Alert tone="success">{t("Изменения сохранены.")}</Alert> : null}
 
-      <section aria-labelledby="log-title">
-        <h2 id="log-title" className="font-display text-xl text-ink">{t("Журнал открытий")}</h2>
-        <div className="mt-4">
-          <ScanLog rows={scans ?? []} />
-        </div>
-      </section>
-
       <section aria-labelledby="edit-title" className="sticker-rule pt-8">
         <h2 id="edit-title" className="font-display text-xl text-ink">{t("Данные карточки")}</h2>
         <div className="mt-6">
@@ -125,6 +119,13 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         </div>
       </section>
 
+      <section aria-labelledby="log-title">
+        <h2 id="log-title" className="font-display text-xl text-ink">{t("Журнал открытий")}</h2>
+        <div className="mt-4">
+          <ScanLog rows={scans ?? []} qrHref={`/dashboard/cards/${card.id}/qr`} />
+        </div>
+      </section>
+
       <section
         aria-labelledby="danger-title"
         className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-5 sm:p-6"
@@ -135,6 +136,6 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
           <DeleteCardButton cardId={card.id} />
         </div>
       </section>
-    </div>
+    </Stack>
   );
 }

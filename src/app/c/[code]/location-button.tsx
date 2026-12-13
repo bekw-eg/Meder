@@ -52,12 +52,12 @@ export function LocationButton({
           type="button"
           disabled
           aria-describedby="location-disabled-hint"
-          className="sticker-btn sticker-btn-ink min-h-16 w-full cursor-not-allowed px-5 py-3 text-center text-lg font-bold opacity-60 sm:text-xl"
+          className="sticker-btn location-action"
         >
           <PinIcon className="size-6 shrink-0" />
           <span className="min-w-0 break-words">{labels.button}</span>
         </button>
-        <p id="location-disabled-hint" className="mt-2 px-1 text-sm font-medium text-muted">
+        <p id="location-disabled-hint" className="location-hint">
           {preview ? labels.previewHint : labels.unavailableHint}
         </p>
       </div>
@@ -129,7 +129,7 @@ export function LocationButton({
         <button
           type="button"
           disabled
-          className="flex min-h-16 w-full cursor-default items-center justify-center gap-2 rounded-full border-[1.5px] border-success/35 bg-success-soft px-5 py-3 text-center text-base font-bold text-ink sm:text-lg"
+          className="sticker-btn location-action"
         >
           <svg
             aria-hidden="true"
@@ -151,7 +151,7 @@ export function LocationButton({
           onClick={send}
           disabled={busy}
           aria-describedby={status === "idle" ? "location-hint" : undefined}
-          className="sticker-btn sticker-btn-ink min-h-16 w-full px-5 py-3 text-center text-lg font-bold sm:text-xl"
+          className="sticker-btn location-action"
         >
           <PinIcon className="size-6 shrink-0" />
           <span className="min-w-0 break-words">
@@ -160,14 +160,14 @@ export function LocationButton({
         </button>
       )}
       {status === "idle" ? (
-        <p id="location-hint" className="mt-2 px-1 text-sm font-medium text-muted">
+        <p id="location-hint" className="location-hint">
           {labels.hint}
         </p>
       ) : null}
       {message ? (
         <p
           role={isNeutralStatus ? "status" : "alert"}
-          className={`mt-2.5 rounded-2xl border p-4 font-semibold ${
+          className={`mt-2 rounded-control border p-2 text-sm font-semibold ${
             status === "denied"
               ? "border-rule bg-paper-2 text-ink-2"
               : done || recorded

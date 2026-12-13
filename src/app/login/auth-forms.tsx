@@ -119,7 +119,7 @@ function SignInForm({ next }: { next: string }) {
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       {state.error ? <Alert id="signin-error">{t(state.error)}</Alert> : null}
-      <Field id="signin-email" label="Email">
+      <Field id="signin-email" label={t("Email")}>
         <input
           id="signin-email"
           name="email"
@@ -178,7 +178,7 @@ function SignUpForm() {
           className={inputStyles}
         />
       </Field>
-      <Field id="signup-email" label="Email">
+      <Field id="signup-email" label={t("Email")}>
         <input
           id="signup-email"
           name="email"
