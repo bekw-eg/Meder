@@ -26,8 +26,25 @@ const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL ?? "chr
 async function shot(page, name, options = {}) {
   // Индикатор dev-режима Next.js («N», «Rendering…») в документацию не нужен.
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  await page.screenshot({ path: `${out}/${name}.png`, ...options });
+  const original = page.viewportSize();
+  await page.evaluate(() => document.fonts.ready);
+  if (options.fullPage) {
+    // Разместить липкую панель у конца документа, не перекрывая поля на длинном снимке.
+    await page.setViewportSize({ width: original.width, height: await page.evaluate(() => document.body.scrollHeight) });
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${out}/${name}.png`, animations: "disabled", caret: "initial", ...options });
+  if (options.fullPage) await page.setViewportSize(original);
   console.log("  ", `${name}.png`);
+}
+
+async function responsiveShots(page, name) {
+  const original = page.viewportSize();
+  for (const [width, height] of [[390, 844], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await shot(page, `${name}-${width}`, { scale: "css" });
+  }
+  await page.setViewportSize(original);
 }
 
 // --- Телефон: то, что видит сканирующий -------------------------------------
@@ -43,10 +60,12 @@ async function shot(page, name, options = {}) {
 
   await page.goto("/");
   await shot(page, "01-landing-ru");
+  await responsiveShots(page, "landing");
 
   await page.goto(`/c/${DEMO.code}`);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await shot(page, "02-card-public-ru");
+  await responsiveShots(page, "card");
   await shot(page, "02-card-public-ru-full", { fullPage: true });
 
   await page.getByTestId("language-toggle").click();
@@ -84,7 +103,9 @@ async function shot(page, name, options = {}) {
   await page.getByLabel("Пароль", { exact: true }).fill("meder-demo-2026");
   await page.getByRole("button", { name: "Войти" }).click();
   await page.waitForURL(/\/dashboard$/);
+  await page.locator("#cards-title").waitFor();
   await shot(page, "06-dashboard");
+  await responsiveShots(page, "dashboard");
 
   await page.goto(`/dashboard/cards/${DEMO.cardId}/qr`);
   await page.getByRole("heading", { name: /QR для печати/ }).waitFor();
@@ -92,6 +113,7 @@ async function shot(page, name, options = {}) {
 
   await page.goto(`/dashboard/cards/${DEMO.cardId}/edit`);
   await page.getByRole("heading", { name: "Данные карточки" }).waitFor();
+  await responsiveShots(page, "edit");
   await shot(page, "08-card-edit", { fullPage: true });
   await context.close();
 }

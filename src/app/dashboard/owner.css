@@ -13,6 +13,15 @@
 }
 .section-nav a:hover { color: var(--color-accent-deep); background: var(--color-paper-2); }
 .section-nav a[aria-current] { color: var(--color-accent-deep); background: var(--color-brand-soft); }
+.owner-overview { display: grid; grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+@media (min-width: 44rem) {
+  .owner-overview:has(.owner-card:only-child):has(.empty-state) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .owner-cards:has(.owner-card:only-child) { grid-template-columns: minmax(0,1fr); }
+  .owner-overview:has(.owner-card:only-child) .empty-state { flex-direction: column; justify-content: center; text-align: center; gap: 1rem; }
+  .owner-overview:has(.owner-card:only-child) .empty-state > div { flex: none; }
+  .owner-cards:only-child .owner-card:only-child .card-links { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .owner-cards:only-child .owner-card:only-child .card-links .sticker-btn-ghost { grid-column: auto; }
+}
 .owner-card { display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; }
 .owner-card > .sticker-btn { align-self: flex-start; font-size: .9rem; }
 .owner-card:nth-child(3n+2) .identity-initial { color: var(--color-ink); background: var(--color-peach); }
@@ -76,6 +85,7 @@ html:has(.card-editor) { --scroll-room: 7rem; }
 }
 @media screen and (max-width: 40rem) {
   .owner-main .page-heading > .sticker-btn, .empty-state > .sticker-btn,
+  .owner-settings form > .sticker-btn,
   .owner-settings .sticker-btn-primary, .qr-page .sticker-btn, .qr-page nav { width: 100%; }
   .owner-main:has(.dashboard-create) { padding-bottom: calc(var(--nav-height) + 6rem); }
   .owner-main .page-heading .dashboard-create {

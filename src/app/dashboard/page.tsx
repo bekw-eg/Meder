@@ -54,53 +54,55 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               <Icon name="plus" />{t("Создать карточку")}
             </ButtonLink>
           )} />
-          {cards && cards.length > 0 ? (
-            <Grid as="ul" columns={3} className="owner-cards">
-              {cards.map((card) => (
-                <Card as="li" key={card.id} variant="interactive" className="owner-card">
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden className="identity-initial font-display">{Array.from(card.person_name)[0]}</span>
-                    <div>
-                      <h2 className="font-display text-xl">{card.person_name}</h2>
-                      <Badge className="mt-2" tone={card.is_active ? "success" : "warning"}>
-                        <Icon name="qr" className="size-4" />
-                        {card.is_active ? t("QR активен") : t("QR отключён")}
-                      </Badge>
+          <div className="owner-overview">
+            {cards && cards.length > 0 ? (
+              <Grid as="ul" columns={3} className="owner-cards">
+                {cards.map((card) => (
+                  <Card as="li" key={card.id} variant="interactive" className="owner-card">
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden className="identity-initial font-display">{Array.from(card.person_name)[0]}</span>
+                      <div>
+                        <h2 className="font-display text-xl">{card.person_name}</h2>
+                        <Badge className="mt-2" tone={card.is_active ? "success" : "warning"}>
+                          <Icon name="qr" className="size-4" />
+                          {card.is_active ? t("QR активен") : t("QR отключён")}
+                        </Badge>
+                      </div>
                     </div>
-                  </div>
-                  <p className="text-sm text-muted">{card.medic_access === "break_glass"
-                    ? t("Экстренный доступ для медика")
-                    : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
-                  <div className="card-links">
-                    <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
-                      <Icon name="pencil" />{t("Изменить")}
-                    </ButtonLink>
-                    <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary">
-                      <Icon name="qr" />{t("QR и печать")}
-                    </ButtonLink>
-                    {card.is_active && (
-                      <ButtonLink href={`/c/${card.public_code}`} target="_blank" variant="ghost">
-                        <Icon name="eye" />{t("Как видят по QR")}
+                    <p className="text-sm text-muted">{card.medic_access === "break_glass"
+                      ? t("Экстренный доступ для медика")
+                      : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
+                    <div className="card-links">
+                      <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
+                        <Icon name="pencil" />{t("Изменить")}
                       </ButtonLink>
-                    )}
-                  </div>
-                  <MissingToggle cardId={card.id} missingSince={card.missing_since} isActive={card.is_active} />
-                </Card>
-              ))}
-            </Grid>
-          ) : (
-            <EmptyState illustration={<Illustration kind="card" />} title={t("Карточек пока нет.")}
-              action={<ButtonLink href="/dashboard/cards/new">{t("Создать первую карточку")}</ButtonLink>} />
-          )}
+                      <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary">
+                        <Icon name="qr" />{t("QR и печать")}
+                      </ButtonLink>
+                      {card.is_active && (
+                        <ButtonLink href={`/c/${card.public_code}`} target="_blank" variant="ghost">
+                          <Icon name="eye" />{t("Как видят по QR")}
+                        </ButtonLink>
+                      )}
+                    </div>
+                    <MissingToggle cardId={card.id} missingSince={card.missing_since} isActive={card.is_active} />
+                  </Card>
+                ))}
+              </Grid>
+            ) : (
+              <EmptyState illustration={<Illustration kind="card" />} title={t("Карточек пока нет.")}
+                action={<ButtonLink href="/dashboard/cards/new">{t("Создать первую карточку")}</ButtonLink>} />
+            )}
+            {hasCards && !telegramLinked && (
+              <EmptyState title={t("Подключите уведомления в Telegram")} illustration={<Illustration kind="send" />}
+                action={<ButtonLink href="/dashboard/telegram" variant="secondary">{t("Подключить Telegram")}</ButtonLink>}>
+                {t("Чтобы сразу узнавать об открытиях, звонках и геопозиции.")}
+              </EmptyState>
+            )}
+          </div>
         </Stack>
       </section>
 
-      {hasCards && !telegramLinked && (
-        <EmptyState title={t("Подключите уведомления в Telegram")} illustration={<Illustration kind="send" />}
-          action={<ButtonLink href="/dashboard/telegram" variant="secondary">{t("Подключить Telegram")}</ButtonLink>}>
-          {t("Чтобы сразу узнавать об открытиях, звонках и геопозиции.")}
-        </EmptyState>
-      )}
       {hasCards && (
         <section aria-labelledby="log-title">
           <Stack>

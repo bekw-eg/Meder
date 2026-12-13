@@ -1,3 +1,4 @@
+import { Container } from "@/components/layout";
 import type { Metadata } from "next";
 import { Communicator } from "@/components/communicator";
 import { SiteHeader } from "@/components/site-header";
@@ -15,9 +16,9 @@ export default async function CommunicatorPage() {
   return (
     <>
       <SiteHeader action={null} />
-      <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 py-5 sm:py-6">
+      <Container as="main" id="main" size="small" className="flex-1 py-6">
         <Communicator items={COMMUNICATOR_ITEMS} labels={dict.communicator} />
-      </main>
+      </Container>
     </>
   );
 }

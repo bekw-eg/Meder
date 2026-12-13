@@ -16,7 +16,7 @@ export function ForgotForm() {
   return (
     <form action={action} className="space-y-4" noValidate>
       {state.error ? <Alert id="forgot-error">{t(state.error)}</Alert> : null}
-      <Field id="forgot-email" label="Email">
+      <Field id="forgot-email" label={t("Email")}>
         <input
           id="forgot-email"
           name="email"

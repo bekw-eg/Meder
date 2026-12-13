@@ -5,6 +5,7 @@ import type { CommunicatorItem } from "@/lib/communicator";
 import { fmt } from "@/lib/i18n";
 import type { CommunicatorLabels } from "@/lib/i18n/dictionaries";
 import { CommunicatorIcon } from "./communicator-icons";
+import { StickyActionBar } from "./layout";
 import { Button } from "./ui";
 
 const dialogClass =
@@ -129,7 +130,7 @@ export function Communicator({
         </p>
       ) : null}
 
-      <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+      <ul className="communication-grid mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         {items.map((item) => {
           const position = selected.indexOf(item) + 1;
           return (
@@ -157,7 +158,7 @@ export function Communicator({
         })}
       </ul>
 
-      <div className="sticky bottom-0 z-10 mt-4 border-t border-rule bg-paper pt-3 pb-3">
+      <StickyActionBar className="communication-actions">
         {selected.length > 0 ? (
           <ol
             aria-label={labels.selection}
@@ -207,7 +208,7 @@ export function Communicator({
             {labels.show}
           </Button>
         </div>
-      </div>
+      </StickyActionBar>
 
       <dialog
         ref={presentationRef}

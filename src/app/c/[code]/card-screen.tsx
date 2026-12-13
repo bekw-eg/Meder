@@ -1,6 +1,7 @@
 import { Container, Stack, StickyActionBar } from "@/components/layout";
 import { Card } from "@/components/ui/surfaces";
 import { Icon } from "@/components/ui/icon";
+import { Portrait } from "@/components/ui/illustrations";
 import { Mark } from "@/components/brand";
 import { CommunicatorDialog, CommunicatorTrigger } from "@/components/communicator";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -87,13 +88,14 @@ export async function CardScreen({
     />
   );
 
-
+  const initial = Array.from(view.personName)[0];
   const screen = (
     <Container as="main" size="small" id="main" className="help-screen">
       <Stack gap="sm">
         {demo ? (
           <Card as="section" variant="tinted" aria-label={demo.bannerTitle} className="demo-note">
             <div><strong>{demo.bannerTitle}</strong><p>{demo.bannerText}</p></div>
+            <a href="#medic-panel" className="sticker-btn sticker-btn-ghost">{t.medicJump}</a>
             <ButtonLink href="/login?mode=signup">{demo.createCta}</ButtonLink>
           </Card>
         ) : (
@@ -114,11 +116,16 @@ export async function CardScreen({
         <Card variant="feature" className="identity">
           <div className="flex items-center gap-3">
             {view.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- подписанный адрес из карточки
-              <img src={view.photoUrl} alt={fmt(t.photoAlt, { name: view.personName })}
-                width="80" height="80" className="sticker-diecut-photo size-18 shrink-0 object-cover sm:size-20" />
+              <span role="img" aria-label={fmt(t.photoAlt, { name: view.personName })}
+                className="identity-initial font-display relative overflow-hidden">
+                {initial}
+                {/* eslint-disable-next-line @next/next/no-img-element -- подписанный адрес из карточки */}
+                <img src={view.photoUrl} alt="" width="80" height="80" className="absolute inset-0 size-full object-cover" />
+              </span>
+            ) : demo ? (
+              <span className="size-16 shrink-0"><Portrait /></span>
             ) : (
-              <span aria-hidden className="identity-initial font-display">{Array.from(view.personName)[0]}</span>
+              <span aria-hidden className="identity-initial font-display">{initial}</span>
             )}
             <div className="min-w-0">
               <h1 className="font-display">{view.personName}</h1>

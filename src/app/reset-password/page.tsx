@@ -1,3 +1,4 @@
+import { AuthLayout } from "@/components/layout/auth-layout";
 import type { Metadata } from "next";
 import { OwnerLocaleProvider } from "@/lib/i18n/owner-locale";
 import { ownerTranslator } from "@/lib/i18n/owner-text";
@@ -24,15 +25,9 @@ export default async function ResetPasswordPage() {
     <>
       <SiteHeader action={null} />
 
-      <main id="main" className="mx-auto w-full max-w-md flex-1 px-4 py-10">
-        <div className="sticker-card p-6 sm:p-7">
-          <h1 className="font-display text-2xl text-ink">{t("Новый пароль")}</h1>
-          <p className="mt-2 text-sm font-medium text-muted">{t("Придумайте пароль, которым будете входить в кабинет. Минимум 8 символов.")}</p>
-          <div className="mt-6">
-            <OwnerLocaleProvider locale={locale}><NewPasswordForm /></OwnerLocaleProvider>
-          </div>
-        </div>
-      </main>
+      <AuthLayout mode="lock" title={t("Новый пароль")} description={t("Придумайте пароль, которым будете входить в кабинет. Минимум 8 символов.")}>
+        <OwnerLocaleProvider locale={locale}><NewPasswordForm /></OwnerLocaleProvider>
+      </AuthLayout>
     </>
   );
 }

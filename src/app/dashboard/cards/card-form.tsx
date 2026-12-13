@@ -213,8 +213,9 @@ export function CardForm({
   useEffect(() => {
     const form = formRef.current;
     if (!state.errors || !form) return;
-    const invalid = form.querySelectorAll<HTMLDetailsElement>("details:has([aria-invalid=true], p.text-danger-strong, [role=alert])");
-    for (const part of invalid) part.open = true;
+    for (const part of form.querySelectorAll("details")) {
+      if (part.querySelector("[aria-invalid=true], p.text-danger-strong, [role=alert]")) part.open = true;
+    }
     const target = form.querySelector<HTMLElement>("[aria-invalid=true]") ?? form.querySelector<HTMLElement>("[role=alert]");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n";
 import { Icon } from "./ui/icon";
@@ -27,6 +27,14 @@ export function LanguageSwitcherControl({ locale, label, action, className = "" 
   className?: string;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
+
   function close() {
     if (!menu.current) return;
     menu.current.open = false;
@@ -36,7 +44,7 @@ export function LanguageSwitcherControl({ locale, label, action, className = "" 
   return (
     <form action={action} aria-label={label} className={`language ${className}`} onSubmit={close}>
       <details ref={menu} onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
       }} onKeyDown={(e) => {
         if (e.key === "Escape") close();
       }}>

@@ -1,17 +1,18 @@
-html:has(.help-actions) { --scroll-room: calc(13rem + var(--safe-bottom)); }
+html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: calc(13rem + var(--safe-bottom)); }
 .help-screen { flex: 1; padding-top: .75rem; }
 .help-top, .help-top a, .help-tools, .help-tools a, .demo-note {
   display: flex; align-items: center; gap: .6rem;
 }
 .help-top > a { margin-left: auto; min-height: 3rem; color: var(--color-accent-deep); font-weight: 700; font-size: .875rem; }
 .demo-note { flex-wrap: wrap; font-size: .875rem; }
-.demo-note > div { flex: 1 1 14rem; }
-.demo-note .sticker-btn { flex: 1 1 auto; font-size: .9rem; }
+.demo-note > div { flex: 1 0 100%; }
+.demo-note .sticker-btn { flex: 1 1 7rem; padding: .5rem; font-size: .875rem; }
 .preview-note, .missing-note { padding: .9rem; background: var(--color-sky); border-radius: var(--radius-control); font-size: .9rem; }
 .missing-note { color: var(--color-danger-strong); background: var(--color-danger-soft); border: 1px solid #e4acb0; }
 .missing-note h2 { font-size: 1.2rem; margin-bottom: .3rem; }
 .help-screen .identity { padding: clamp(1rem, 4vw, 1.65rem); box-shadow: none; background: linear-gradient(115deg,#d6f3e4,#e8f6ed); }
 .identity-initial { display: grid; place-items: center; background: var(--color-accent); color: white; width: 3.5rem; aspect-ratio: 1; border-radius: 50%; font-size: 1.6rem; flex-shrink: 0; }
+.identity [role="img"] { width: 4.5rem; border-radius: var(--radius-photo); }
 .identity h1 { font-size: clamp(1.38rem, 5.7vw, 2rem); line-height: 1.12; }
 .help-summary { font-weight: 600; font-size: clamp(1.125rem, 4vw, 1.35rem); line-height: 1.4; margin-top: .85rem; }
 .help-tools { flex-wrap: wrap; }
@@ -22,6 +23,10 @@ html:has(.help-actions) { --scroll-room: calc(13rem + var(--safe-bottom)); }
 }
 .help-tools :is(a, button):hover { background: var(--color-paper-2); }
 .help-tools span { text-wrap: wrap; }
+@media (max-width: 26rem) {
+  .help-tools :is(a, button) { gap: .4rem; padding-inline: .5rem; }
+  .help-tools .assist:lang(en) { flex-basis: 10.5rem; }
+}
 .help-screen .guidance { padding-block: 1.2rem .6rem; }
 .guidance h2, .numbers h2 { font-size: 1.25rem; }
 .guidance ul { margin-top: .4rem; }
