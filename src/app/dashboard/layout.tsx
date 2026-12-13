@@ -49,7 +49,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <DashboardTabs className="order-3 w-full sm:order-none sm:w-auto" />
 
           <div className="ml-auto flex items-center gap-2">
-            <LanguageSwitcher surface="dark" />
+            <LanguageSwitcher className="text-ink" />
             <form action={signOut}>
             <button
               type="submit"

@@ -7,6 +7,7 @@ export const en: Dictionary = {
       "A QR sticker or bracelet for a person with special needs: anyone who scans the code sees what to do and who to call.",
   },
   common: {
+    footer: "Footer",
     skipLink: "Skip to content",
     language: "Language",
     login: "Sign in",

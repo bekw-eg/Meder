@@ -16,6 +16,7 @@ export interface PrivacySection {
 export interface Dictionary {
   meta: { title: string; description: string };
   common: {
+    footer: string;
     skipLink: string;
     language: string;
     login: string;

@@ -45,10 +45,12 @@ test("сканирование карточки: посторонний → яз
   expect(overflow).toBe(false);
 
   // 2. Переключение языка: текст меняется, кнопка геопозиции не пропадает.
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "Қазақша" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
   await expect(page.getByRole("heading", { name: "Не істеу керек" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Орналасқан жерімді ата-анаға жіберу/ })).toBeVisible();
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "Русский" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.getByRole("button", { name: /Отправить моё местоположение/ })).toBeVisible();
@@ -195,6 +197,7 @@ test("переход в Telegram на ноутбуке и настройка я�
   await page.getByLabel("Обычные открытия со звуком").check();
   await page.getByRole("button", { name: "Сохранить настройки" }).click();
   await expect(page.getByText("Настройки сохранены.")).toBeVisible();
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { name: "Telegram notifications" })).toBeVisible();
   await page.reload();

@@ -49,14 +49,17 @@ async function shot(page, name, options = {}) {
   await shot(page, "02-card-public-ru");
   await shot(page, "02-card-public-ru-full", { fullPage: true });
 
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "Қазақша" }).click();
   await page.locator("html[lang=kk]").waitFor();
   await shot(page, "03-card-public-kk");
 
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "English" }).click();
   await page.locator("html[lang=en]").waitFor();
   await shot(page, "04-card-public-en");
 
+  await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "Русский" }).click();
   await page.locator("html[lang=ru]").waitFor();
   await page.getByRole("button", { name: "Я медик — ввести код" }).click();
@@ -78,7 +81,7 @@ async function shot(page, name, options = {}) {
   const page = await context.newPage();
   await page.goto("/login");
   await page.getByLabel("Email").fill("demo@meder.test");
-  await page.getByLabel("Пароль").fill("meder-demo-2026");
+  await page.getByLabel("Пароль", { exact: true }).fill("meder-demo-2026");
   await page.getByRole("button", { name: "Войти" }).click();
   await page.waitForURL(/\/dashboard$/);
   await shot(page, "06-dashboard");
