@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/surfaces";
 import { getDict } from "@/lib/i18n/server";
 import { TrackedCallLink } from "./tracked-call-link";
 
@@ -7,7 +8,7 @@ export async function EmergencyNumbers({ code, scanId = null }: { code?: string;
   const t = dict.emergency;
 
   return (
-    <section aria-labelledby="emergency" className="sticker-card mt-8 p-5">
+    <Card as="section" aria-labelledby="emergency" className="numbers">
       <h2 id="emergency" className="font-display text-lg text-ink">
         {t.title}
       </h2>
@@ -27,12 +28,12 @@ export async function EmergencyNumbers({ code, scanId = null }: { code?: string;
           code={code ?? ""}
           scanId={code ? scanId : null}
           target="112"
-          className="flex min-h-20 flex-col items-center justify-center rounded-2xl border-[1.5px] border-danger/35 bg-danger-soft p-3 text-center text-danger-strong transition-colors hover:bg-danger hover:text-white"
+          className="flex min-h-20 flex-col items-center justify-center rounded-2xl border-[1.5px] border-line bg-paper p-3 text-center text-ink transition-colors hover:bg-brand-soft"
         >
           <span className="font-display text-3xl font-bold">112</span>
           <span className="mt-0.5 text-sm font-semibold">{t.unified}</span>
         </TrackedCallLink>
       </div>
-    </section>
+    </Card>
   );
 }

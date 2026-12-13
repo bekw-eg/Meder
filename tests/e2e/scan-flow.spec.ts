@@ -49,11 +49,11 @@ test("сканирование карточки: посторонний → яз
   await page.getByRole("button", { name: "Қазақша" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
   await expect(page.getByRole("heading", { name: "Не істеу керек" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Орналасқан жерімді ата-анаға жіберу/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Орналасқан жерді жіберу/ })).toBeVisible();
   await page.getByTestId("language-toggle").click();
   await page.getByRole("button", { name: "Русский" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-  await expect(page.getByRole("button", { name: /Отправить моё местоположение/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Отправить местоположение/ })).toBeVisible();
 
   // 3. Медик: неверный код отклоняется, верный открывает данные.
   await page.getByRole("button", { name: "Я медик — ввести код" }).click();

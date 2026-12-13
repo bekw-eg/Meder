@@ -220,14 +220,14 @@ export const en: Dictionary = {
     },
   },
   location: {
-    button: "Send my location to the parent",
+    button: "Send location",
     locating: "Finding your location…",
     sending: "Sending…",
     sentLabel: "Location sent",
     previewHint:
       "This is how the button looks to someone who scans the QR. In the owner preview no location is sent — test it from another phone that is not signed in.",
     unavailableHint: "We could not register this card visit. Call a contact or try reloading the page later.",
-    hint: "Sent once after browser permission.",
+    hint: "Your location is shared once with the family, with your permission.",
     messages: {
       delivered:
         "Done: your location was sent to the parent in Telegram. Please stay nearby and call them.",

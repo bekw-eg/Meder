@@ -222,14 +222,14 @@ export function SeizureTimer({
               <button
                 type="button"
                 onClick={reopenSummary}
-                className="sticker-btn sticker-btn-primary min-h-9 px-3.5 py-1 text-xs"
+                className="sticker-btn sticker-btn-primary min-h-12 px-3.5 py-1 text-xs"
               >
                 {labels.showDoctor}
               </button>
               <button
                 type="button"
                 onClick={clearSummary}
-                className="sticker-btn sticker-btn-ghost min-h-9 px-3 py-1 text-xs"
+                className="sticker-btn sticker-btn-ghost min-h-12 px-3 py-1 text-xs"
               >
                 {labels.clearSummary}
               </button>
@@ -257,7 +257,7 @@ export function SeizureTimer({
       aria-labelledby={titleId}
       className={`fixed inset-0 z-50 overflow-y-auto ${overdue ? "bg-danger-soft" : "bg-paper"}`}
     >
-      <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 py-6">
+      <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-6 pb-[calc(1.5rem+var(--safe-bottom))]">
         {running ? (
           <>
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="font-display text-xl text-ink sm:text-2xl">
