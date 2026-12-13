@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f4">
+  <title>Варианты логотипа Meder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f4;
+      --ink: #102f2c;
+      --muted: #465e58;
+      --rule: #cedbd2;
+      --mint: #d5f3e5;
+      --peach: #ffe4ce;
+      --lilac: #ebe5ff;
+      font: 100%/1.5 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+    h1, h2, h3, p, figure, fieldset { margin: 0; }
+    h1, h2, h3 { line-height: 1.08; letter-spacing: -.045em; }
+    svg { display: block; width: 100%; height: auto; }
+    button { font: inherit; }
+    .word { fill: none; stroke: currentColor; }
+    .lockup { display: flex; align-items: center; gap: .7rem; width: min(100%, 16.5rem); }
+    .lockup .mark { flex: 0 0 29%; width: 29%; }
+    .lockup .word { flex: 1; width: 0; }
+    .masthead { border-bottom: 1px solid var(--rule); }
+    .masthead .wrap { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .masthead .word { width: 4.4rem; }
+    .masthead p { color: var(--muted); font-size: .85rem; }
+    .hero { display: grid; grid-template-columns: .92fr 1.08fr; gap: clamp(1.5rem, 5vw, 5rem); align-items: center; padding-block: clamp(2rem, 6vw, 5rem); }
+    h1 { font-size: clamp(2.7rem, 6.8vw, 6rem); line-height: .94; letter-spacing: -.075em; }
+    .hero-copy p { max-width: 32ch; color: var(--muted); margin-top: 1.25rem; font-size: clamp(1rem, 1.8vw, 1.2rem); }
+    .featured {
+      --mark-ink: #c7f3df;
+      --mark-accent: #ffcb9d;
+      display: grid; grid-template-rows: 1fr auto; min-width: 0; min-height: clamp(16rem, 29vw, 24rem);
+      padding: clamp(1rem, 3.5vw, 2rem); border-radius: 1.75rem;
+      color: #fbfff9; background: #102f2c;
+      background-image: radial-gradient(circle at center, #ffffff24 1px, transparent 1.25px);
+      background-size: 21px 21px;
+    }
+    .featured .lockup { place-self: center; width: min(90%, 26rem); gap: clamp(.5rem, 2vw, 1.25rem); }
+    .featured figcaption { font-size: .86rem; color: #dcf1e6; background: #102f2c; width: fit-content; padding: .25rem .5rem; border-radius: .4rem; }
+    .comparison { --mark-ink: #065b4c; --mark-accent: #a84728; padding-bottom: 3rem; }
+    .comparison > header { border-block: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-block: 1rem; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
+    .mode { display: flex; flex-wrap: wrap; gap: .35rem; border: 0; padding: 0; min-width: 0; }
+    .mode label { position: relative; display: flex; cursor: pointer; }
+    .mode input, .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .mode span { display: grid; place-items: center; min-height: 2.75rem; padding: .45rem .85rem; border-radius: 2rem; border: 1px solid var(--rule); font-size: .9rem; }
+    .mode input:checked + span { background: var(--ink); color: white; border-color: var(--ink); }
+    .mode input:focus-visible + span, button:focus-visible { outline: 3px solid #075eae; outline-offset: 3px; }
+    .concepts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.35rem, 3vw, 2.25rem); padding-top: 1.6rem; }
+    .concept { min-width: 0; display: flex; flex-direction: column; }
+    .specimen { display: grid; grid-template-rows: 1fr auto; min-height: 13rem; padding: 1rem; color: var(--ink); border-radius: 1.25rem; border: 1px solid transparent; }
+    .specimen .lockup { place-self: center; }
+    .concept:nth-child(1) .specimen { background: var(--mint); }
+    .concept:nth-child(2) .specimen { background: var(--peach); }
+    .concept:nth-child(3) .specimen { background: var(--lilac); }
+    .comparison:has(#dark:checked) { --mark-ink: #c7f3df; --mark-accent: #ffcb9d; }
+    .comparison:has(#dark:checked) .specimen { color: #fff; background: #102f2c; }
+    .comparison:has(#mono:checked) { --mark-ink: #17231f; --mark-accent: #17231f; }
+    .comparison:has(#mono:checked) .specimen { color: #17231f; background: white; border-color: var(--rule); }
+    .small-preview { display: flex; align-items: center; gap: .5rem; justify-self: end; font-size: .72rem; font-variant-numeric: tabular-nums; }
+    .small-preview svg { width: 20px; height: 20px; }
+    h3 { font-size: 1.65rem; margin-top: 1rem; }
+    .concept p { max-width: 35ch; color: var(--muted); margin-top: .5rem; padding-bottom: .75rem; }
+    .exports { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: auto; }
+    .exports button { min-height: 2.75rem; border: 0; border-radius: .2rem; padding: .25rem 0; background: none; color: #07594c; text-decoration: underline; text-underline-offset: .2em; font-weight: 650; cursor: pointer; }
+    .exports button:hover { color: var(--ink); text-decoration-thickness: 2px; }
+    @media (max-width: 53rem) {
+      .hero { grid-template-columns: 1fr; }
+      .featured { min-height: 17rem; }
+      .specimen { min-height: 10rem; }
+    }
+    @media (max-width: 41rem) {
+      .concepts { grid-template-columns: 1fr; }
+      .specimen { min-height: 12rem; }
+      .mode span { padding-inline: .65rem; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+    <symbol id="wordmark" viewBox="0 0 137 45">
+      <path fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"
+        d="M5 36V9l12 15L29 9v27
+           M40 26h17c0-5.5-3.2-9.2-8.5-9.2S39 21 39 26.8 43 37 49 37c3 0 5.5-1 7.1-2.6
+           M80 9v27m0-10.5c0-5.4-3.3-8.7-8-8.7-5 0-8.8 4.2-8.8 10.1S67 37 72 37c4.7 0 8-3.8 8-9.2
+           M91 26h17c0-5.5-3.2-9.2-8.5-9.2S90 21 90 26.8 94 37 100 37c3 0 5.5-1 7.1-2.6
+           M117 36V17.8m0 8.2c1.7-5.5 5.3-8.6 10.3-8.6h2.1"/>
+    </symbol>
+    <symbol id="contact" viewBox="0 0 64 64">
+      <path d="M10 23v-5a8 8 0 0 1 8-8h5m18 44h5a8 8 0 0 0 8-8v-5M10 41v5a8 8 0 0 0 8 8h5"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M20.5 40.5v-17L32 35l11.5-11.5v17" fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="50" cy="14" r="5.3" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="together" viewBox="0 0 64 64">
+      <path d="M30 24.5a10.5 10.5 0 0 0-14.8 0l-4 4A10.5 10.5 0 0 0 26 43.4l9.2-9.2"
+        fill="none" stroke="var(--mark-ink)" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M34 39.5a10.5 10.5 0 0 0 14.8 0l4-4A10.5 10.5 0 0 0 38 20.6l-9.2 9.2"
+        fill="none" stroke="var(--mark-accent)" stroke-width="6.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="beacon" viewBox="0 0 64 64">
+      <path d="M32 10.5c-11 0-19.5 8-19.5 18.4C12.5 39 22.4 48.3 32 54c9.6-5.7 19.5-15 19.5-25.1C51.5 18.5 43 10.5 32 10.5Z"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M22 34.5v-3.8a5 5 0 0 1 10 0 5 5 0 0 1 10 0v3.8"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="32" cy="41.5" r="3.1" fill="var(--mark-accent)"/>
+    </symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap">
+      <svg class="word" viewBox="0 0 137 45" role="img" aria-label="Meder"><use href="#wordmark"/></svg>
+      <p>Эскизы айдентики</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Логотип<br>Meder</h1>
+        <p>Три знака для сервиса, который помогает быстро связаться с близкими и понять, как помочь.</p>
+      </div>
+      <figure class="featured">
+        <div class="lockup" role="img" aria-label="Логотип Meder, вариант Контакт">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#contact"/></svg>
+          <svg class="word" viewBox="0 0 137 45" aria-hidden="true"><use href="#wordmark"/></svg>
+        </div>
+        <figcaption>«Контакт» — рекомендованный вариант</figcaption>
+      </figure>
+    </section>
+    <section class="comparison" aria-labelledby="compare">
+      <header>
+        <h2 id="compare">Сравнить варианты</h2>
+        <fieldset class="mode">
+          <legend class="sr-only">Оформление логотипов</legend>
+          <label><input type="radio" name="mode" id="light" checked><span>Светлый</span></label>
+          <label><input type="radio" name="mode" id="dark"><span>Тёмный</span></label>
+          <label><input type="radio" name="mode" id="mono"><span>Монохром</span></label>
+        </fieldset>
+      </header>
+      <div class="concepts">
+        <article class="concept" aria-labelledby="contact-title" data-mark="contact">
+          <figure class="specimen">
+            <div class="lockup" role="img" aria-label="Логотип Meder, вариант Контакт">
+              <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#contact"/></svg>
+              <svg class="word" viewBox="0 0 137 45" aria-hidden="true"><use href="#wordmark"/></svg>
+            </div>
+            <figcaption class="small-preview"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#contact"/></svg>20 px</figcaption>
+          </figure>
+          <h3 id="contact-title">Контакт</h3>
+          <p>Буква M внутри рамки сканирования. Отсылка к QR сохраняется даже на маленькой наклейке.</p>
+          <div class="exports">
+            <button type="button" data-export="logo" aria-label="Скачать логотип Контакт в SVG">Логотип SVG</button>
+            <button type="button" data-export="mark" aria-label="Скачать знак Контакт в SVG">Знак SVG</button>
+          </div>
+        </article>
+        <article class="concept" aria-labelledby="together-title" data-mark="together">
+          <figure class="specimen">
+            <div class="lockup" role="img" aria-label="Логотип Meder, вариант Рядом">
+              <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#together"/></svg>
+              <svg class="word" viewBox="0 0 137 45" aria-hidden="true"><use href="#wordmark"/></svg>
+            </div>
+            <figcaption class="small-preview"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#together"/></svg>20 px</figcaption>
+          </figure>
+          <h3 id="together-title">Рядом</h3>
+          <p>Два сцепленных кольца передают связь между тем, кто нашёл карточку, и близкими её владельца.</p>
+          <div class="exports">
+            <button type="button" data-export="logo" aria-label="Скачать логотип Рядом в SVG">Логотип SVG</button>
+            <button type="button" data-export="mark" aria-label="Скачать знак Рядом в SVG">Знак SVG</button>
+          </div>
+        </article>
+        <article class="concept" aria-labelledby="beacon-title" data-mark="beacon">
+          <figure class="specimen">
+            <div class="lockup" role="img" aria-label="Логотип Meder, вариант Маяк">
+              <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#beacon"/></svg>
+              <svg class="word" viewBox="0 0 137 45" aria-hidden="true"><use href="#wordmark"/></svg>
+            </div>
+            <figcaption class="small-preview"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#beacon"/></svg>20 px</figcaption>
+          </figure>
+          <h3 id="beacon-title">Маяк</h3>
+          <p>Метка на карте с мягкой буквой M внутри. Знак напоминает о возможности поделиться местоположением.</p>
+          <div class="exports">
+            <button type="button" data-export="logo" aria-label="Скачать логотип Маяк в SVG">Логотип SVG</button>
+            <button type="button" data-export="mark" aria-label="Скачать знак Маяк в SVG">Знак SVG</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <script>
+    const comparison = document.querySelector(".comparison");
+    comparison.addEventListener("click", event => {
+      const button = event.target.closest("button[data-export]");
+      if (!button) return;
+
+      const concept = button.closest("[data-mark]");
+      const markName = concept.dataset.mark;
+      const mode = comparison.querySelector("input:checked").id;
+      const colors = getComputedStyle(concept.querySelector(".specimen"));
+      const mark = document.getElementById(markName).innerHTML
+        .replaceAll("var(--mark-ink)", colors.getPropertyValue("--mark-ink").trim())
+        .replaceAll("var(--mark-accent)", colors.getPropertyValue("--mark-accent").trim());
+      const word = document.getElementById("wordmark").innerHTML.replaceAll("currentColor", colors.color);
+      const fullLogo = button.dataset.export === "logo";
+      const art = fullLogo ? '<g>' + mark + '</g><g transform="translate(72 9)">' + word + '</g>' : mark;
+      const viewBox = fullLogo ? "0 0 209 64" : "0 0 64 64";
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + viewBox + '"><title>Meder · ' +
+        concept.querySelector("h3").textContent + '</title>' + art + '</svg>';
+
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      link.download = ["meder", markName, button.dataset.export, mode].join("-") + ".svg";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  </script>
+</body>
+</html>
