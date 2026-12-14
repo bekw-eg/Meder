@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f4">
+  <title>20 вариантов логотипа Meder</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f4;
+      --ink: #102f2c;
+      --muted: #465e58;
+      --rule: #cedbd2;
+      font: 100%/1.5 "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .wrap { width: min(100% - clamp(2rem, 7vw, 7rem), 76rem); margin-inline: auto; }
+    h1, h2, h3, p, figure, fieldset { margin: 0; }
+    h1, h2, h3 { line-height: 1.08; letter-spacing: -.045em; }
+    svg { display: block; width: 100%; height: auto; }
+    button { font: inherit; }
+    .word { fill: none; stroke: currentColor; }
+    .lockup { display: flex; align-items: center; gap: .7rem; width: min(100%, 16.5rem); }
+    .lockup .mark { flex: 0 0 29%; width: 29%; }
+    .lockup .word { flex: 1; width: 0; }
+    .masthead { border-bottom: 1px solid var(--rule); }
+    .masthead .wrap { min-height: 4.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .masthead .word { width: 4.4rem; }
+    .masthead p { color: var(--muted); font-size: .85rem; }
+    .hero { display: grid; grid-template-columns: .92fr 1.08fr; gap: clamp(1.5rem, 5vw, 5rem); align-items: center; padding-block: clamp(2rem, 4.5vw, 3.5rem); }
+    h1 { font-size: clamp(2.7rem, 6.8vw, 6rem); line-height: .94; letter-spacing: -.075em; }
+    .hero-copy p { max-width: 32ch; color: var(--muted); margin-top: 1.25rem; font-size: clamp(1rem, 1.8vw, 1.2rem); }
+    .featured {
+      --mark-ink: #c7f3df;
+      --mark-accent: #ffcb9d;
+      display: grid; place-items: center; min-width: 0; min-height: clamp(10rem, 19vw, 17rem);
+      padding: clamp(1rem, 3.5vw, 2rem); border-radius: 1.75rem;
+      color: #fbfff9; background: #102f2c;
+      background-image: radial-gradient(circle at center, #ffffff24 1px, transparent 1.25px);
+      background-size: 21px 21px;
+    }
+    .featured-marks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 30rem); gap: clamp(.6rem, 2.5vw, 2rem); }
+    .featured-marks svg:nth-child(even) { --mark-ink: #fffefa; }
+    .comparison { padding-bottom: 3rem; }
+    .comparison > header { border-block: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-block: 1rem; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
+    .mode { display: flex; flex-wrap: wrap; gap: .35rem; border: 0; padding: 0; min-width: 0; }
+    .mode label { position: relative; display: flex; cursor: pointer; }
+    .mode input, .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .mode span { display: grid; place-items: center; min-height: 2.75rem; padding: .45rem .85rem; border-radius: 2rem; border: 1px solid var(--rule); font-size: .9rem; }
+    .mode input:checked + span { background: var(--ink); color: white; border-color: var(--ink); }
+    .mode input:focus-visible + span, :is(a, button):focus-visible { outline: 3px solid #075eae; outline-offset: 3px; }
+    .directions { display: flex; flex-wrap: wrap; gap: .15rem clamp(1rem, 4vw, 3rem); padding-block: .4rem; border-bottom: 1px solid var(--rule); }
+    .directions a { display: flex; align-items: center; min-height: 2.75rem; color: #07594c; text-underline-offset: .25em; font-weight: 650; }
+    .direction { margin-top: 2.6rem; scroll-margin-top: 1rem; }
+    .concepts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(1.1rem, 2vw, 1.75rem); padding-top: 1.1rem; }
+    .concept { min-width: 0; display: flex; flex-direction: column; }
+    .specimen { --mark-ink: var(--concept-ink); --mark-accent: var(--concept-accent);
+      display: grid; grid-template-rows: 1fr auto; min-height: 10rem; padding: .8rem;
+      color: var(--concept-ink); background: var(--concept-bg); border-radius: 1.15rem; border: 1px solid transparent; }
+    .specimen .lockup { place-self: center; }
+    .specimen .word-only { width: min(90%, 11.5rem); }
+    .comparison:has(#dark:checked) .specimen { --mark-ink: #c7f3df; --mark-accent: #ffcb9d; color: #fff; background: #102f2c; }
+    .comparison:has(#mono:checked) .specimen { --mark-ink: #17231f; --mark-accent: #17231f; color: #17231f; background: white; border-color: var(--rule); }
+    .small-preview { display: flex; align-items: center; gap: .5rem; justify-self: end; font-size: .72rem; font-variant-numeric: tabular-nums; }
+    .small-preview svg { width: 20px; height: 20px; }
+    h3 { font-size: 1.28rem; margin-top: .85rem; }
+    .concept p { max-width: 35ch; color: var(--muted); margin-top: .4rem; padding-bottom: .35rem; font-size: .9rem; }
+    .exports { display: flex; flex-wrap: wrap; gap: .15rem .7rem; margin-top: auto; }
+    .exports button { min-height: 2.75rem; border: 0; border-radius: .2rem; padding: .25rem 0; background: none; color: #07594c; text-decoration: underline; text-underline-offset: .2em; font-size: .83rem; font-weight: 650; cursor: pointer; }
+    .exports button:hover { color: var(--ink); text-decoration-thickness: 2px; }
+    @media (max-width: 70rem) {
+      .concepts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 53rem) {
+      .concepts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 38rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 32rem) {
+      .concepts { grid-template-columns: 1fr; }
+      .specimen { min-height: 12rem; }
+      .mode span { padding-inline: .65rem; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+    <symbol id="wordmark" viewBox="0 0 137 45">
+      <path fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"
+        d="M5 36V9l12 15L29 9v27
+           M40 26h17c0-5.5-3.2-9.2-8.5-9.2S39 21 39 26.8 43 37 49 37c3 0 5.5-1 7.1-2.6
+           M80 9v27m0-10.5c0-5.4-3.3-8.7-8-8.7-5 0-8.8 4.2-8.8 10.1S67 37 72 37c4.7 0 8-3.8 8-9.2
+           M91 26h17c0-5.5-3.2-9.2-8.5-9.2S90 21 90 26.8 94 37 100 37c3 0 5.5-1 7.1-2.6
+           M117 36V17.8m0 8.2c1.7-5.5 5.3-8.6 10.3-8.6h2.1"/>
+    </symbol>
+    <symbol id="contact" viewBox="0 0 64 64">
+      <path d="M10 23v-5a8 8 0 0 1 8-8h5m18 44h5a8 8 0 0 0 8-8v-5M10 41v5a8 8 0 0 0 8 8h5"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M20.5 40.5v-17L32 35l11.5-11.5v17" fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="50" cy="14" r="5.3" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="together" viewBox="0 0 64 64">
+      <path d="M30 24.5a10.5 10.5 0 0 0-14.8 0l-4 4A10.5 10.5 0 0 0 26 43.4l9.2-9.2"
+        fill="none" stroke="var(--mark-ink)" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M34 39.5a10.5 10.5 0 0 0 14.8 0l4-4A10.5 10.5 0 0 0 38 20.6l-9.2 9.2"
+        fill="none" stroke="var(--mark-accent)" stroke-width="6.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="beacon" viewBox="0 0 64 64">
+      <path d="M32 10.5c-11 0-19.5 8-19.5 18.4C12.5 39 22.4 48.3 32 54c9.6-5.7 19.5-15 19.5-25.1C51.5 18.5 43 10.5 32 10.5Z"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M22 34.5v-3.8a5 5 0 0 1 10 0 5 5 0 0 1 10 0v3.8"
+        fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="32" cy="41.5" r="3.1" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="cutcard" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" fill-rule="evenodd"
+        d="M12 12h27l15 15v24a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5Zm19 13a7 7 0 0 0-3 13.33V45h6v-6.67A7 7 0 0 0 31 25Z"/>
+      <path d="M45 6v12h12z" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="pixels" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" d="M7 7h10v10H7zM47 7h10v10H47zM7 21h10v36H7zM21 21h10v10H21zM33 21h10v10H33zM27 35h10v10H27zM47 21h10v36H47z"/>
+      <path fill="var(--mark-accent)" d="M27 7h10v10H27z"/>
+    </symbol>
+    <symbol id="tag" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" fill-rule="evenodd"
+        d="M12 21 33 6h17a8 8 0 0 1 8 8v17L36 55a7 7 0 0 1-10 .3L9 38a12 12 0 0 1 3-17Zm35-8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM20 31l10 10 14-14-4-4-10 10-6-6Z"/>
+      <path fill="var(--mark-accent)" d="M11 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+    </symbol>
+    <symbol id="beam" viewBox="0 0 64 64">
+      <path d="M10 29V14a4 4 0 0 1 4-4h15m25 25v15a4 4 0 0 1-4 4H35" fill="none" stroke="var(--mark-ink)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M7 43 57 21" fill="none" stroke="var(--mark-accent)" stroke-width="7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="bridge" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" d="M7 42v12h10V42a15 15 0 0 1 30 0v12h10V42a25 25 0 0 0-50 0Z"/>
+      <circle cx="32" cy="9" r="5" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="dialog" viewBox="0 0 64 64">
+      <path d="M9 18a7 7 0 0 1 7-7h32a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7H29L16 55v-9a7 7 0 0 1-7-7Z" fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M32 24c-5.8-6.3-13.3 1.4-8 7l8 7 8-7c5.3-5.6-2.2-13.3-8-7Z" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="hands" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" d="M8 27c-4.5 0-5.2 4.6-3.6 8.6C9.1 48 18.5 56 30 56v-7.5c0-6.1-4.3-9.6-10.3-12.5L13 32.7l2.5 6.7C12 36.9 11 27 8 27Zm48 0c4.5 0 5.2 4.6 3.6 8.6C54.9 48 45.5 56 34 56v-7.5c0-6.1 4.3-9.6 10.3-12.5l6.7-3.3-2.5 6.7C52 36.9 53 27 56 27Z"/>
+      <path fill="var(--mark-accent)" d="M32 6c5.2 8.5 10 12.6 10 18a10 10 0 0 1-20 0c0-5.4 4.8-9.5 10-18Z"/>
+    </symbol>
+    <symbol id="circle" viewBox="0 0 64 64">
+      <path d="M13 33a19 19 0 0 1 11-17m16 0a19 19 0 0 1 11 17M21 50a19 19 0 0 0 22 0" fill="none" stroke="var(--mark-ink)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="32" cy="13" r="6" fill="var(--mark-accent)"/>
+      <circle cx="14" cy="43" r="6" fill="var(--mark-ink)"/>
+      <circle cx="50" cy="43" r="6" fill="var(--mark-ink)"/>
+    </symbol>
+    <symbol id="compass" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" fill-rule="evenodd"
+        d="m32 3 8.2 20.8L61 32l-20.8 8.2L32 61l-8.2-20.8L3 32l20.8-8.2L32 3Zm0 18-3.5 7.5L21 32l7.5 3.5L32 43l3.5-7.5L43 32l-7.5-3.5L32 21Z"/>
+      <circle cx="49" cy="14" r="4" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="route" viewBox="0 0 64 64">
+      <path d="M17 50h23a11 11 0 1 0 0-22H24a8 8 0 1 1 0-16h14" fill="none" stroke="var(--mark-ink)" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="11" cy="50" r="6" fill="var(--mark-ink)"/>
+      <path d="m38 5 11 7-11 7Z" fill="var(--mark-accent)" stroke="var(--mark-accent)" stroke-width="3" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="door" viewBox="0 0 64 64">
+      <path fill="var(--mark-ink)" fill-rule="evenodd"
+        d="M9 13a6 6 0 0 1 6-6h32a6 6 0 0 1 6 6v44H9Zm10 4v33h25V17Z"/>
+      <path d="M33 20 55 14v41l-22 5Z" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="signal" viewBox="0 0 64 64">
+      <path d="M6 32h11l5-12 9 24 9-24 6 12h12" fill="none" stroke="var(--mark-ink)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="50" cy="13" r="5" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="fold" viewBox="0 0 64 64">
+      <path d="M6 52V12h12l14 16 14-16h12v40H46V29L32 46 18 29v23Z" fill="var(--mark-ink)"/>
+      <path d="m46 12 12 0-26 34-7.4-9Z" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="seal" viewBox="0 0 64 64">
+      <path d="M32 5c16.6 0 27 12 27 27S48.6 59 32 59 5 47 5 32 15.4 5 32 5Zm-14 16h-4v4h3v14h-3v4h11v-4h-3V29l9 12h2l9-12v10h-3v4h11v-4h-3V25h3v-4H40l-8 12-8-12Z" fill="var(--mark-ink)" fill-rule="evenodd"/>
+    </symbol>
+    <symbol id="thread" viewBox="0 0 64 64">
+      <path d="M7 45c6-2 6-25 15-24 7 .6 2 18-1 21 5-13 11-19 16-17 4 1 3 12 0 16 5-11 12-18 16-14 4 4-1 16 4 16" fill="none" stroke="var(--mark-ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="50" cy="13" r="4" fill="var(--mark-accent)"/>
+    </symbol>
+    <symbol id="cap-m" viewBox="0 0 64 64">
+      <path d="M7 51V13h10l15 18 15-18h10v38H46V31L32 47 18 31v20Z" fill="var(--mark-ink)"/>
+    </symbol>
+    <symbol id="soft-m" viewBox="0 0 64 64">
+      <path d="M9 44V31c0-6 4.5-10 10-10 7 0 13 5 13 13 0-8 6-13 13-13 5.5 0 10 4 10 10v13m-23-10v10" fill="none" stroke="var(--mark-ink)" stroke-width="7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="wide-word" viewBox="0 0 211 45">
+      <path fill="currentColor" fill-rule="evenodd"
+        d="M3 39V6h9l11 13L34 6h9v33H33V22L23 34 13 22v17ZM55 6h31v8H65v5h18v7H65v5h21v8H55Zm43 0h16c12 0 21 6.5 21 16.5S126 39 114 39H98Zm10 8v17h6c7 0 11-3.1 11-8.5s-4-8.5-11-8.5Zm38-8h31v8h-21v5h18v7h-18v5h21v8h-31Zm42 0h14c5 0 9 4.7 9 11 0 4.9-1.8 8.2-5 9.8l5 12.2h-8l-5-11h-2v11h-8Zm8 8v6h4c2 0 3-1 3-3s-1-3-3-3Z"/>
+    </symbol>
+    <symbol id="soft-word" viewBox="0 0 171 45">
+      <path d="M5 35V23a9 9 0 0 1 18 0 9 9 0 0 1 18 0v12M23 23v12
+               M54 26h18a9 9 0 0 0-18 0c0 6.4 4.6 10 10 10 3 0 5.7-.9 7.2-2.5
+               M100 5v30m0-14a9.5 9.5 0 1 0 0 9.3M113 26h18a9 9 0 0 0-18 0c0 6.4 4.6 10 10 10 3 0 5.7-.9 7.2-2.5
+               M144 35V23c0-5.4 4.2-9.5 10-9.5h10" stroke="currentColor" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap">
+      <svg class="word" viewBox="0 0 137 45" role="img" aria-label="Meder"><use href="#wordmark"/></svg>
+      <p>Эскизы айдентики</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Логотип<br>Meder</h1>
+        <p>20 вариантов для Meder. Сравните знаки для QR-наклейки, сайта и иконки приложения.</p>
+      </div>
+      <div class="featured" aria-hidden="true">
+        <div class="featured-marks">
+          <svg viewBox="0 0 64 64"><use href="#contact"/></svg>
+          <svg viewBox="0 0 64 64"><use href="#hands"/></svg>
+          <svg viewBox="0 0 64 64"><use href="#compass"/></svg>
+          <svg viewBox="0 0 64 64"><use href="#fold"/></svg>
+        </div>
+      </div>
+    </section>
+    <section class="comparison" aria-labelledby="compare">
+      <header>
+        <h2 id="compare">Сравнить варианты</h2>
+        <fieldset class="mode">
+          <legend class="sr-only">Оформление логотипов</legend>
+          <label><input type="radio" name="mode" id="light" checked><span>Светлый</span></label>
+          <label><input type="radio" name="mode" id="dark"><span>Тёмный</span></label>
+          <label><input type="radio" name="mode" id="mono"><span>Монохром</span></label>
+        </fieldset>
+      </header>
+      <nav class="directions" aria-label="Направления логотипов"></nav>
+      <div class="gallery"></div>
+      <noscript><p>Включите JavaScript, чтобы открыть галерею и скачать логотипы.</p></noscript>
+    </section>
+  </main>
+  <template id="concept-template">
+    <article class="concept">
+      <figure class="specimen">
+        <div class="lockup" role="img">
+          <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use/></svg>
+          <svg class="word" aria-hidden="true"><use/></svg>
+        </div>
+        <figcaption class="small-preview"><svg viewBox="0 0 64 64" aria-hidden="true"><use/></svg>20 px</figcaption>
+      </figure>
+      <h3></h3>
+      <p></p>
+      <div class="exports">
+        <button type="button" data-export="logo">Логотип SVG</button>
+        <button type="button" data-export="mark">Знак SVG</button>
+      </div>
+    </article>
+  </template>
+  <script>
+    const palettes = {
+      mint: ["#d5f3e5", "#065b4c", "#a84728"],
+      peach: ["#ffe4ce", "#4e3025", "#a84728"],
+      fog: ["#e6edf4", "#203e61", "#485c9a"],
+      lilac: ["#ebe5ff", "#43366a", "#a23563"],
+      sand: ["#f8efcf", "#4f4422", "#87501e"],
+      ice: ["#deeffb", "#194a61", "#00736d"],
+      blush: ["#f7e4ea", "#622544", "#9c4038"],
+      neutral: ["#eceee8", "#243c30", "#7b5734"],
+    };
+    const directions = [
+      {
+        id: "scan",
+        title: "Карточка и сканирование",
+        concepts: [
+          { id: "contact", name: "Контакт", palette: "mint", description: "Буква M в открытой рамке сканирования." },
+          { id: "cutcard", name: "Ключ", palette: "fog", description: "Карточка со срезанным углом и отверстием в форме ключа." },
+          { id: "pixels", name: "Пиксели", palette: "lilac", description: "Модульная буква M из клеток, как на QR-коде." },
+          { id: "tag", name: "Бирка", palette: "sand", description: "Бирка с галочкой внутри для рюкзака или ключей." },
+          { id: "beam", name: "Луч", palette: "ice", description: "Диагональная линия сканирования между двумя уголками." },
+        ],
+      },
+      {
+        id: "care",
+        title: "Связь и забота",
+        concepts: [
+          { id: "together", name: "Рядом", palette: "peach", description: "Два сцепленных звена — связь с близкими." },
+          { id: "bridge", name: "Мост", palette: "mint", description: "Арка соединяет две стороны. Точка над ней обозначает человека." },
+          { id: "dialog", name: "Диалог", palette: "blush", description: "Реплика с сердцем внутри для идеи общения и помощи." },
+          { id: "hands", name: "Ладони", palette: "lilac", description: "Две ладони поддерживают каплю. Самый образный знак в серии." },
+          { id: "circle", name: "Круг близких", palette: "sand", description: "Три точки соединены в круг, как люди в списке контактов." },
+        ],
+      },
+      {
+        id: "orientation",
+        title: "Ориентиры",
+        concepts: [
+          { id: "beacon", name: "Маяк", palette: "lilac", description: "Метка на карте с мягкой буквой M внутри." },
+          { id: "compass", name: "Компас", palette: "fog", description: "Четыре направления и выделенная точка, как отметка на карте." },
+          { id: "route", name: "Маршрут", palette: "ice", description: "Непрерывная линия от первого контакта до следующего действия." },
+          { id: "door", name: "Открытая дверь", palette: "peach", description: "Приоткрытая дверь как знак доступности информации." },
+          { id: "signal", name: "Сигнал", palette: "blush", description: "Линия сигнала складывается в M. Подходит для кнопки или иконки." },
+        ],
+      },
+      {
+        id: "lettering",
+        title: "Буква и название",
+        concepts: [
+          { id: "fold", name: "Лента", palette: "fog", description: "Плотная буква M с диагональным сгибом." },
+          { id: "seal", name: "Печать", palette: "sand", description: "Буква M с засечками внутри цельной круглой эмблемы." },
+          { id: "thread", name: "Нить", palette: "mint", description: "Рукописная m из одного непрерывного штриха." },
+          { id: "cap-m", name: "Прописные", palette: "neutral", word: "wide-word", description: "Широкая надпись MEDER с угловатыми буквами." },
+          { id: "soft-m", name: "Строчные", palette: "blush", word: "soft-word", description: "Мягкая надпись meder с круглыми буквами." },
+        ],
+      },
+    ];
+
+    const comparison = document.querySelector(".comparison");
+    const gallery = comparison.querySelector(".gallery");
+    const navigation = comparison.querySelector(".directions");
+    const template = document.querySelector("#concept-template");
+
+    for (const direction of directions) {
+      const anchor = document.createElement("a");
+      anchor.href = "#" + direction.id;
+      anchor.textContent = direction.title;
+      navigation.append(anchor);
+
+      const section = document.createElement("section");
+      section.id = direction.id;
+      section.className = "direction";
+      const heading = document.createElement("h2");
+      heading.textContent = direction.title;
+      heading.id = direction.id + "-title";
+      section.setAttribute("aria-labelledby", heading.id);
+      const cards = document.createElement("div");
+      cards.className = "concepts";
+
+      for (const concept of direction.concepts) {
+        const card = template.content.firstElementChild.cloneNode(true);
+        const [background, ink, accent] = palettes[concept.palette];
+        const wordId = concept.word ?? "wordmark";
+        card.dataset.mark = concept.id;
+        card.dataset.word = wordId;
+        card.style.setProperty("--concept-bg", background);
+        card.style.setProperty("--concept-ink", ink);
+        card.style.setProperty("--concept-accent", accent);
+        const name = card.querySelector("h3");
+        name.id = concept.id + "-title";
+        name.textContent = concept.name;
+        card.setAttribute("aria-labelledby", name.id);
+        card.querySelector("p").textContent = concept.description;
+        const logo = card.querySelector(".lockup");
+        logo.setAttribute("aria-label", "Логотип Meder, вариант «" + concept.name + "»");
+        const word = logo.querySelector(".word");
+        word.setAttribute("viewBox", document.getElementById(wordId).getAttribute("viewBox"));
+        word.querySelector("use").setAttribute("href", "#" + wordId);
+        if (concept.word) {
+          logo.classList.add("word-only");
+          logo.querySelector(".mark").remove();
+        } else {
+          logo.querySelector(".mark use").setAttribute("href", "#" + concept.id);
+        }
+        card.querySelector(".small-preview use").setAttribute("href", "#" + concept.id);
+        card.querySelector('[data-export="logo"]').setAttribute("aria-label", "Скачать логотип «" + concept.name + "» в SVG");
+        card.querySelector('[data-export="mark"]').setAttribute("aria-label", "Скачать знак «" + concept.name + "» в SVG");
+        cards.append(card);
+      }
+
+      section.append(heading, cards);
+      gallery.append(section);
+    }
+
+    comparison.addEventListener("click", event => {
+      const button = event.target.closest("button[data-export]");
+      if (!button) return;
+
+      const concept = button.closest("[data-mark]");
+      const markName = concept.dataset.mark;
+      const mode = comparison.querySelector("input:checked").id;
+      const colors = getComputedStyle(concept.querySelector(".specimen"));
+      const mark = document.getElementById(markName).innerHTML
+        .replaceAll("var(--mark-ink)", colors.getPropertyValue("--mark-ink").trim())
+        .replaceAll("var(--mark-accent)", colors.getPropertyValue("--mark-accent").trim());
+      const wordSymbol = document.getElementById(concept.dataset.word);
+      const word = wordSymbol.innerHTML.replaceAll("currentColor", colors.color);
+      const fullLogo = button.dataset.export === "logo";
+      const wordOnly = concept.dataset.word !== "wordmark";
+      let art = mark;
+      let viewBox = "0 0 64 64";
+      if (fullLogo && wordOnly) {
+        art = word;
+        viewBox = wordSymbol.getAttribute("viewBox");
+      } else if (fullLogo) {
+        art = '<g>' + mark + '</g><g transform="translate(72 9)">' + word + '</g>';
+        viewBox = "0 0 209 64";
+      }
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + viewBox + '"><title>Meder · ' +
+        concept.querySelector("h3").textContent + '</title>' + art + '</svg>';
+
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      link.download = ["meder", markName, button.dataset.export, mode].join("-") + ".svg";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  </script>
+</body>
+</html>

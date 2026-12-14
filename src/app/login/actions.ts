@@ -9,9 +9,50 @@ import { getLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/validation/password";
 
-export type AuthState = { error?: string; message?: string; email?: string };
+export type AuthState = { error?: string; message?: string; email?: string; emailInUse?: boolean; retryAt?: number };
 
 const FLOW_COOKIE = "meder_flow";
+const RESEND_COOKIE = "meder_confirmation_retry";
+const CONFIRMATION_COOLDOWN_MS = 60_000;
+
+async function confirmationCooldown() {
+  const retryAt = Date.now() + CONFIRMATION_COOLDOWN_MS;
+  (await cookies()).set(RESEND_COOKIE, String(retryAt), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60,
+    path: "/login",
+  });
+  return retryAt;
+}
+
+export async function resendConfirmation(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = emailSchema.safeParse(formData.get("email"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const email = parsed.data;
+  const storedRetry = Number((await cookies()).get(RESEND_COOKIE)?.value);
+  if (Number.isFinite(storedRetry) && storedRetry > Date.now()) {
+    return { error: "Подождите перед повторной отправкой.", email, retryAt: storedRetry };
+  }
+  const retryAt = await confirmationCooldown();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${siteUrl()}/auth/confirm` },
+  });
+  if (error) {
+    return {
+      error: error.status === 429
+        ? "Слишком много запросов. Попробуйте позже."
+        : "Не удалось отправить письмо. Попробуйте ещё раз.",
+      email,
+      retryAt,
+    };
+  }
+  return { message: "Если адрес ожидает подтверждения, мы отправили новое письмо.", email, retryAt };
+}
 
 const credentialsSchema = z.object({
   email: z.email("Введите корректный email").max(254),
@@ -54,6 +95,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       data: { locale, ...(parsed.data.displayName ? { display_name: parsed.data.displayName } : {}) },
     },
   });
+  // При включённом подтверждении Supabase может вернуть пустой список identities для занятого адреса.
+  if (error?.code === "user_already_exists" || error?.code === "email_exists" || data.user?.identities?.length === 0) {
+    return { error: "Эта почта уже используется.", email, emailInUse: true };
+  }
   if (error) {
     return { error: "Не удалось зарегистрироваться. Попробуйте другой email или пароль.", email };
   }
@@ -63,6 +108,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   return {
     message: "Мы отправили письмо со ссылкой. Откройте его, чтобы подтвердить почту и войти.",
     email,
+    retryAt: await confirmationCooldown(),
   };
 }
 

@@ -80,9 +80,43 @@
 .audience .panel:nth-child(5) { background: #f8edcf; }
 .audience .panel svg { margin-bottom: 1.5rem; }
 .tool-link { background: var(--color-ink); color: white; border-radius: var(--radius-card); padding: 1.5rem;
-  height: 100%; display: flex; align-items: center; gap: 1rem; transition: background-color .2s; }
+  position: relative; height: 100%; display: flex; align-items: center; gap: 1rem;
+  transition: background-color .2s, transform var(--dur-short) var(--ease-out); }
 .tool-link:hover { background: var(--color-accent-deep); }
 .tool-link span { flex: 1; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.steps, .audience) > .panel {
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+  :is(.steps > .panel, .audience > .panel, .audience .tool-link)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--shadow-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-short) var(--ease-out);
+  }
+  :is(.steps > .panel, .audience > .panel, .audience .tool-link):hover::after {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.steps > .panel, .audience > .panel, .audience .tool-link) {
+      --card-lift: 4px;
+    }
+    :is(.steps > .panel, .audience > .panel, .audience .tool-link):hover {
+      transform: translateY(calc(-1 * var(--card-lift)));
+    }
+    /* Keep hover when the card lifts away from the cursor at its bottom edge. */
+    :is(.steps > .panel, .audience > .panel, .audience .tool-link):hover::before {
+      content: "";
+      position: absolute;
+      inset: 100% 0 auto;
+      height: var(--card-lift);
+    }
+  }
+}
 @media (min-width: 58rem) {
   .steps { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .audience { grid-template-columns: repeat(12, minmax(0,1fr)); }

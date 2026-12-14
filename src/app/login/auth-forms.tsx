@@ -6,6 +6,7 @@ import { useActionState, useRef, useState, type KeyboardEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { signIn, signUp, type AuthState } from "./actions";
+import { ConfirmationNotice } from "./confirmation-notice";
 
 type Mode = "signin" | "signup";
 
@@ -20,6 +21,7 @@ export function AuthForms({
 }) {
   const t = useOwnerTranslator();
   const [mode, setMode] = useState<Mode>(initialMode);
+  const [signinEmail, setSigninEmail] = useState<string>();
   const signinTabRef = useRef<HTMLButtonElement>(null);
   const signupTabRef = useRef<HTMLButtonElement>(null);
 
@@ -104,13 +106,20 @@ export function AuthForms({
       ) : null}
 
       <div id={`panel-${mode}`} role="tabpanel" aria-labelledby={`tab-${mode}`} className="mt-6">
-        {mode === "signin" ? <SignInForm next={next} /> : <SignUpForm />}
+        {mode === "signin" ? (
+          <SignInForm next={next} email={signinEmail} />
+        ) : (
+          <SignUpForm onSignIn={(email) => {
+            setSigninEmail(email);
+            selectMode("signin", true);
+          }} />
+        )}
       </div>
     </div>
   );
 }
 
-function SignInForm({ next }: { next: string }) {
+function SignInForm({ next, email }: { next: string; email?: string }) {
   const t = useOwnerTranslator();
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
   const hasError = Boolean(state.error);
@@ -126,7 +135,7 @@ function SignInForm({ next }: { next: string }) {
           type="email"
           autoComplete="email"
           required
-          defaultValue={state.email}
+          defaultValue={state.email ?? email}
           aria-invalid={hasError ? true : undefined}
           aria-describedby={hasError ? "signin-error" : undefined}
           className={inputStyles}
@@ -156,17 +165,39 @@ function SignInForm({ next }: { next: string }) {
   );
 }
 
-function SignUpForm() {
+function SignUpForm({ onSignIn }: { onSignIn: (email?: string) => void }) {
   const t = useOwnerTranslator();
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   const hasError = Boolean(state.error);
+  const passwordHasError = hasError && !state.emailInUse;
 
   if (state.message) {
-    return <Alert tone="success">{t(state.message)}</Alert>;
+    return <ConfirmationNotice initial={state} />;
   }
   return (
     <form action={action} className="space-y-4">
-      {state.error ? <Alert id="signup-error">{t(state.error)}</Alert> : null}
+      {state.error ? (
+        <Alert id="signup-error">
+          <p>{t(state.error)}</p>
+          {state.emailInUse ? (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button
+                type="button"
+                onClick={() => onSignIn(state.email)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-bold underline decoration-2 underline-offset-4"
+              >
+                {t("Войти")}
+              </button>
+              <Link
+                href="/login/forgot"
+                className="inline-flex min-h-11 items-center rounded-sm font-bold underline decoration-2 underline-offset-4"
+              >
+                {t("Забыли пароль?")}
+              </Link>
+            </div>
+          ) : null}
+        </Alert>
+      ) : null}
       <Field id="signup-name" label={t("Как к вам обращаться")} hint={t("Необязательно. Видите только вы.")}>
         <input
           id="signup-name"
@@ -198,8 +229,8 @@ function SignUpForm() {
           autoComplete="new-password"
           required
           minLength={8}
-          aria-invalid={hasError ? true : undefined}
-          aria-describedby={hasError ? "signup-password-hint signup-error" : "signup-password-hint"}
+          aria-invalid={passwordHasError ? true : undefined}
+          aria-describedby={passwordHasError ? "signup-password-hint signup-error" : "signup-password-hint"}
         />
       </Field>
       <p className="text-sm font-medium text-muted">{t("Регистрируясь, вы соглашаетесь с")}{" "}
