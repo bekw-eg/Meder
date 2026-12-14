@@ -140,7 +140,7 @@ export function Communicator({
                 type="button"
                 aria-pressed={position > 0}
                 onClick={() => toggle(item)}
-                className="sticker-card relative flex min-h-25 w-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-2 p-2.5 text-ink select-none transition-colors hover:border-accent active:bg-paper-2 aria-pressed:border-accent aria-pressed:bg-brand-soft"
+                className="press-feedback sticker-card relative flex min-h-25 w-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-2 p-2.5 text-ink select-none aria-pressed:border-accent aria-pressed:bg-brand-soft"
               >
                 {position > 0 ? (
                   <span

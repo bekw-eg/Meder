@@ -22,7 +22,7 @@ function AccountSetting({ title, icon, children }: { title: string; icon: "lock"
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-3 font-bold [&::-webkit-details-marker]:hidden">
         <Icon name={icon} className="size-5 text-accent-deep" />
         <span className="flex-1">{title}</span>
-        <Icon name="down" className="size-4 group-open:rotate-180" />
+        <Icon name="down" className="size-4 transition-[rotate] duration-(--dur-micro) ease-(--ease-out) group-open:rotate-180" />
       </summary>
       <div className="max-w-lg pb-5 pt-1">{children}</div>
     </details>

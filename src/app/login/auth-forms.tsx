@@ -81,7 +81,7 @@ export function AuthForms({
               tabIndex={active ? 0 : -1}
               onClick={() => selectMode(value)}
               onKeyDown={(e) => handleTabKeyDown(e, value)}
-              className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm font-bold transition-colors ${
+              className={`press-feedback inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 py-2 text-sm font-bold ${
                 active
                   ? "bg-accent text-accent-ink shadow-xs"
                   : "text-ink-2 hover:bg-surface/70 hover:text-ink"
@@ -184,7 +184,7 @@ function SignUpForm({ onSignIn }: { onSignIn: (email?: string) => void }) {
               <button
                 type="button"
                 onClick={() => onSignIn(state.email)}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-sm font-bold underline decoration-2 underline-offset-4"
+                className="press-feedback inline-flex min-h-11 cursor-pointer items-center rounded-sm font-bold underline decoration-2 underline-offset-4"
               >
                 {t("Войти")}
               </button>

@@ -5,13 +5,13 @@
 .bar-link, .language summary {
   display: inline-flex; justify-content: center; align-items: center; gap: .4rem;
   font-weight: 650; min-height: 3rem; border-radius: 2rem; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-micro);
 }
 .bar-link { background: var(--color-ink); color: white; padding-inline: 1.4rem; }
-.bar-link:hover { background: var(--color-accent-deep); }
+.bar-link:active { background: var(--color-accent-deep); }
 .language { flex: none; position: relative; z-index: 32; }
 .language summary { font-size: .875rem; padding: 0 .85rem; border: 1px solid var(--color-rule); background: white; list-style: none; }
-.language summary:hover, .language details[open] summary { background: var(--color-brand-soft); }
+.language summary:active, .language details[open] summary { background: var(--color-brand-soft); }
+.language summary svg:last-child { transition: rotate var(--dur-micro) var(--ease-out); }
 .language details[open] summary svg:last-child { rotate: 180deg; }
 .language-options {
   position: absolute; top: calc(100% + .5rem); right: 0;
@@ -22,8 +22,13 @@
   display: flex; align-items: center; justify-content: space-between; width: 100%;
   padding-inline: .9rem; border-radius: .75rem; cursor: pointer;
 }
-.language-options button:hover { background: var(--color-paper-2); }
+.language-options button:active:enabled { background: var(--color-paper-2); }
 .language-options [aria-pressed="true"] { background: var(--color-brand-soft); color: var(--color-accent-deep); font-weight: 700; }
+@media (hover: hover) and (pointer: fine) {
+  .bar-link:hover { background: var(--color-accent-deep); }
+  .language summary:hover { background: var(--color-brand-soft); }
+  .language-options button:hover:enabled:not([aria-pressed="true"]) { background: var(--color-paper-2); }
+}
 .site-footer { border-top: 1px solid var(--color-rule); padding-block: 2.5rem; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
 .site-footer nav a { display: flex; min-width: 3rem; min-height: 3rem; align-items: center; color: var(--color-ink-2); font-weight: 600; font-size: .9rem; }

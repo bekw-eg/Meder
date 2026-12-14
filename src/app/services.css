@@ -27,8 +27,11 @@
 .communication-grid li:nth-child(4n+2) { --tile: var(--color-sky); }
 .communication-grid li:nth-child(4n+3) { --tile: var(--color-lilac); }
 .communication-grid li:nth-child(4n+4) { --tile: var(--color-mint); }
-.communication-grid button { background: var(--tile); border: 2px solid transparent; padding-block: 1rem; transition: background-color .18s, border-color .18s; }
-.communication-grid button:hover { border-color: var(--color-accent); }
+.communication-grid button { background: var(--tile); border: 2px solid transparent; padding-block: 1rem; }
+.communication-grid button:active { border-color: var(--color-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .communication-grid button:hover { border-color: var(--color-accent); }
+}
 .communication-grid [aria-pressed="true"] { color: white; background: var(--color-accent-deep); }
 .communication-grid [aria-pressed="true"] span[aria-hidden] { background: white; color: var(--color-accent-deep); }
 .communication-actions { margin: 1rem 0 0; padding-inline: 0; background: var(--color-paper); box-shadow: none; }

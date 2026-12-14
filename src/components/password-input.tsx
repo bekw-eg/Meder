@@ -30,7 +30,7 @@ export function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? (hideLabel ?? t("Скрыть пароль")) : (showLabel ?? t("Показать пароль"))}
         aria-pressed={visible}
-        className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:text-ink"
+        className="press-feedback absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-paper-2 hover:text-ink active:bg-brand-soft aria-pressed:text-accent-deep"
       >
         {visible ? (
           <svg

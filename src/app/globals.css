@@ -61,8 +61,15 @@ html:has(.communicator-dialog[open]) {
     gap: .6rem; padding: .75rem 1.25rem; border-radius: var(--radius-control); border: 1px solid transparent;
     font-weight: 700; font-size: 1rem; line-height: 1.3; cursor: pointer; text-align: center;
     text-decoration: none; user-select: none;
-    transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro),
-      border-color var(--dur-micro), box-shadow var(--dur-micro);
+    transition: transform var(--dur-micro) var(--ease-out), scale var(--dur-micro) var(--ease-out),
+      background-color var(--dur-micro), border-color var(--dur-micro);
+  }
+  :where(.press-feedback, .bar-link, .language summary, .language-options button, .section-nav a) {
+    transition: scale var(--dur-micro) var(--ease-out), background-color var(--dur-micro),
+      border-color var(--dur-micro), color var(--dur-micro);
+  }
+  .sticker-btn:not(:disabled, [aria-disabled="true"]):active {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent);
   }
   .sticker-btn:disabled { cursor: not-allowed; background: var(--color-paper-2); color: var(--color-muted); }
   .sticker-btn-primary { color: white; background: var(--color-accent); box-shadow: var(--shadow-press); }
@@ -81,16 +88,24 @@ html:has(.communicator-dialog[open]) {
   .badge-neutral { background: var(--color-paper-2); color: var(--color-ink-2); }
   .sticker-rule { border-top: 1px solid var(--color-rule); }
   .form-status, details[open] > .faq-answer { animation: faq-reveal var(--dur-micro) var(--ease-out); }
-  @media (hover: hover) {
-    .sticker-btn-primary:hover:enabled, a.sticker-btn-primary:hover { background: var(--color-accent-deep); }
-    .sticker-btn-secondary:hover, .sticker-btn-ghost:hover { background: var(--color-brand-soft); }
-    .sticker-btn-danger:hover { background: var(--color-danger-strong); }
-    .sticker-btn-danger-outline:hover { background: var(--color-danger-soft); }
-    .sticker-btn-ink:hover { background: var(--color-ink-2); }
+  @media (hover: hover) and (pointer: fine) {
+    .sticker-btn-primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-deep); }
+    :is(.sticker-btn-secondary, .sticker-btn-ghost):hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-brand-soft); }
+    .sticker-btn-danger:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-danger-strong); }
+    .sticker-btn-danger-outline:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-danger-soft); }
+    .sticker-btn-ink:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-ink-2); }
     .panel-interactive:hover { transform: translateY(-3px); box-shadow: var(--shadow-overlay); }
-    .sticker-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sticker-btn:hover:not(:disabled, [aria-disabled="true"], .help-call, .location-action, :active) {
+        transform: translateY(-2px);
+      }
+    }
   }
-  .sticker-btn:active:not(:disabled) { transform: scale(.98); }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.sticker-btn, .press-feedback, .bar-link, .language summary, .language-options button, .section-nav a):not(:disabled, [aria-disabled="true"], .help-call, .location-action):active {
+      scale: .97;
+    }
+  }
 }
 @keyframes breathe { to { opacity: .55; } }
 
