@@ -8,6 +8,8 @@ import { requireUser } from "@/lib/auth";
 import { MissingToggle } from "./missing-toggle";
 import { ScanLog, type ScanRow } from "./scan-log";
 import { UndeliveredNotice } from "./undelivered-notice";
+import { CardReadiness } from "./card-readiness";
+import { hasNotificationChats } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -16,17 +18,19 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const { supabase, user } = await requireUser();
   const params = await searchParams;
 
-  const [{ data: cards, error }, { data: scans }, { data: profile }] = await Promise.all([
+  const [{ data: cards, error }, { data: scans }, telegramLinked] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, person_name, public_code, is_active, pin_hash, medic_access, missing_since, updated_at")
+      .select("id, person_name, public_code, is_active, pin_hash, medic_access, missing_since, updated_at, summary, contacts(phone), scan_log(id)")
+      .or("via.eq.qr,via.is.null", { referencedTable: "scan_log" })
+      .limit(1, { referencedTable: "scan_log" })
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
       .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
-    supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).maybeSingle(),
+    hasNotificationChats(user.id).catch(() => false),
   ]);
 
   if (error) throw new Error(t("Не удалось загрузить карточки"));
@@ -37,7 +41,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   }));
 
   const hasCards = Boolean(cards && cards.length > 0);
-  const telegramLinked = Boolean(profile?.telegram_chat_id);
 
   const firstQr = cards?.[0] && `/dashboard/cards/${cards[0].id}/qr`;
   return (
@@ -72,6 +75,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <p className="text-sm text-muted">{card.medic_access === "break_glass"
                       ? t("Экстренный доступ для медика")
                       : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
+                    <CardReadiness card={card} telegramLinked={telegramLinked} t={t} />
                     <div className="card-links">
                       <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
                         <Icon name="pencil" />{t("Изменить")}

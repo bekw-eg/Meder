@@ -6,6 +6,7 @@ import { useActionState, useRef, useState, type KeyboardEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { signIn, signUp, type AuthState } from "./actions";
+import { ConfirmationNotice } from "./confirmation-notice";
 
 type Mode = "signin" | "signup";
 
@@ -171,7 +172,7 @@ function SignUpForm({ onSignIn }: { onSignIn: (email?: string) => void }) {
   const passwordHasError = hasError && !state.emailInUse;
 
   if (state.message) {
-    return <Alert tone="success">{t(state.message)}</Alert>;
+    return <ConfirmationNotice initial={state} />;
   }
   return (
     <form action={action} className="space-y-4">

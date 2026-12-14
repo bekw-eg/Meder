@@ -24,6 +24,7 @@ import { FlagsClinicalSection, type FlagDraft } from "./form/flags-clinical-sect
 import { MedicOptionsSection } from "./form/medic-options-section";
 import { PhotoField } from "./form/photo-field";
 import { TemplatesPicker } from "./form/templates-picker";
+import { useUnsavedChanges } from "./use-unsaved-changes";
 
 export interface CardFormInitial {
   personName: string;
@@ -134,6 +135,21 @@ export function CardForm({
   const id = (name: string) => `${uid}-${name}`;
   const errorCount = Object.keys(errors).length;
   const monogram = previewName.trim().slice(0, 1).toUpperCase() || "?";
+  useUnsavedChanges(formRef, t("Есть несохранённые изменения. Покинуть страницу и потерять их?"));
+
+  useEffect(() => {
+    function openPart() {
+      const part = formRef.current?.querySelector<HTMLDetailsElement>(
+        `details[id="${window.location.hash.slice(1).replace(/[^a-z0-9-]/gi, "")}"]`,
+      );
+      if (!part) return;
+      part.open = true;
+      part.querySelector("summary")?.focus();
+    }
+    openPart();
+    window.addEventListener("hashchange", openPart);
+    return () => window.removeEventListener("hashchange", openPart);
+  }, []);
 
   useEffect(() => {
     if (!birthDateRef.current) return;
