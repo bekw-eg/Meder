@@ -14,6 +14,17 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
+  const flow = request.cookies.get("meder_flow")?.value;
+  const isEmailChange = type === "email_change" || (!type && flow === "email_change");
+  const target = request.nextUrl.clone();
+  target.search = "";
+
+  if (isEmailChange && !code && !tokenHash && searchParams.get("message") ===
+    "Confirmation link accepted. Please proceed to confirm link sent to the other email") {
+    target.pathname = "/dashboard/account";
+    target.searchParams.set("emailChange", "pending");
+    return NextResponse.redirect(target);
+  }
 
   const supabase = await createClient();
   let ok = false;
@@ -27,13 +38,13 @@ export async function GET(request: NextRequest) {
   }
 
   // Сброс пароля: ссылка с type=recovery или cookie, поставленная при запросе письма.
-  const isRecovery = type === "recovery" || request.cookies.get("meder_flow")?.value === "recovery";
-  const next = safeNextPath(searchParams.get("next"), isRecovery ? "/reset-password" : "/dashboard");
+  const isRecovery = type === "recovery" || (!type && flow === "recovery");
+  const fallback = isRecovery ? "/reset-password" : isEmailChange ? "/dashboard/account" : "/dashboard";
+  const next = safeNextPath(searchParams.get("next"), fallback);
 
-  const target = request.nextUrl.clone();
-  target.search = "";
-  target.pathname = ok ? next : "/login";
-  if (!ok) target.searchParams.set("error", isRecovery ? "reset" : "confirm");
+  target.pathname = ok ? next : isEmailChange ? "/dashboard/account" : "/login";
+  if (isEmailChange) target.searchParams.set("emailChange", ok ? "updated" : "error");
+  else if (!ok) target.searchParams.set("error", isRecovery ? "reset" : "confirm");
 
   const response = NextResponse.redirect(target);
   if (request.cookies.has("meder_flow")) response.cookies.delete({ name: "meder_flow", path: "/auth" });
