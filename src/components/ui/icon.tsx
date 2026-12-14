@@ -9,6 +9,7 @@ const paths = {
   plus: "M5 12h14M12 5v14",
   heart: "M12 21 3.7 12A5.6 5.6 0 1 1 12 4.8 5.6 5.6 0 1 1 20.3 12Z",
   lock: "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2",
+  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
   person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
   qr: "M3 3h7v7H3zM3 14h7v7H3zM14 3h7v7h-7zM14 14h3v3h4m-7 4h3m4 0h.1M21 14h.1",
   pencil: "m4 16 12-12a3 3 0 0 1 4 4L8 20l-5 1Zm10-10 4 4",
