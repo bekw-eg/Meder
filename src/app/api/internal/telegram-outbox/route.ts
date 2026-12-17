@@ -5,6 +5,7 @@ import { sendMessage } from "@/lib/telegram/api";
 import { outboxAlertMessage, teamOutboxAlertMessage } from "@/lib/telegram/messages";
 import { deliverQueuedTelegram, isOutboxHealthy, outboxHealth } from "@/lib/telegram/outbox";
 import { deliverTeamOutbox, teamOutboxHealth } from "@/lib/telegram/team-outbox";
+import { telegramIconUrl } from "@/lib/telegram/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -77,5 +78,6 @@ async function alertTeamQueue(health: Awaited<ReturnType<typeof teamOutboxHealth
   const chatId = alertChatId();
   if (chatId === null) return;
   if ((await hitLimit("teamAlert", "team-outbox")) !== "allowed") return;
-  await sendMessage(chatId, teamOutboxAlertMessage(health, new Date()));
+  const image = telegramIconUrl("team-alert");
+  await sendMessage(chatId, teamOutboxAlertMessage(health, new Date()), image ? { image } : {});
 }

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { rpcMock, scheduleTelegramMock, scheduleTeamMessageMock, getUserByIdMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   scheduleTelegramMock: vi.fn(),
-  scheduleTeamMessageMock: vi.fn(async (cardId: string, chatId: number, text: string) => {
+  scheduleTeamMessageMock: vi.fn<(cardId: string, chatId: number, text: string, image?: string | null) => Promise<void>>(async (cardId, chatId, text) => {
     if (!cardId || !chatId || !text) throw new Error("bad team message");
   }),
   getUserByIdMock: vi.fn(async () => ({ data: { user: { email: "owner@example.com" } } })),
@@ -216,6 +216,25 @@ describe("уведомления о потерянном браслете", () =
     await notifyLostBraceletScan({ ...blocked, blockAt: future, notifyTeam: true });
     expect(scheduleTelegramMock.mock.calls[0][2].text).toContain("заблокируется в");
     expect(scheduleTeamMessageMock.mock.calls[0][2]).toContain("заблокируется в");
+  });
+
+  it("картинки: срочная в первые 30 минут, обычная после блокировки; без https — без картинки", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    await notifyLostBraceletScan({ ...blocked, notifyTeam: true });
+    expect(scheduleTelegramMock.mock.calls[0][2].image).toBeUndefined();
+    expect(scheduleTeamMessageMock.mock.calls[0][3]).toBeNull();
+
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://meder.example");
+    scheduleTelegramMock.mockClear();
+    scheduleTeamMessageMock.mockClear();
+    await notifyLostBraceletScan({ ...blocked, notifyTeam: true });
+    expect(scheduleTelegramMock.mock.calls[0][2].image).toBe("https://meder.example/telegram/bracelet-lost.png");
+    expect(scheduleTeamMessageMock.mock.calls[0][3]).toBe("https://meder.example/telegram/bracelet-tap.png");
+
+    scheduleTelegramMock.mockClear();
+    const future = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    await notifyLostBraceletScan({ ...blocked, blockAt: future, notifyTeam: false });
+    expect(scheduleTelegramMock.mock.calls[0][2].image).toBe("https://meder.example/telegram/bracelet-urgent.png");
   });
 
   it("команде не пишем сверх лимита и без настроенного чата", async () => {

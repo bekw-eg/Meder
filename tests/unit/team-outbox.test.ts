@@ -59,7 +59,7 @@ describe("очередь сообщений команде", () => {
     sendResultMock.mockResolvedValueOnce("sent").mockResolvedValueOnce("failed");
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await deliverTeamOutbox()).toEqual({ attempted: 2, delivered: 1 });
-    expect(sendResultMock).toHaveBeenCalledWith(-100500, "раз");
+    expect(sendResultMock).toHaveBeenCalledWith(-100500, "раз", {});
     expect(deleteEqMock).toHaveBeenCalledTimes(1);
     expect(deleteEqMock).toHaveBeenCalledWith("id", "11111111-1111-4111-8111-111111111111", "attempts", 1);
   });

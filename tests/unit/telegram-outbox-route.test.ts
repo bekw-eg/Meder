@@ -128,6 +128,7 @@ describe("GET /api/internal/telegram-outbox", () => {
   it("застрявшая очередь команды: healthy false и своё предупреждение раз в час", async () => {
     vi.stubEnv("CRON_SECRET", SECRET);
     vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "-1001234");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
     vi.spyOn(console, "error").mockImplementation(() => {});
     teamHealth.mockResolvedValue({ pending: 1, oldestPendingS: 20 * 60, failuresLastHour: 0 });
     const res = await call(`Bearer ${SECRET}`);
@@ -137,7 +138,19 @@ describe("GET /api/internal/telegram-outbox", () => {
     expect(hit).toHaveBeenCalledWith("teamAlert", "team-outbox");
     expect(hit).not.toHaveBeenCalledWith("teamAlert", "outbox");
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith(-1001234, expect.stringContaining("браслетах не доходят"));
+    expect(send).toHaveBeenCalledWith(-1001234, expect.stringContaining("браслетах не доходят"), {});
+  });
+
+  it("предупреждение об очереди команды — с картинкой, если сайт на https", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "-1001234");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://meder.example");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    teamHealth.mockResolvedValue({ pending: 1, oldestPendingS: 20 * 60, failuresLastHour: 0 });
+    await call(`Bearer ${SECRET}`);
+    expect(send).toHaveBeenCalledWith(-1001234, expect.stringContaining("Сбой Meder"), {
+      image: "https://meder.example/telegram/team-alert.png",
+    });
   });
 
   it("бот удалён из чата команды: сбой за час красит запуск", async () => {

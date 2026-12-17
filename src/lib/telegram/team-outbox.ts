@@ -12,18 +12,18 @@ import { seal, unseal, type OutboxHealth } from "./outbox";
  * (/api/internal/telegram-outbox раз в 5 минут) в течение суток.
  */
 
-export async function enqueueTeamMessage(cardId: string, chatId: number, text: string): Promise<string> {
+export async function enqueueTeamMessage(cardId: string, chatId: number, text: string, image: string | null = null): Promise<string> {
   const id = randomUUID();
   const { error } = await createAdminClient()
     .from("team_outbox")
-    .insert({ id, card_id: cardId, chat_id: chatId, envelope: seal({ text }, id) });
+    .insert({ id, card_id: cardId, chat_id: chatId, envelope: seal(image ? { text, image } : { text }, id) });
   if (error) throw new Error("Team outbox insert failed", { cause: error });
   return id;
 }
 
 /** Сохраняет сообщение и пробует отправить его сразу после ответа. */
-export async function scheduleTeamMessage(cardId: string, chatId: number, text: string): Promise<void> {
-  const id = await enqueueTeamMessage(cardId, chatId, text);
+export async function scheduleTeamMessage(cardId: string, chatId: number, text: string, image: string | null = null): Promise<void> {
+  const id = await enqueueTeamMessage(cardId, chatId, text, image);
   after(async () => {
     try {
       await deliverTeamOutbox(id);
@@ -42,7 +42,7 @@ export async function deliverTeamOutbox(id?: string): Promise<{ attempted: numbe
 
   const results = await Promise.allSettled(jobs.map(async (job) => {
     const payload = unseal(job.envelope, job.id);
-    const sent = payload ? await sendMessageResult(job.chat_id, payload.text) : "undecryptable";
+    const sent = payload ? await sendMessageResult(job.chat_id, payload.text, { image: payload.image }) : "undecryptable";
     if (sent === "failed") return false; // повторит планировщик
     if (sent === "sent") {
       const { error: deleteError } = await admin.from("team_outbox").delete().eq("id", job.id).eq("attempts", job.attempts);

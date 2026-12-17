@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured } from "@/lib/telegram/api";
 import { buildTelegramBatch, scheduleTelegram } from "@/lib/telegram/outbox";
 import { scheduleTeamMessage } from "@/lib/telegram/team-outbox";
+import { BRACELET_TEAM_ICON, lostBraceletScanIcon, telegramIconUrl } from "@/lib/telegram/icons";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { uniqueChats } from "@/lib/telegram/recipients";
@@ -266,7 +267,7 @@ export async function notifyTeamBracelet(params: {
       cardId: params.cardId,
       blockAt: params.blockAt ?? null,
     }, new Date());
-    await scheduleTeamMessage(params.cardId, chatId, text);
+    await scheduleTeamMessage(params.cardId, chatId, text, telegramIconUrl(BRACELET_TEAM_ICON[params.event]));
   } catch {
     console.error("[notify] could not queue bracelet message to the team");
   }
@@ -294,7 +295,8 @@ export async function notifyLostBraceletScan(params: {
     const { chats, locale } = await notificationSettings(params.ownerId);
     if (chats.length > 0 && (await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) {
       const text = lostBraceletScanMessage(params.personName, now, locale, pendingUntil);
-      await scheduleTelegram(params.cardId, chats, { text });
+      const image = telegramIconUrl(lostBraceletScanIcon(pendingUntil !== null));
+      await scheduleTelegram(params.cardId, chats, image ? { text, image } : { text });
     }
   } catch {
     console.error("[notify] could not queue lost bracelet scan");

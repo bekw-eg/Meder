@@ -60,17 +60,27 @@ async function call(method: string, payload: Record<string, unknown>): Promise<S
  * silent — сообщение приходит без звука (обычное открытие карточки).
  * Срочные события (звонок, медданные, геопозиция) шлются со звуком.
  */
-export async function sendMessage(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<boolean> {
+export type SendOptions = {
+  silent?: boolean;
+  /** Публичный https-адрес картинки: маленькое превью над текстом. */
+  image?: string;
+};
+
+export async function sendMessage(chatId: number, text: string, options: SendOptions = {}): Promise<boolean> {
   return (await sendMessageResult(chatId, text, options)) === "sent";
 }
 
 /** Как sendMessage, но отличает заблокированный чат от временной ошибки. */
-export function sendMessageResult(chatId: number, text: string, options: { silent?: boolean } = {}): Promise<SendResult> {
+export function sendMessageResult(chatId: number, text: string, options: SendOptions = {}): Promise<SendResult> {
+  const image = options.image;
   return call("sendMessage", {
     chat_id: chatId,
-    text,
+    // Невидимая ссылка на картинку: по ней Telegram строит превью.
+    text: image ? `<a href="${image.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">&#8205;</a>${text}` : text,
     parse_mode: "HTML",
-    link_preview_options: { is_disabled: true },
+    link_preview_options: image
+      ? { url: image, prefer_small_media: true, show_above_text: true }
+      : { is_disabled: true },
     ...(options.silent ? { disable_notification: true } : {}),
   });
 }
