@@ -14,7 +14,7 @@ import {
   type StickerLang,
   type StickerOptions,
 } from "@/lib/sticker";
-import { braceletBlockAt, braceletState } from "@/lib/bracelet";
+import { braceletBlockAt, braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { nfcUrl } from "@/lib/nfc";
 import { formatAstana } from "@/lib/time";
 import { canNotifyTeam } from "@/lib/notify";
@@ -68,6 +68,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
   const bracelet = braceletState(card.bracelet_lost_since);
   const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
+  const braceletLeftMs = braceletRemainingMs(card.bracelet_lost_since);
 
   return (
     <Stack gap="lg" className="qr-page">
@@ -207,6 +208,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           state={bracelet}
           lostSince={card.bracelet_lost_since}
           blockAt={braceletBlockTime}
+          remainingMs={braceletLeftMs}
           teamAvailable={canNotifyTeam()}
         />
       </section>

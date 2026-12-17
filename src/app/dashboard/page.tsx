@@ -10,6 +10,8 @@ import { ScanLog, type ScanRow } from "./scan-log";
 import { UndeliveredNotice } from "./undelivered-notice";
 import { CardReadiness } from "./card-readiness";
 import { hasNotificationChats } from "@/lib/notify";
+import { braceletRemainingMs, braceletState } from "@/lib/bracelet";
+import { BraceletCountdown } from "./bracelet-countdown";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +73,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                           {card.is_active ? t("QR активен") : t("QR отключён")}
                         </Badge>
                         {card.bracelet_lost_since ? (
-                          <Badge className="mt-2 ml-2" tone="warning">{t("Браслет потерян")}</Badge>
+                          <Badge className="mt-2 ml-2" tone="warning">
+                            {t("Браслет потерян")}
+                            {braceletState(card.bracelet_lost_since) === "pending" ? (
+                              <> · <BraceletCountdown compact remainingMs={braceletRemainingMs(card.bracelet_lost_since)} /></>
+                            ) : null}
+                          </Badge>
                         ) : null}
                       </div>
                     </div>

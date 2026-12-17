@@ -34,6 +34,17 @@ export function braceletBlockAt(lostSince: string): Date {
   return new Date(new Date(lostSince).getTime() + BRACELET_GRACE_MINUTES * 60 * 1000);
 }
 
+/** Сколько миллисекунд осталось до блокировки; 0 — уже заблокирован или не потерян. */
+export function braceletRemainingMs(lostSince: string | null, now: Date = new Date()): number {
+  if (lostSince === null) return 0;
+  return Math.max(0, braceletBlockAt(lostSince).getTime() - now.getTime());
+}
+
+/** Минуты до блокировки для сообщений: округляем вверх, минимум 1. */
+export function minutesUntil(until: Date, at: Date): number {
+  return Math.max(1, Math.ceil((until.getTime() - at.getTime()) / 60_000));
+}
+
 export function braceletState(lostSince: string | null, now: Date = new Date()): BraceletState {
   if (lostSince === null) return "ok";
   return now.getTime() >= braceletBlockAt(lostSince).getTime() ? "blocked" : "pending";

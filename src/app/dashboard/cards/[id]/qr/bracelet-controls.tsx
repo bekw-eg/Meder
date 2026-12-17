@@ -6,6 +6,7 @@ import { Button } from "@/components/ui";
 import type { BraceletState } from "@/lib/bracelet";
 import { formatAstana } from "@/lib/time";
 import { reissueBraceletCode, setBraceletLost } from "../../actions";
+import { BraceletCountdown } from "../../../bracelet-countdown";
 
 type Pending = null | "lost" | "reissue";
 
@@ -15,6 +16,7 @@ export function BraceletControls({
   state,
   lostSince,
   blockAt,
+  remainingMs,
   teamAvailable,
 }: {
   cardId: string;
@@ -22,6 +24,8 @@ export function BraceletControls({
   state: BraceletState;
   lostSince: string | null;
   blockAt: string | null;
+  /** Сколько осталось до блокировки, по часам сервера. */
+  remainingMs: number;
   /** Чат команды настроен: иначе галочку не показываем — сообщение не уйдёт. */
   teamAvailable: boolean;
 }) {
@@ -40,7 +44,13 @@ export function BraceletControls({
               {t("Потерян с") + " "}{formatAstana(lostSince)}{" " + t("(Астана)")}
             </p>
             {state === "pending" ? (
-              <p className="mt-1.5 text-sm font-medium text-muted">{t("Пока браслет открывает карточку — на случай, если он на человеке. В {0} (Астана) он заблокируется. О каждом касании приходит срочное уведомление. Наклейка с QR работает как раньше.", formatAstana(blockAt))}</p>
+              <>
+                <div className="mt-3">
+                  <BraceletCountdown remainingMs={remainingMs} />
+                  <p className="mt-2 text-sm font-semibold text-ink">{t("Заблокируется в {0} (Астана)", formatAstana(blockAt))}</p>
+                </div>
+                <p className="mt-1.5 text-sm font-medium text-muted">{t("Пока браслет открывает карточку — на случай, если он на человеке. О каждом касании приходит срочное уведомление. Наклейка с QR работает как раньше.")}</p>
+              </>
             ) : (
               <p className="mt-1.5 text-sm font-medium text-muted">{t("По ссылке браслета открывается заглушка без данных, а о каждом касании приходит уведомление. Наклейка с QR работает как раньше.")}</p>
             )}

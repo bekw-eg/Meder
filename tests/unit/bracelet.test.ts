@@ -34,13 +34,17 @@ vi.mock("@/lib/telegram/team-outbox", () => ({ scheduleTeamMessage: scheduleTeam
 import {
   BRACELET_GRACE_MINUTES,
   braceletBlockAt,
+  braceletRemainingMs,
   braceletState,
   matchCode,
+  minutesUntil,
   pickCodeRow,
   type CodeRow,
 } from "@/lib/bracelet";
 import { notifyLostBraceletScan, notifyTeamBracelet, teamChatId } from "@/lib/notify";
-import { braceletTeamMessage, lostBraceletScanMessage } from "@/lib/telegram/messages";
+import { braceletTeamMessage, lostBraceletScanMessage, teamOutboxAlertMessage } from "@/lib/telegram/messages";
+
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
 const QR = "QrCodeAbcdefgh2345";
 const BRACELET = "0123456789abcdef0123456789abcdef";
@@ -53,6 +57,17 @@ function row(overrides: Partial<CodeRow> = {}): CodeRow {
 }
 
 describe("30 минут до блокировки браслета", () => {
+  it("остаток для отсчёта в кабинете и минуты для сообщений", () => {
+    expect(braceletRemainingMs(null)).toBe(0);
+    expect(braceletRemainingMs(LOST_AT, DURING_GRACE)).toBe(1000);
+    expect(braceletRemainingMs(LOST_AT, AFTER_GRACE)).toBe(0);
+    expect(braceletRemainingMs(LOST_AT, new Date("2026-12-17T11:00:00Z"))).toBe(0);
+    const until = new Date("2026-12-17T10:30:00Z");
+    expect(minutesUntil(until, new Date("2026-12-17T10:05:00Z"))).toBe(25);
+    expect(minutesUntil(until, new Date("2026-12-17T10:04:30Z"))).toBe(26);
+    expect(minutesUntil(until, DURING_GRACE)).toBe(1);
+  });
+
   it("блокировка ровно через 30 минут после отметки", () => {
     expect(BRACELET_GRACE_MINUTES).toBe(30);
     expect(braceletBlockAt(LOST_AT).toISOString()).toBe("2026-12-17T10:30:00.000Z");
@@ -121,6 +136,9 @@ describe("сообщения о браслете", () => {
     expect(ru).toContain("заблокируется в");
     expect(lostBraceletScanMessage("Ali", at, "en", until)).toContain("will be blocked at");
     expect(lostBraceletScanMessage("Әли", at, "kk", until)).toContain("бұғатталады");
+    expect(ru).toContain("До блокировки осталось 25 мин");
+    expect(lostBraceletScanMessage("Ali", at, "en", until)).toContain("25 min left");
+    expect(lostBraceletScanMessage("Әли", at, "kk", until)).toContain("25 мин қалды");
     for (const locale of ["ru", "en", "kk"] as const) {
       expect(lostBraceletScanMessage("Али", at, locale, until)).not.toContain("{");
     }
@@ -136,6 +154,24 @@ describe("сообщения о браслете", () => {
     expect(braceletTeamMessage("lost", { ...params, ownerName: null, ownerEmail: null }, at)).toContain("Владелец: —");
     expect(braceletTeamMessage("lost", { ...params, blockAt: until }, at)).toContain("заблокируется в");
     expect(braceletTeamMessage("scan", { ...params, blockAt: until }, at)).not.toContain("Данные скрыты");
+    expect(braceletTeamMessage("lost", { ...params, blockAt: until }, at)).toContain("осталось 25 мин");
+  });
+
+  it("без эмодзи: заголовок — жирным текстом", () => {
+    const params = { personName: "Али", ownerName: "Айгерим", ownerEmail: "a@example.com", cardId: "card-1", blockAt: until };
+    const all = [
+      ...(["ru", "en", "kk"] as const).flatMap((locale) => [
+        lostBraceletScanMessage("Али", at, locale),
+        lostBraceletScanMessage("Али", at, locale, until),
+      ]),
+      ...(["lost", "found", "reissued", "scan"] as const).map((event) => braceletTeamMessage(event, params, at)),
+      teamOutboxAlertMessage({ pending: 2, oldestPendingS: 1200, failuresLastHour: 1 }, at),
+      teamOutboxAlertMessage(null, at),
+    ];
+    for (const text of all) {
+      expect(text).not.toMatch(EMOJI);
+      expect(text.startsWith("<b>")).toBe(true);
+    }
   });
 });
 
