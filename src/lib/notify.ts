@@ -229,6 +229,11 @@ export function teamChatId(value = process.env.TELEGRAM_ALERT_CHAT_ID): number |
   return Number.isSafeInteger(chatId) && chatId !== 0 ? chatId : null;
 }
 
+/** Можно ли написать команде: бот настроен и чат команды задан. */
+export function canNotifyTeam(): boolean {
+  return isTelegramConfigured() && teamChatId() !== null;
+}
+
 /**
  * Сообщение команде о браслете. Идёт напрямую, без очереди: очередь доставляет
  * только в чаты владельца и его получателей. Ошибки глотаются.
@@ -243,7 +248,7 @@ export async function notifyTeamBracelet(params: {
 }): Promise<void> {
   try {
     const chatId = teamChatId();
-    if (!isTelegramConfigured() || chatId === null) return;
+    if (!canNotifyTeam() || chatId === null) return;
     const admin = createAdminClient();
     const [profile, authUser] = await Promise.all([
       admin.from("profiles").select("display_name").eq("id", params.ownerId).maybeSingle(),

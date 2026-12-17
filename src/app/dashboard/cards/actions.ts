@@ -286,7 +286,13 @@ export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam 
  * уже ничего не открывает.
  */
 export async function reissueBraceletCode(cardId: string): Promise<void> {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  const { data: before } = await supabase
+    .from("cards")
+    .select("person_name, bracelet_notify_team")
+    .eq("id", cardId)
+    .maybeSingle();
+  if (!before) throw new Error("Не удалось выпустить новый код браслета");
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase
       .from("cards")
@@ -295,6 +301,16 @@ export async function reissueBraceletCode(cardId: string): Promise<void> {
       .select("id")
       .maybeSingle();
     if (data) {
+      // Команде, которой писали о потере, — что случай закрыт новым кодом.
+      if (before.bracelet_notify_team) {
+        after(() => notifyTeamBracelet({
+          event: "reissued",
+          cardId,
+          ownerId: user.id,
+          personName: before.person_name,
+          ownerEmail: user.email ?? null,
+        }));
+      }
       revalidatePath("/dashboard");
       redirect(`/dashboard/cards/${cardId}/qr?done=braceletReissued`);
     }

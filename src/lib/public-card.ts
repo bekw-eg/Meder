@@ -41,7 +41,6 @@ export interface LostBracelet {
   cardId: string;
   ownerId: string;
   personName: string;
-  lostSince: string;
   /** Владелец разрешил сообщать команде Meder. */
   notifyTeam: boolean;
 }
@@ -83,7 +82,6 @@ export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLo
         cardId: row.id,
         ownerId: row.owner_id,
         personName: row.person_name,
-        lostSince: row.bracelet_lost_since ?? new Date().toISOString(),
         notifyTeam: row.bracelet_notify_team,
       },
     };

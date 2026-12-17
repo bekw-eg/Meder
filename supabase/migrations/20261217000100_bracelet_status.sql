@@ -31,3 +31,35 @@ comment on column public.cards.bracelet_notify_team is
 
 -- Служебные поля: не трогают updated_at (триггер перечисляет колонки явно).
 grant update (bracelet_code, bracelet_lost_since, bracelet_notify_team) on public.cards to authenticated;
+
+-- Коды QR и браслетов не пересекаются между карточками. Уникальность каждой
+-- колонки этого не гарантирует, а владелец может сам задать public_code.
+-- Без проверки тот, кто знает чужой код браслета (его видит каждый, кто
+-- коснулся метки), записал бы его как QR своей карточки и перехватил браслет.
+-- security definer: проверка должна видеть чужие строки сквозь RLS.
+-- Блокировка сериализует редкие смены кодов, чтобы проверка не пропустила гонку.
+create function public.cards_codes_disjoint()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('meder:card-codes'));
+  if exists (
+    select 1 from public.cards as other
+    where other.id <> new.id
+      and (other.public_code = new.bracelet_code or other.bracelet_code = new.public_code)
+  ) then
+    raise exception 'card code already in use' using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.cards_codes_disjoint() from public, anon, authenticated;
+
+create trigger cards_codes_disjoint
+  before insert or update of public_code, bracelet_code
+  on public.cards
+  for each row execute function public.cards_codes_disjoint();

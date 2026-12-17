@@ -15,6 +15,7 @@ import {
   type StickerOptions,
 } from "@/lib/sticker";
 import { nfcUrl } from "@/lib/nfc";
+import { canNotifyTeam } from "@/lib/notify";
 import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
 import { PrintButton, QrControls } from "./qr-controls";
@@ -195,7 +196,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           <Alert tone="info">{t("Браслет отмечен потерянным: по его ссылке карточка не откроется. Когда он найдётся, включите его ниже.")}</Alert>
         ) : null}
         <NfcWriter url={nfcUrl(cardUrl(card.bracelet_code))} />
-        <BraceletControls cardId={card.id} lostSince={card.bracelet_lost_since} />
+        <BraceletControls cardId={card.id} lostSince={card.bracelet_lost_since} teamAvailable={canNotifyTeam()} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">

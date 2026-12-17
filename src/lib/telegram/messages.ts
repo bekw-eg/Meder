@@ -142,7 +142,7 @@ export function lostBraceletScanMessage(personName: string, at: Date, locale: Lo
   );
 }
 
-export type BraceletTeamEvent = "lost" | "found" | "scan";
+export type BraceletTeamEvent = "lost" | "found" | "reissued" | "scan";
 
 /** Команде Meder о браслете: владелец разрешил, команда сама с ним свяжется. */
 export function braceletTeamMessage(
@@ -155,6 +155,7 @@ export function braceletTeamMessage(
   const head =
     event === "lost" ? `🔎 <b>Браслет потерян:</b> владелец отметил потерю браслета карточки <b>${who}</b> — ${when}.` :
     event === "found" ? `✅ <b>Браслет нашёлся:</b> владелец снял отметку о потере у карточки <b>${who}</b> — ${when}.` :
+    event === "reissued" ? `🔁 <b>Новый код браслета:</b> владелец карточки <b>${who}</b> выпустил новый код, старый браслет отключён — ${when}.` :
     `📳 <b>Потерянный браслет открыли:</b> кто-то коснулся браслета карточки <b>${who}</b> — ${when}. Данные скрыты.`;
   const owner = [params.ownerName, params.ownerEmail].filter(Boolean).map((v) => escapeHtml(v as string)).join(" · ");
   return `${head}\nВладелец: ${owner || "—"}\nКарточка: <code>${escapeHtml(params.cardId)}</code>`;

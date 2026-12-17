@@ -255,7 +255,7 @@ export const en: Dictionary = {
   },
   lostBracelet: {
     title: "This bracelet has been reported lost",
-    text: "The owner reported this bracelet as lost, so its details are hidden. The owner will be notified that it has been found. If the person next to you needs help, call the emergency services.",
+    text: "The owner reported this bracelet as lost, so its details are hidden. The owner will see that it was opened. If the person next to you needs help, call the emergency services.",
     ownerPreview: "This is your bracelet. You see this page because you marked it as lost. When it is found, turn it back on from the QR page in your dashboard.",
   },
   pageNotFound: {
@@ -326,7 +326,7 @@ export const en: Dictionary = {
           { lead: "Vercel:", text: "website hosting — all requests pass through it." },
           {
             lead: "Telegram:",
-            text: "notifications to you and invited recipients: the person's name from the card and what happened (opened, call, seizure, coordinates).",
+            text: "notifications to you and invited recipients: the person's name from the card and what happened (opened, call, seizure, coordinates). If you mark the NFC bracelet as lost and allow us to notify the Meder team, the team chat receives the person's name from the card, your name and your email so that we can contact you.",
           },
           {
             text: "These services' servers are located outside Kazakhstan. We do not sell data or share it with ad networks.",

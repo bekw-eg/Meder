@@ -9,7 +9,16 @@ import { reissueBraceletCode, setBraceletLost } from "../../actions";
 type Pending = null | "lost" | "reissue";
 
 /** Статус NFC-браслета: потерян / нашёлся и новый код для новой метки. */
-export function BraceletControls({ cardId, lostSince }: { cardId: string; lostSince: string | null }) {
+export function BraceletControls({
+  cardId,
+  lostSince,
+  teamAvailable,
+}: {
+  cardId: string;
+  lostSince: string | null;
+  /** Чат команды настроен: иначе галочку не показываем — сообщение не уйдёт. */
+  teamAvailable: boolean;
+}) {
   const t = useOwnerTranslator();
   const [confirm, setConfirm] = useState<Pending>(null);
   const [notifyTeam, setNotifyTeam] = useState(true);
@@ -38,21 +47,23 @@ export function BraceletControls({ cardId, lostSince }: { cardId: string; lostSi
               {confirm === "lost" ? (
                 <div role="group" aria-label={t("Подтверждение")} className="space-y-3">
                   <p className="text-sm font-semibold text-ink">{t("По ссылке браслета перестанут открываться данные карточки. Наклейка с QR продолжит работать.")}</p>
-                  <label className="flex items-start gap-2.5 text-sm font-semibold text-ink">
-                    <input
-                      type="checkbox"
-                      checked={notifyTeam}
-                      onChange={(event) => setNotifyTeam(event.target.checked)}
-                      className="mt-0.5 size-5 shrink-0 accent-accent"
-                    />
-                    <span>{t("Сообщить команде Meder — мы свяжемся с вами по почте аккаунта")}</span>
-                  </label>
+                  {teamAvailable ? (
+                    <label className="flex items-start gap-2.5 text-sm font-semibold text-ink">
+                      <input
+                        type="checkbox"
+                        checked={notifyTeam}
+                        onChange={(event) => setNotifyTeam(event.target.checked)}
+                        className="mt-0.5 size-5 shrink-0 accent-accent"
+                      />
+                      <span>{t("Сообщить команде Meder — мы свяжемся с вами по почте аккаунта")}</span>
+                    </label>
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Button
                       type="button"
                       variant="danger"
                       disabled={busy}
-                      onClick={() => startTransition(() => setBraceletLost(cardId, true, notifyTeam))}
+                      onClick={() => startTransition(() => setBraceletLost(cardId, true, teamAvailable && notifyTeam))}
                     >
                       {busy ? t("Сохраняем…") : t("Да, браслет потерян")}
                     </Button>

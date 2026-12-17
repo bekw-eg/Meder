@@ -92,6 +92,7 @@ describe("сообщения о браслете", () => {
     expect(braceletTeamMessage("lost", params, at)).toContain("Браслет потерян");
     expect(braceletTeamMessage("found", params, at)).toContain("Браслет нашёлся");
     expect(braceletTeamMessage("scan", params, at)).toContain("Потерянный браслет открыли");
+    expect(braceletTeamMessage("reissued", params, at)).toContain("Новый код браслета");
     expect(braceletTeamMessage("lost", params, at)).toContain("Владелец: Айгерим · a@example.com");
     expect(braceletTeamMessage("lost", { ...params, ownerName: null, ownerEmail: null }, at)).toContain("Владелец: —");
   });

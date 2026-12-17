@@ -23,7 +23,7 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">{t("Выпустить новый код")}</h3>
-        <p className="mt-1.5 text-sm font-medium text-muted">{t("Старые наклейки сразу перестанут работать. Ссылка NFC-браслета не изменится.")}</p>
+        <p className="mt-1.5 text-sm font-medium text-muted">{t("Старые наклейки сразу перестанут работать. Отдельная ссылка NFC-браслета не изменится.")}</p>
         <div className="mt-4">
           {confirm === "reissue" ? (
             <div role="group" aria-label={t("Подтверждение")} className="flex flex-wrap items-center gap-2.5">
