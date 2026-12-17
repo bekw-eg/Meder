@@ -1,7 +1,7 @@
 -- Статус NFC-браслета: отдельный код, защита от перехвата кода и очередь
 -- сообщений команде. Опирается на seed.sql (владелец 1111..., карточка 2222...).
 begin;
-select plan(13);
+select plan(18);
 
 -- ------------------------------------------------------------ коды браслета
 select is(
@@ -68,10 +68,24 @@ select is_empty(
   'повтор не раньше срока'
 );
 
--- Прошло больше суток: задание удаляется при следующем разборе очереди.
+select is(
+  (select pending from public.team_outbox_health()), 1, 'ждущее сообщение видно в состоянии очереди'
+);
+
+-- Прошли сутки без доставки: это сбой, а не тихое удаление.
 update public.team_outbox set expires_at = now() - interval '1 second', next_attempt_at = now() - interval '1 minute'
 where id = '44444444-4444-4444-8444-444444444444';
 select is_empty($$ select id from public.claim_team_outbox() $$, 'просроченное не отправляется');
+select is(
+  (select failure from public.team_outbox where id = '44444444-4444-4444-8444-444444444444'),
+  'expired', 'просроченное записано как сбой'
+);
+select is((select pending from public.team_outbox_health()), 0, 'после сбоя в очереди ничего не ждёт');
+select is((select failures_last_hour from public.team_outbox_health()), 1, 'сбой за час виден планировщику');
+select ok(
+  not has_function_privilege('authenticated', 'public.team_outbox_health()', 'execute'),
+  'вошедший пользователь не видит состояние очереди команды'
+);
 
 select * from finish();
 rollback;

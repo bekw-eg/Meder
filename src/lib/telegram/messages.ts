@@ -118,6 +118,22 @@ export function outboxAlertMessage(
   );
 }
 
+/** Предупреждение команде: сообщения о браслетах не доходят. null — очередь не удалось проверить. */
+export function teamOutboxAlertMessage(
+  health: { pending: number; oldestPendingS: number; failuresLastHour: number } | null,
+  at: Date,
+): string {
+  const state = health
+    ? `В очереди: ${health.pending}, самое старое ждёт ${Math.round(health.oldestPendingS / 60)} мин, ` +
+      `сбоев за час: ${health.failuresLastHour}.`
+    : "Состояние очереди не удалось проверить.";
+  return (
+    `🔴 Meder: сообщения команде о потерянных браслетах не доходят — ${formatAstana(at)} (Астана).\n` +
+    `${state}\n` +
+    `Проверьте, что бот есть в чате команды и TELEGRAM_ALERT_CHAT_ID верный, а также Supabase и запуски «Telegram outbox».`
+  );
+}
+
 /** Неверные ПИН подряд: возможно, кто-то подбирает код медика. */
 export function pinAttemptsMessage(personName: string, at: Date, attempts: number, locale: Locale = "ru"): string {
   if (locale !== "ru") {

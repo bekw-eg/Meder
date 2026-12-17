@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { deliver, deliverTeam, health, send, hit } = vi.hoisted(() => ({
+const { deliver, deliverTeam, teamHealth, health, send, hit } = vi.hoisted(() => ({
   deliver: vi.fn(),
   deliverTeam: vi.fn(),
+  teamHealth: vi.fn(),
   health: vi.fn(),
   send: vi.fn(),
   hit: vi.fn(),
@@ -13,7 +14,7 @@ vi.mock("@/lib/telegram/outbox", async () => {
   const actual = await vi.importActual<typeof import("@/lib/telegram/outbox")>("@/lib/telegram/outbox");
   return { deliverQueuedTelegram: deliver, outboxHealth: health, isOutboxHealthy: actual.isOutboxHealthy };
 });
-vi.mock("@/lib/telegram/team-outbox", () => ({ deliverTeamOutbox: deliverTeam }));
+vi.mock("@/lib/telegram/team-outbox", () => ({ deliverTeamOutbox: deliverTeam, teamOutboxHealth: teamHealth }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/telegram/api", () => ({ sendMessage: send }));
 vi.mock("@/lib/rate-limit", () => ({ hitLimit: hit }));
@@ -33,6 +34,7 @@ describe("GET /api/internal/telegram-outbox", () => {
   beforeEach(() => {
     deliver.mockResolvedValue({ attempted: 2, delivered: 1 });
     deliverTeam.mockResolvedValue({ attempted: 1, delivered: 1 });
+    teamHealth.mockResolvedValue(HEALTHY);
     health.mockResolvedValue(HEALTHY);
     hit.mockResolvedValue("allowed");
     send.mockResolvedValue(true);
@@ -76,6 +78,7 @@ describe("GET /api/internal/telegram-outbox", () => {
       delivered: 1,
       team: { attempted: 1, delivered: 1 },
       health: HEALTHY,
+      teamHealth: HEALTHY,
       healthy: true,
     });
     expect(deliver).toHaveBeenCalledTimes(1);
@@ -110,7 +113,7 @@ describe("GET /api/internal/telegram-outbox", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("сбой очереди команды не мешает повторам уведомлений родителям", async () => {
+  it("сбой очереди команды не мешает повторам родителям, но красит запуск", async () => {
     vi.stubEnv("CRON_SECRET", SECRET);
     deliverTeam.mockRejectedValueOnce(new Error("db down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -119,6 +122,38 @@ describe("GET /api/internal/telegram-outbox", () => {
     const body = await res.json();
     expect(body.delivered).toBe(1);
     expect(body.team).toEqual({ attempted: 0, delivered: 0, failed: true });
+    expect(body.healthy).toBe(false);
+  });
+
+  it("застрявшая очередь команды: healthy false и своё предупреждение раз в час", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "-1001234");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    teamHealth.mockResolvedValue({ pending: 1, oldestPendingS: 20 * 60, failuresLastHour: 0 });
+    const res = await call(`Bearer ${SECRET}`);
+    const body = await res.json();
+    expect(body.healthy).toBe(false);
+    expect(body.teamHealth).toEqual({ pending: 1, oldestPendingS: 20 * 60, failuresLastHour: 0 });
+    expect(hit).toHaveBeenCalledWith("teamAlert", "team-outbox");
+    expect(hit).not.toHaveBeenCalledWith("teamAlert", "outbox");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(-1001234, expect.stringContaining("браслетах не доходят"));
+  });
+
+  it("бот удалён из чата команды: сбой за час красит запуск", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    teamHealth.mockResolvedValue({ pending: 0, oldestPendingS: 0, failuresLastHour: 1 });
+    expect((await (await call(`Bearer ${SECRET}`)).json()).healthy).toBe(false);
+  });
+
+  it("не удалось проверить очередь команды — тоже сбой", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    teamHealth.mockRejectedValueOnce(new Error("db down"));
+    const body = await (await call(`Bearer ${SECRET}`)).json();
+    expect(body.healthy).toBe(false);
+    expect(body.teamHealth).toBeNull();
   });
 
   it("при сбое очереди отвечает 503, чтобы планировщик показал ошибку", async () => {

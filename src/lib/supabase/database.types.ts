@@ -133,14 +133,14 @@ isOneToOne: false
                   ]
                 },"team_outbox": {
                   Row: {
-                    "attempts": number,"card_id": string,"chat_id": number,"envelope": string,"expires_at": string,"id": string,"next_attempt_at": string
+                    "attempts": number,"card_id": string,"chat_id": number,"created_at": string,"envelope": string,"expires_at": string,"failed_at": string | null,"failure": string | null,"id": string,"next_attempt_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"card_id": string,"chat_id": number,"envelope": string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                    "attempts"?: number,"card_id": string,"chat_id": number,"created_at"?: string,"envelope": string,"expires_at"?: string,"failed_at"?: string | null,"failure"?: string | null,"id"?: string,"next_attempt_at"?: string
                   }
                   Update: {
-                    "attempts"?: number,"card_id"?: string,"chat_id"?: number,"envelope"?: string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                    "attempts"?: number,"card_id"?: string,"chat_id"?: number,"created_at"?: string,"envelope"?: string,"expires_at"?: string,"failed_at"?: string | null,"failure"?: string | null,"id"?: string,"next_attempt_at"?: string
                   }
                   Relationships: [
                     {
@@ -251,8 +251,11 @@ isOneToOne: false
               "attempts": number,
 "card_id": string,
 "chat_id": number,
+"created_at": string,
 "envelope": string,
 "expires_at": string,
+"failed_at": string | null,
+"failure": string | null,
 "id": string,
 "next_attempt_at": string
             }[]
@@ -315,6 +318,11 @@ isOneToOne: false
                            },
 "stop_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
+                           },
+"team_outbox_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "failures_last_hour": number,"oldest_pending_s": number,"pending": number
+            }[]
                            },
 "telegram_outbox_health":
 { Args: Record<PropertyKey, never>; Returns: {

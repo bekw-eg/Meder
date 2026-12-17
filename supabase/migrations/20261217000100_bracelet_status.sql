@@ -74,6 +74,10 @@ create trigger cards_codes_disjoint
 -- Команде некуда спешить так, как родителю, поэтому задание живёт сутки.
 -- Текст (имя человека, почта владельца) хранится зашифрованным, как в
 -- telegram_outbox. Удаление карточки удаляет и её неотправленные сообщения.
+--
+-- Сбои не удаляются молча: задание с failed_at (бот удалён из чата команды,
+-- не расшифровать, сутки без доставки) хранится ещё сутки, и
+-- team_outbox_health() считает его — планировщик краснеет и предупреждает.
 -- ---------------------------------------------------------------------------
 create table public.team_outbox (
   id uuid primary key default gen_random_uuid(),
@@ -82,7 +86,11 @@ create table public.team_outbox (
   envelope text not null,
   attempts integer not null default 0,
   next_attempt_at timestamptz not null default now(),
-  expires_at timestamptz not null default now() + interval '24 hours'
+  expires_at timestamptz not null default now() + interval '24 hours',
+  created_at timestamptz not null default now(),
+  failed_at timestamptz,
+  failure text check (failure in ('blocked', 'undecryptable', 'expired')),
+  check ((failed_at is null) = (failure is null))
 );
 
 create index team_outbox_due on public.team_outbox (next_attempt_at);
@@ -100,13 +108,17 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  delete from public.team_outbox where expires_at <= now();
+  -- Сутки без доставки — сбой, а не тихое удаление.
+  update public.team_outbox set failed_at = now(), failure = 'expired'
+  where failed_at is null and expires_at <= now();
+  delete from public.team_outbox where failed_at <= now() - interval '1 day';
 
   return query
     with due as (
       select job.id
       from public.team_outbox job
       where (p_id is null or job.id = p_id)
+        and job.failed_at is null
         and job.next_attempt_at <= now()
         and job.expires_at > now()
       order by job.next_attempt_at, job.id
@@ -123,3 +135,21 @@ $$;
 
 revoke execute on function public.claim_team_outbox(uuid) from public, anon, authenticated;
 grant execute on function public.claim_team_outbox(uuid) to service_role;
+
+-- Состояние очереди команды для планировщика: те же поля, что у
+-- telegram_outbox_health(), и тот же порог (src/lib/telegram/outbox.ts).
+create function public.team_outbox_health()
+returns table (pending integer, oldest_pending_s integer, failures_last_hour integer)
+language sql
+stable
+set search_path = ''
+as $$
+  select
+    (select count(*)::integer from public.team_outbox where failed_at is null),
+    (select coalesce(extract(epoch from now() - min(created_at)), 0)::integer
+     from public.team_outbox where failed_at is null),
+    (select count(*)::integer from public.team_outbox where failed_at > now() - interval '1 hour');
+$$;
+
+revoke execute on function public.team_outbox_health() from public, anon, authenticated;
+grant execute on function public.team_outbox_health() to service_role;

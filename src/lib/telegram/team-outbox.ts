@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendMessageResult } from "./api";
-import { seal, unseal } from "./outbox";
+import { seal, unseal, type OutboxHealth } from "./outbox";
 
 /**
  * Очередь сообщений команде Meder (таблица team_outbox). Задание сохраняется
@@ -42,16 +42,35 @@ export async function deliverTeamOutbox(id?: string): Promise<{ attempted: numbe
 
   const results = await Promise.allSettled(jobs.map(async (job) => {
     const payload = unseal(job.envelope, job.id);
-    // Не расшифровать (сменили ключ) или бот удалён из чата команды —
-    // повторять бессмысленно: удаляем и пишем в лог.
-    const sent = payload ? await sendMessageResult(job.chat_id, payload.text) : "blocked";
-    if (sent === "failed") return false;
-    if (sent === "blocked") console.error("[team-outbox] team chat unreachable or job unreadable, dropping");
-    const { error: deleteError } = await admin.from("team_outbox").delete().eq("id", job.id).eq("attempts", job.attempts);
-    if (deleteError) console.error("[team-outbox] acknowledgement failed");
-    return sent === "sent";
+    const sent = payload ? await sendMessageResult(job.chat_id, payload.text) : "undecryptable";
+    if (sent === "failed") return false; // повторит планировщик
+    if (sent === "sent") {
+      const { error: deleteError } = await admin.from("team_outbox").delete().eq("id", job.id).eq("attempts", job.attempts);
+      if (deleteError) console.error("[team-outbox] acknowledgement failed");
+      return true;
+    }
+    // Бот удалён из чата команды или ключ сменили без _PREVIOUS: повторять
+    // бессмысленно, но и молча терять нельзя — сбой видит team_outbox_health().
+    console.error("[team-outbox] job failed permanently:", sent);
+    const { error: failError } = await admin
+      .from("team_outbox")
+      .update({ failed_at: new Date().toISOString(), failure: sent })
+      .eq("id", job.id);
+    if (failError) console.error("[team-outbox] could not record failure");
+    return false;
   }));
   const delivered = results.filter((result) => result.status === "fulfilled" && result.value).length;
   if (delivered < results.length) console.warn("[team-outbox] deliveries left for retry or dropped", results.length - delivered);
   return { attempted: jobs.length, delivered };
+}
+
+/** Состояние очереди команды: те же поля и тот же порог, что у очереди родителей. */
+export async function teamOutboxHealth(): Promise<OutboxHealth> {
+  const { data, error } = await createAdminClient().rpc("team_outbox_health").single();
+  if (error) throw new Error("Team outbox health failed", { cause: error });
+  return {
+    pending: data.pending,
+    oldestPendingS: data.oldest_pending_s,
+    failuresLastHour: data.failures_last_hour,
+  };
 }
