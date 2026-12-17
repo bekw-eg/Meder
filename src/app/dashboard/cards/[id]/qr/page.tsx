@@ -4,7 +4,7 @@ import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
-import { getOwnCardForQr } from "@/lib/owner-cards";
+import { getBraceletTouches, getOwnCardForQr } from "@/lib/owner-cards";
 import { cardUrl, qrSvg } from "@/lib/qr";
 import {
   firstName,
@@ -16,7 +16,6 @@ import {
 } from "@/lib/sticker";
 import { braceletBlockAt, braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { nfcUrl } from "@/lib/nfc";
-import { formatAstana } from "@/lib/time";
 import { canNotifyTeam } from "@/lib/notify";
 import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
@@ -69,6 +68,8 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const bracelet = braceletState(card.bracelet_lost_since);
   const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
   const braceletLeftMs = braceletRemainingMs(card.bracelet_lost_since);
+  const braceletTouches = await getBraceletTouches(card.id, card.bracelet_lost_since);
+  const braceletLink = nfcUrl(cardUrl(card.bracelet_code));
 
   return (
     <Stack gap="lg" className="qr-page">
@@ -197,12 +198,6 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
         <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
         <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. У браслета своя ссылка, отдельная от QR: если браслет потеряется, его можно отключить, а наклейка продолжит работать.")}</p>
-        {bracelet === "pending" && braceletBlockTime ? (
-          <Alert tone="info">{t("Браслет отмечен потерянным. В {0} (Астана) его ссылка перестанет открывать карточку, если вы не нажмёте «Браслет нашёлся».", formatAstana(braceletBlockTime))}</Alert>
-        ) : bracelet === "blocked" ? (
-          <Alert tone="info">{t("Браслет отмечен потерянным: по его ссылке карточка не откроется. Когда он найдётся, включите его ниже.")}</Alert>
-        ) : null}
-        <NfcWriter url={nfcUrl(cardUrl(card.bracelet_code))} />
         <BraceletControls
           cardId={card.id}
           state={bracelet}
@@ -210,7 +205,12 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           blockAt={braceletBlockTime}
           remainingMs={braceletLeftMs}
           teamAvailable={canNotifyTeam()}
+          teamNotified={card.bracelet_notify_team}
+          link={braceletLink}
+          qrActive={card.is_active}
+          touches={braceletTouches}
         />
+        <NfcWriter url={braceletLink} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">

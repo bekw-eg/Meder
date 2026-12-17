@@ -29,6 +29,14 @@ export type CodeMatch = "card" | "bracelet" | "braceletLostPending" | "lostBrace
 
 export type BraceletState = "ok" | "pending" | "blocked";
 
+/** Касания браслета посторонними (журнал открытий, via = nfc). */
+export interface BraceletTouches {
+  /** Последнее касание за всё время. */
+  last: string | null;
+  /** Касаний с момента отметки «потерян»; null — браслет не потерян. */
+  sinceLost: number | null;
+}
+
 /** Когда отмеченный потерянным браслет перестанет открывать карточку. */
 export function braceletBlockAt(lostSince: string): Date {
   return new Date(new Date(lostSince).getTime() + BRACELET_GRACE_MINUTES * 60 * 1000);
