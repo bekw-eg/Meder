@@ -254,8 +254,10 @@ export const en: Dictionary = {
     text: "The owner may have reissued the QR code or switched the card off. If the person next to you needs help, call the emergency services.",
   },
   lostBracelet: {
-    title: "This bracelet has been reported lost",
-    text: "The owner reported this bracelet as lost, so its details are hidden. The owner will see that it was opened. If the person next to you needs help, call the emergency services.",
+    title: "This bracelet is lost",
+    hidden: "Details hidden",
+    notified: "The owner will be notified",
+    helpTitle: "Does someone nearby need help?",
     ownerPreview: "This is your bracelet. You see this page because you marked it as lost. When it is found, turn it back on from the QR page in your dashboard.",
   },
   pageNotFound: {

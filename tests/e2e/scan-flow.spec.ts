@@ -189,7 +189,7 @@ test("отмеченный потерянным браслет первые 30 �
 
 test("через 30 минут потерянный браслет — заглушка без данных, наклейка с QR работает", async ({ page, request }) => {
   await resetDemoState({ bracelet: "blocked" });
-  const lostTitle = "Этот браслет отмечен как потерянный";
+  const lostTitle = "Браслет потерян";
 
   const response = await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);
   expect(response?.status()).toBe(200);
