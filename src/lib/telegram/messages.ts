@@ -131,6 +131,35 @@ export function pinAttemptsMessage(personName: string, at: Date, attempts: numbe
   );
 }
 
+/** Кто-то коснулся браслета, отмеченного потерянным. Владельцу и получателям. */
+export function lostBraceletScanMessage(personName: string, at: Date, locale: Locale = "ru"): string {
+  if (locale !== "ru") {
+    return fmt(TELEGRAM_TRANSLATIONS[locale].braceletScan, { who: escapeHtml(personName), when: `${formatAstana(at)} (Astana)` });
+  }
+  return (
+    `🔎 Кто-то коснулся потерянного браслета <b>${escapeHtml(personName)}</b> — ${formatAstana(at)} (Астана).\n` +
+    `Данные карточки остались скрыты. Если браслет вернулся, отметьте «Браслет нашёлся» на странице QR в кабинете.`
+  );
+}
+
+export type BraceletTeamEvent = "lost" | "found" | "scan";
+
+/** Команде Meder о браслете: владелец разрешил, команда сама с ним свяжется. */
+export function braceletTeamMessage(
+  event: BraceletTeamEvent,
+  params: { personName: string; ownerName: string | null; ownerEmail: string | null; cardId: string },
+  at: Date,
+): string {
+  const who = escapeHtml(params.personName);
+  const when = `${formatAstana(at)} (Астана)`;
+  const head =
+    event === "lost" ? `🔎 <b>Браслет потерян:</b> владелец отметил потерю браслета карточки <b>${who}</b> — ${when}.` :
+    event === "found" ? `✅ <b>Браслет нашёлся:</b> владелец снял отметку о потере у карточки <b>${who}</b> — ${when}.` :
+    `📳 <b>Потерянный браслет открыли:</b> кто-то коснулся браслета карточки <b>${who}</b> — ${when}. Данные скрыты.`;
+  const owner = [params.ownerName, params.ownerEmail].filter(Boolean).map((v) => escapeHtml(v as string)).join(" · ");
+  return `${head}\nВладелец: ${owner || "—"}\nКарточка: <code>${escapeHtml(params.cardId)}</code>`;
+}
+
 export const BOT_TEXT = {
   linked:
     "Готово! Telegram привязан к вашему кабинету Meder. Сюда будут приходить сообщения, когда кто-то откроет вашу карточку.",

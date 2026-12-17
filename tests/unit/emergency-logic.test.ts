@@ -32,12 +32,17 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ notFound: () => notFoundMock() }));
 vi.mock("@/lib/public-card", () => ({
   loadActiveCard: (...args: unknown[]) => loadActiveCardMock(...args),
+  lookupCardCode: async (...args: unknown[]) => {
+    const loaded = await loadActiveCardMock(...args);
+    return loaded ? { kind: "card", loaded, viaBracelet: false } : null;
+  },
   logScan: (...args: unknown[]) => logScanMock(...args),
   resolveCardPhotoForLevel: async () => null,
 }));
 vi.mock("@/lib/auth", () => ({ currentUserIdIfSignedIn: () => currentUserIdIfSignedInMock() }));
 vi.mock("@/lib/notify", () => ({
   notifyScan: (...args: unknown[]) => notifyScanMock(...args),
+  notifyLostBraceletScan: async () => {},
   notifySeizure: (...args: unknown[]) => notifySeizureMock(...args),
   hasNotificationChats: async () => true,
 }));

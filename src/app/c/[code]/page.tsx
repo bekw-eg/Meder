@@ -6,12 +6,13 @@ import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { getDict } from "@/lib/i18n/server";
 import { parseScanVia } from "@/lib/nfc";
-import { hasNotificationChats, notifyScan } from "@/lib/notify";
-import { loadActiveCard, logScan, resolveCardPhotoForLevel } from "@/lib/public-card";
+import { hasNotificationChats, notifyLostBraceletScan, notifyScan } from "@/lib/notify";
+import { logScan, lookupCardCode, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { clientKey } from "@/lib/rate-limit";
 import { createLocationScanToken, scanSessionHash } from "@/lib/scan-session";
 import { isLikelyBot, shortUserAgent } from "@/lib/user-agent";
 import { CardScreen } from "./card-screen";
+import { LostBraceletScreen } from "./lost-bracelet";
 
 // Каждое открытие — новый запрос: запись в журнал, актуальные данные.
 export const dynamic = "force-dynamic";
@@ -27,17 +28,37 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CardPage({ params, searchParams }: PageProps<"/c/[code]">) {
   const { code } = await params;
-  const via = parseScanVia((await searchParams).src);
+  const requestedVia = parseScanVia((await searchParams).src);
   // Не оборачивать маршрут в loading.tsx: нужен настоящий 404, а памятка
   // и телефонные ссылки должны быть видны даже без JavaScript.
-  const loaded = await loadActiveCard(code);
-  if (!loaded) notFound();
+  const found = await lookupCardCode(code, requestedVia);
+  if (!found) notFound();
+
+  const requestHeaders = await headers();
+  const ua = requestHeaders.get("user-agent");
+
+  if (found.kind === "lostBracelet") {
+    const { bracelet } = found;
+    const isOwnerPreview = (await currentUserIdIfSignedIn()) === bracelet.ownerId;
+    if (!isOwnerPreview && !isLikelyBot(ua)) {
+      const client = clientKey(requestHeaders);
+      const logged = await logScan(bracelet.cardId, "public", shortUserAgent(ua), {
+        via: "nfc",
+        rateKey: client,
+        sessionHash: scanSessionHash(requestHeaders),
+      });
+      if (logged.isNew) after(() => notifyLostBraceletScan({ ...bracelet, client }));
+    }
+    return <LostBraceletScreen ownerPreview={isOwnerPreview} />;
+  }
+
+  const { loaded } = found;
+  // Код браслета записывают только на NFC-метку.
+  const via = found.viaBracelet ? "nfc" : requestedVia;
 
   // Владелец смотрит свою карточку — это предпросмотр, не сканирование.
   const isOwnerPreview = (await currentUserIdIfSignedIn()) === loaded.ownerId;
 
-  const requestHeaders = await headers();
-  const ua = requestHeaders.get("user-agent");
   let scanId: string | null = null;
   const canLogScan = !isOwnerPreview && !isLikelyBot(ua);
   const sessionHash = canLogScan ? scanSessionHash(requestHeaders) : null;

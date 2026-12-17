@@ -15,6 +15,7 @@ import {
   type StickerOptions,
 } from "@/lib/sticker";
 import { nfcUrl } from "@/lib/nfc";
+import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
 import { PrintButton, QrControls } from "./qr-controls";
 import { Sticker } from "./sticker";
@@ -27,9 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const DONE_MESSAGES: Record<string, string> = {
   created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
-  reissued: "Выпущен новый код. Старые наклейки и NFC-метки больше не открывают карточку — распечатайте новые и перезапишите метки.",
+  reissued: "Выпущен новый код QR. Старые наклейки больше не открывают карточку — распечатайте новые. Код браслета не изменился.",
   revoked: "QR отключён. По коду карточка больше не открывается.",
   activated: "QR снова работает.",
+  braceletLost: "Браслет отмечен потерянным. По нему открывается заглушка без данных, наклейка с QR работает как раньше.",
+  braceletFound: "Браслет снова открывает карточку.",
+  braceletReissued: "Выпущен новый код браслета. Старая метка больше не открывает карточку — запишите новую ссылку на метку.",
 };
 
 /** Адрес страницы печати с теми же настройками наклейки. */
@@ -69,7 +73,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       {message ? (
         <div className="no-print">
-          <Alert tone={done === "revoked" ? "info" : "success"}>{t(message)}</Alert>
+          <Alert tone={done === "revoked" || done === "braceletLost" ? "info" : "success"}>{t(message)}</Alert>
         </div>
       ) : null}
 
@@ -186,8 +190,12 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
         <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
-        <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. На метку записывается та же ссылка с пометкой NFC, чтобы в журнале было видно, чем открыли карточку.")}</p>
-        <NfcWriter url={nfcUrl(url)} />
+        <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. У браслета своя ссылка, отдельная от QR: если браслет потеряется, его можно отключить, а наклейка продолжит работать.")}</p>
+        {card.bracelet_lost_since ? (
+          <Alert tone="info">{t("Браслет отмечен потерянным: по его ссылке карточка не откроется. Когда он найдётся, включите его ниже.")}</Alert>
+        ) : null}
+        <NfcWriter url={nfcUrl(cardUrl(card.bracelet_code))} />
+        <BraceletControls cardId={card.id} lostSince={card.bracelet_lost_since} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">

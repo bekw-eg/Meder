@@ -253,6 +253,11 @@ export const en: Dictionary = {
     title: "Card not found or switched off",
     text: "The owner may have reissued the QR code or switched the card off. If the person next to you needs help, call the emergency services.",
   },
+  lostBracelet: {
+    title: "This bracelet has been reported lost",
+    text: "The owner reported this bracelet as lost, so its details are hidden. The owner will be notified that it has been found. If the person next to you needs help, call the emergency services.",
+    ownerPreview: "This is your bracelet. You see this page because you marked it as lost. When it is found, turn it back on from the QR page in your dashboard.",
+  },
   pageNotFound: {
     title: "Page not found",
     text: "This link may be outdated or mistyped. You can go back to the home page or explore the live emergency card example.",

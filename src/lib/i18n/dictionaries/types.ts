@@ -199,6 +199,7 @@ export interface Dictionary {
   };
   emergency: { title: string; ambulance: string; unified: string };
   notFound: { title: string; text: string };
+  lostBracelet: { title: string; text: string; ownerPreview: string };
   pageNotFound: {
     title: string;
     text: string;

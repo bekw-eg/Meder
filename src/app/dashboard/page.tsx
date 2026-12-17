@@ -21,7 +21,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const [{ data: cards, error }, { data: scans }, telegramLinked] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, person_name, public_code, is_active, pin_hash, medic_access, missing_since, updated_at, summary, contacts(phone), scan_log(id)")
+      .select("id, person_name, public_code, is_active, bracelet_lost_since, pin_hash, medic_access, missing_since, updated_at, summary, contacts(phone), scan_log(id)")
       .or("via.eq.qr,via.is.null", { referencedTable: "scan_log" })
       .limit(1, { referencedTable: "scan_log" })
       .order("created_at", { ascending: true }),
@@ -70,6 +70,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                           <Icon name="qr" className="size-4" />
                           {card.is_active ? t("QR активен") : t("QR отключён")}
                         </Badge>
+                        {card.bracelet_lost_since ? (
+                          <Badge className="mt-2 ml-2" tone="warning">{t("Браслет потерян")}</Badge>
+                        ) : null}
                       </div>
                     </div>
                     <p className="text-sm text-muted">{card.medic_access === "break_glass"

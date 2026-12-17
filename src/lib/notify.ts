@@ -1,19 +1,22 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isTelegramConfigured } from "@/lib/telegram/api";
+import { isTelegramConfigured, sendMessage } from "@/lib/telegram/api";
 import { buildTelegramBatch, scheduleTelegram } from "@/lib/telegram/outbox";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { uniqueChats } from "@/lib/telegram/recipients";
 import { hitLimit } from "@/lib/rate-limit";
 import {
+  braceletTeamMessage,
   callMessage,
   floodMessage,
+  lostBraceletScanMessage,
   locationMessage,
   pinAttemptsMessage,
   scanMessage,
   seizureMessage,
+  type BraceletTeamEvent,
   type CallTarget,
 } from "@/lib/telegram/messages";
 import type { SeizureEvent } from "@/lib/seizure";
@@ -218,4 +221,68 @@ export async function prepareLocationNotification(params: {
     text,
     location: { lat: params.lat, lng: params.lng, accuracyM: params.accuracyM },
   });
+}
+
+/** Чат команды Meder (TELEGRAM_ALERT_CHAT_ID); null — не настроен. */
+export function teamChatId(value = process.env.TELEGRAM_ALERT_CHAT_ID): number | null {
+  const chatId = Number(value);
+  return Number.isSafeInteger(chatId) && chatId !== 0 ? chatId : null;
+}
+
+/**
+ * Сообщение команде о браслете. Идёт напрямую, без очереди: очередь доставляет
+ * только в чаты владельца и его получателей. Ошибки глотаются.
+ */
+export async function notifyTeamBracelet(params: {
+  event: BraceletTeamEvent;
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  /** Почта владельца, если уже известна (иначе берём из Auth). */
+  ownerEmail?: string | null;
+}): Promise<void> {
+  try {
+    const chatId = teamChatId();
+    if (!isTelegramConfigured() || chatId === null) return;
+    const admin = createAdminClient();
+    const [profile, authUser] = await Promise.all([
+      admin.from("profiles").select("display_name").eq("id", params.ownerId).maybeSingle(),
+      params.ownerEmail === undefined ? admin.auth.admin.getUserById(params.ownerId) : null,
+    ]);
+    const ownerEmail = params.ownerEmail !== undefined ? params.ownerEmail : authUser?.data.user?.email ?? null;
+    const text = braceletTeamMessage(params.event, {
+      personName: params.personName,
+      ownerName: profile.data?.display_name ?? null,
+      ownerEmail,
+      cardId: params.cardId,
+    }, new Date());
+    await sendMessage(chatId, text);
+  } catch {
+    console.error("[notify] could not send bracelet message to the team");
+  }
+}
+
+/**
+ * Кто-то коснулся потерянного браслета. Владельцу и получателям — срочно,
+ * под общим потолком; команде — если владелец разрешил, не чаще 3 раз в час.
+ */
+export async function notifyLostBraceletScan(params: {
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  notifyTeam: boolean;
+  client?: string;
+}): Promise<void> {
+  try {
+    if (!isTelegramConfigured()) return;
+    const { chats, locale } = await notificationSettings(params.ownerId);
+    if (chats.length > 0 && (await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) {
+      await scheduleTelegram(params.cardId, chats, { text: lostBraceletScanMessage(params.personName, new Date(), locale) });
+    }
+  } catch {
+    console.error("[notify] could not queue lost bracelet scan");
+  }
+  if (params.notifyTeam && (await hitLimit("braceletTeam", params.cardId).catch(() => "limited")) === "allowed") {
+    await notifyTeamBracelet({ event: "scan", cardId: params.cardId, ownerId: params.ownerId, personName: params.personName });
+  }
 }
