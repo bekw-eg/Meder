@@ -180,8 +180,15 @@ test("ссылка, записанная через Web NFC, открывает 
   }
 });
 
-test("потерянный браслет: заглушка без данных, наклейка с QR работает", async ({ page, request }) => {
-  await resetDemoState({ braceletLost: true });
+test("отмеченный потерянным браслет первые 30 минут ещё открывает карточку", async ({ page }) => {
+  await resetDemoState({ bracelet: "pending" });
+  await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
+  await expect(page.locator('a[href="tel:+77000000001"]')).toBeVisible();
+});
+
+test("через 30 минут потерянный браслет — заглушка без данных, наклейка с QR работает", async ({ page, request }) => {
+  await resetDemoState({ bracelet: "blocked" });
   const lostTitle = "Этот браслет отмечен как потерянный";
 
   const response = await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);

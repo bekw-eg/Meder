@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rpcMock, scheduleTelegramMock, sendMessageMock, getUserByIdMock } = vi.hoisted(() => ({
+const { rpcMock, scheduleTelegramMock, scheduleTeamMessageMock, getUserByIdMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   scheduleTelegramMock: vi.fn(),
-  sendMessageMock: vi.fn(async (chatId: number, text: string) => Boolean(chatId && text)),
+  scheduleTeamMessageMock: vi.fn(async (cardId: string, chatId: number, text: string) => {
+    if (!cardId || !chatId || !text) throw new Error("bad team message");
+  }),
   getUserByIdMock: vi.fn(async () => ({ data: { user: { email: "owner@example.com" } } })),
 }));
 
@@ -22,25 +24,43 @@ vi.mock("@/lib/supabase/admin", () => ({
     auth: { admin: { getUserById: getUserByIdMock } },
   }),
 }));
-vi.mock("@/lib/telegram/api", () => ({
-  isTelegramConfigured: () => true,
-  sendMessage: sendMessageMock,
-}));
+vi.mock("@/lib/telegram/api", () => ({ isTelegramConfigured: () => true }));
 vi.mock("@/lib/telegram/outbox", () => ({
   scheduleTelegram: (...args: unknown[]) => scheduleTelegramMock(...args),
   buildTelegramBatch: () => ({ batchId: "batch", jobs: [] }),
 }));
+vi.mock("@/lib/telegram/team-outbox", () => ({ scheduleTeamMessage: scheduleTeamMessageMock }));
 
-import { matchCode, pickCodeRow, type CodeRow } from "@/lib/bracelet";
+import {
+  BRACELET_GRACE_MINUTES,
+  braceletBlockAt,
+  braceletState,
+  matchCode,
+  pickCodeRow,
+  type CodeRow,
+} from "@/lib/bracelet";
 import { notifyLostBraceletScan, notifyTeamBracelet, teamChatId } from "@/lib/notify";
 import { braceletTeamMessage, lostBraceletScanMessage } from "@/lib/telegram/messages";
 
 const QR = "QrCodeAbcdefgh2345";
 const BRACELET = "0123456789abcdef0123456789abcdef";
+const LOST_AT = "2026-12-17T10:00:00.000Z";
+const DURING_GRACE = new Date("2026-12-17T10:29:59.000Z");
+const AFTER_GRACE = new Date("2026-12-17T10:30:00.000Z");
 
 function row(overrides: Partial<CodeRow> = {}): CodeRow {
   return { public_code: QR, bracelet_code: BRACELET, bracelet_lost_since: null, is_active: true, ...overrides };
 }
+
+describe("30 минут до блокировки браслета", () => {
+  it("блокировка ровно через 30 минут после отметки", () => {
+    expect(BRACELET_GRACE_MINUTES).toBe(30);
+    expect(braceletBlockAt(LOST_AT).toISOString()).toBe("2026-12-17T10:30:00.000Z");
+    expect(braceletState(null)).toBe("ok");
+    expect(braceletState(LOST_AT, DURING_GRACE)).toBe("pending");
+    expect(braceletState(LOST_AT, AFTER_GRACE)).toBe("blocked");
+  });
+});
 
 describe("код браслета и код QR", () => {
   it("браслет при владельце открывает карточку по обоим кодам", () => {
@@ -49,16 +69,23 @@ describe("код браслета и код QR", () => {
     expect(matchCode(row(), BRACELET, "qr")).toBe("bracelet");
   });
 
-  it("потерянный браслет даёт заглушку, а QR-наклейка работает", () => {
-    const lost = row({ bracelet_lost_since: "2026-12-17T10:00:00Z" });
-    expect(matchCode(lost, BRACELET, "nfc")).toBe("lostBracelet");
-    expect(matchCode(lost, BRACELET, "qr")).toBe("lostBracelet");
-    expect(matchCode(lost, QR, "qr")).toBe("card");
+  it("первые 30 минут после отметки браслет ещё открывает карточку", () => {
+    const lost = row({ bracelet_lost_since: LOST_AT });
+    expect(matchCode(lost, BRACELET, "nfc", DURING_GRACE)).toBe("braceletLostPending");
+    expect(matchCode(lost, QR, "nfc", DURING_GRACE)).toBe("braceletLostPending");
+    expect(matchCode(lost, QR, "qr", DURING_GRACE)).toBe("card");
   });
 
-  it("старые метки с кодом QR и пометкой NFC тоже получают заглушку", () => {
-    const lost = row({ bracelet_lost_since: "2026-12-17T10:00:00Z" });
-    expect(matchCode(lost, QR, "nfc")).toBe("lostBracelet");
+  it("после 30 минут — заглушка, а QR-наклейка работает", () => {
+    const lost = row({ bracelet_lost_since: LOST_AT });
+    expect(matchCode(lost, BRACELET, "nfc", AFTER_GRACE)).toBe("lostBracelet");
+    expect(matchCode(lost, BRACELET, "qr", AFTER_GRACE)).toBe("lostBracelet");
+    expect(matchCode(lost, QR, "qr", AFTER_GRACE)).toBe("card");
+  });
+
+  it("старые метки с кодом QR и пометкой NFC тоже блокируются", () => {
+    const lost = row({ bracelet_lost_since: LOST_AT });
+    expect(matchCode(lost, QR, "nfc", AFTER_GRACE)).toBe("lostBracelet");
     expect(matchCode(row(), QR, "nfc")).toBe("card");
   });
 
@@ -79,7 +106,8 @@ describe("код браслета и код QR", () => {
 });
 
 describe("сообщения о браслете", () => {
-  const at = new Date("2026-12-17T10:00:00Z");
+  const at = new Date("2026-12-17T10:05:00Z");
+  const until = new Date("2026-12-17T10:30:00Z");
 
   it("владельцу — на трёх языках, имя экранировано", () => {
     expect(lostBraceletScanMessage("<Али>", at, "ru")).toContain("потерянного браслета <b>&lt;Али&gt;</b>");
@@ -87,14 +115,27 @@ describe("сообщения о браслете", () => {
     expect(lostBraceletScanMessage("Әли", at, "kk")).toContain("<b>Әли</b> жоғалған білезігін");
   });
 
-  it("команде — событие, владелец и карточка", () => {
+  it("в первые 30 минут — срочно и со временем блокировки на трёх языках", () => {
+    const ru = lostBraceletScanMessage("Али", at, "ru", until);
+    expect(ru).toContain("Срочно");
+    expect(ru).toContain("заблокируется в");
+    expect(lostBraceletScanMessage("Ali", at, "en", until)).toContain("will be blocked at");
+    expect(lostBraceletScanMessage("Әли", at, "kk", until)).toContain("бұғатталады");
+    for (const locale of ["ru", "en", "kk"] as const) {
+      expect(lostBraceletScanMessage("Али", at, locale, until)).not.toContain("{");
+    }
+  });
+
+  it("команде — событие, владелец, карточка и время блокировки", () => {
     const params = { personName: "Али", ownerName: "Айгерим", ownerEmail: "a@example.com", cardId: "card-1" };
     expect(braceletTeamMessage("lost", params, at)).toContain("Браслет потерян");
     expect(braceletTeamMessage("found", params, at)).toContain("Браслет нашёлся");
-    expect(braceletTeamMessage("scan", params, at)).toContain("Потерянный браслет открыли");
+    expect(braceletTeamMessage("scan", params, at)).toContain("Данные скрыты");
     expect(braceletTeamMessage("reissued", params, at)).toContain("Новый код браслета");
     expect(braceletTeamMessage("lost", params, at)).toContain("Владелец: Айгерим · a@example.com");
     expect(braceletTeamMessage("lost", { ...params, ownerName: null, ownerEmail: null }, at)).toContain("Владелец: —");
+    expect(braceletTeamMessage("lost", { ...params, blockAt: until }, at)).toContain("заблокируется в");
+    expect(braceletTeamMessage("scan", { ...params, blockAt: until }, at)).not.toContain("Данные скрыты");
   });
 });
 
@@ -110,6 +151,7 @@ describe("чат команды", () => {
 
 describe("уведомления о потерянном браслете", () => {
   const base = { cardId: "card-1", ownerId: "owner-1", personName: "Али" };
+  const blocked = { ...base, blockAt: "2000-01-01T00:00:00.000Z" };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -118,31 +160,48 @@ describe("уведомления о потерянном браслете", () =
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("владельцу — всегда, команде — только с разрешения", async () => {
-    await notifyLostBraceletScan({ ...base, notifyTeam: false });
+  it("владельцу — всегда, команде — через очередь и только с разрешения", async () => {
+    await notifyLostBraceletScan({ ...blocked, notifyTeam: false });
     expect(scheduleTelegramMock).toHaveBeenCalledTimes(1);
     expect(scheduleTelegramMock.mock.calls[0][1]).toEqual([111]);
-    expect(sendMessageMock).not.toHaveBeenCalled();
+    expect(scheduleTelegramMock.mock.calls[0][2].text).toContain("Данные карточки остались скрыты");
+    expect(scheduleTeamMessageMock).not.toHaveBeenCalled();
 
-    await notifyLostBraceletScan({ ...base, notifyTeam: true });
-    expect(sendMessageMock).toHaveBeenCalledTimes(1);
-    expect(sendMessageMock.mock.calls[0][0]).toBe(-100500);
-    expect(sendMessageMock.mock.calls[0][1]).toContain("owner@example.com");
+    await notifyLostBraceletScan({ ...blocked, notifyTeam: true });
+    expect(scheduleTeamMessageMock).toHaveBeenCalledTimes(1);
+    const [cardId, chatId, text] = scheduleTeamMessageMock.mock.calls[0];
+    expect(cardId).toBe("card-1");
+    expect(chatId).toBe(-100500);
+    expect(text).toContain("owner@example.com");
+  });
+
+  it("в первые 30 минут владелец узнаёт, когда браслет заблокируется", async () => {
+    const future = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    await notifyLostBraceletScan({ ...blocked, blockAt: future, notifyTeam: true });
+    expect(scheduleTelegramMock.mock.calls[0][2].text).toContain("заблокируется в");
+    expect(scheduleTeamMessageMock.mock.calls[0][2]).toContain("заблокируется в");
   });
 
   it("команде не пишем сверх лимита и без настроенного чата", async () => {
     rpcMock.mockResolvedValue({ data: 99, error: null });
-    await notifyLostBraceletScan({ ...base, notifyTeam: true });
-    expect(sendMessageMock).not.toHaveBeenCalled();
+    await notifyLostBraceletScan({ ...blocked, notifyTeam: true });
+    expect(scheduleTeamMessageMock).not.toHaveBeenCalled();
 
     vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "");
     await notifyTeamBracelet({ event: "lost", ...base, ownerEmail: "a@example.com" });
-    expect(sendMessageMock).not.toHaveBeenCalled();
+    expect(scheduleTeamMessageMock).not.toHaveBeenCalled();
   });
 
   it("почту владельца из действия не запрашивает повторно", async () => {
     await notifyTeamBracelet({ event: "lost", ...base, ownerEmail: "a@example.com" });
     expect(getUserByIdMock).not.toHaveBeenCalled();
-    expect(sendMessageMock.mock.calls[0][1]).toContain("Айгерим · a@example.com");
+    expect(scheduleTeamMessageMock.mock.calls[0][2]).toContain("Айгерим · a@example.com");
+  });
+
+  it("сбой очереди команды не ломает уведомление владельцу", async () => {
+    scheduleTeamMessageMock.mockRejectedValueOnce(new Error("db down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(notifyLostBraceletScan({ ...blocked, notifyTeam: true })).resolves.toBeUndefined();
+    expect(scheduleTelegramMock).toHaveBeenCalledTimes(1);
   });
 });

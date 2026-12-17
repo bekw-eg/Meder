@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { deleteCardPhoto, uploadCardPhoto } from "@/lib/card-photo";
+import { braceletBlockAt } from "@/lib/bracelet";
 import { generatePublicCode } from "@/lib/codes";
 import { hasNotificationChats, notifyTeamBracelet } from "@/lib/notify";
 import { hashPin } from "@/lib/pin";
@@ -239,7 +240,8 @@ export async function setCardMissing(cardId: string, missing: boolean): Promise<
 
 /**
  * Браслет потерян (lost = true) или нашёлся. Код QR не меняется: наклейка
- * работает, а по коду браслета открывается заглушка без данных.
+ * работает, а по коду браслета через 30 минут (src/lib/bracelet.ts)
+ * начинает открываться заглушка без данных, если владелец не отменит.
  * notifyTeam — владелец разрешил сообщить команде Meder, чтобы она связалась с ним.
  */
 export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam = false): Promise<void> {
@@ -252,10 +254,11 @@ export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam 
   if (!before) throw new Error("Не удалось изменить статус браслета");
 
   const teamWasNotified = before.bracelet_notify_team;
+  const lostSince = new Date().toISOString();
   const { data, error } = await supabase
     .from("cards")
     .update({
-      bracelet_lost_since: lost ? new Date().toISOString() : null,
+      bracelet_lost_since: lost ? lostSince : null,
       bracelet_notify_team: lost && notifyTeam,
     })
     .eq("id", cardId)
@@ -274,6 +277,7 @@ export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam 
       ownerId: user.id,
       personName: before.person_name,
       ownerEmail: user.email ?? null,
+      blockAt: lost ? braceletBlockAt(lostSince) : null,
     }));
   }
   revalidatePath("/dashboard");

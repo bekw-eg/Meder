@@ -5,7 +5,7 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
-import { matchCode, pickCodeRow } from "@/lib/bracelet";
+import { braceletBlockAt, matchCode, pickCodeRow } from "@/lib/bracelet";
 import {
   parsePublicFields,
   type AccessLevel,
@@ -36,17 +36,26 @@ export interface LoadedCard {
   contacts: ContactRecord[];
 }
 
-/** Потерянный браслет: только то, что нужно для журнала и уведомлений. */
+/** Браслет, отмеченный потерянным: только то, что нужно для журнала и уведомлений. */
 export interface LostBracelet {
   cardId: string;
   ownerId: string;
   personName: string;
   /** Владелец разрешил сообщать команде Meder. */
   notifyTeam: boolean;
+  /** Когда браслет перестанет (или перестал) открывать карточку, ISO. */
+  blockAt: string;
 }
 
 export type CardLookup =
-  | { kind: "card"; loaded: LoadedCard; /** Открыли по коду браслета. */ viaBracelet: boolean }
+  | {
+      kind: "card";
+      loaded: LoadedCard;
+      /** Открыли по NFC-метке браслета (его коду или старой метке с кодом QR). */
+      viaBracelet: boolean;
+      /** Браслет отмечен потерянным, но 30 минут ещё не прошли. */
+      pendingLost: LostBracelet | null;
+    }
   | { kind: "lostBracelet"; bracelet: LostBracelet };
 
 /**
@@ -75,21 +84,21 @@ export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLo
   const match = matchCode(row, code, via);
   if (!row || !match) return null;
 
-  if (match === "lostBracelet") {
-    return {
-      kind: "lostBracelet",
-      bracelet: {
+  const lostBracelet: LostBracelet | null = row.bracelet_lost_since
+    ? {
         cardId: row.id,
         ownerId: row.owner_id,
         personName: row.person_name,
         notifyTeam: row.bracelet_notify_team,
-      },
-    };
-  }
+        blockAt: braceletBlockAt(row.bracelet_lost_since).toISOString(),
+      }
+    : null;
+  if (match === "lostBracelet" && lostBracelet) return { kind: "lostBracelet", bracelet: lostBracelet };
 
   return {
     kind: "card",
-    viaBracelet: match === "bracelet",
+    viaBracelet: match === "bracelet" || match === "braceletLostPending",
+    pendingLost: match === "braceletLostPending" ? lostBracelet : null,
     loaded: {
       card: {
         id: row.id,

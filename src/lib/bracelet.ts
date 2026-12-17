@@ -3,7 +3,14 @@ import type { ScanVia } from "@/lib/nfc";
 /**
  * Статус NFC-браслета. У браслета свой код, отдельный от QR-наклейки:
  * потерянный браслет отключается, а наклейка продолжает работать.
+ *
+ * Отметка «потерян» блокирует браслет не сразу, а через BRACELET_GRACE_MINUTES.
+ * Если владелец ошибся и браслет на человеке, тот, кто рядом, в эти минуты ещё
+ * видит карточку, а владелец получает уведомление о каждом касании и успевает
+ * нажать «Браслет нашёлся». Блокировка вычисляется при каждом открытии —
+ * отдельного планировщика не нужно.
  */
+export const BRACELET_GRACE_MINUTES = 30;
 
 export interface CodeRow {
   public_code: string;
@@ -14,29 +21,44 @@ export interface CodeRow {
 
 /**
  * card — карточка по коду QR; bracelet — карточка по коду браслета;
- * lostBracelet — браслет потерян, вместо карточки заглушка без данных.
+ * braceletLostPending — браслет отмечен потерянным, но 30 минут ещё не прошли:
+ * карточка видна, владельцу уходит уведомление;
+ * lostBracelet — браслет заблокирован, вместо карточки заглушка без данных.
  */
-export type CodeMatch = "card" | "bracelet" | "lostBracelet";
+export type CodeMatch = "card" | "bracelet" | "braceletLostPending" | "lostBracelet";
+
+export type BraceletState = "ok" | "pending" | "blocked";
+
+/** Когда отмеченный потерянным браслет перестанет открывать карточку. */
+export function braceletBlockAt(lostSince: string): Date {
+  return new Date(new Date(lostSince).getTime() + BRACELET_GRACE_MINUTES * 60 * 1000);
+}
+
+export function braceletState(lostSince: string | null, now: Date = new Date()): BraceletState {
+  if (lostSince === null) return "ok";
+  return now.getTime() >= braceletBlockAt(lostSince).getTime() ? "blocked" : "pending";
+}
 
 /**
  * Строка, к которой относится код. Совпадение кодов разных карточек
- * практически невозможно (не меньше 93 случайных бит), но и тогда код QR
- * важнее: наклейка не должна внезапно показать чужую заглушку.
+ * исключает триггер cards_codes_disjoint в базе; если оно всё же случится,
+ * код QR важнее: наклейка не должна внезапно показать чужую заглушку.
  */
 export function pickCodeRow<T extends CodeRow>(rows: readonly T[], code: string): T | null {
   return rows.find((row) => row.public_code === code) ?? rows.find((row) => row.bracelet_code === code) ?? null;
 }
 
-export function matchCode(row: CodeRow | null, code: string, via: ScanVia): CodeMatch | null {
+export function matchCode(row: CodeRow | null, code: string, via: ScanVia, now: Date = new Date()): CodeMatch | null {
   // Отключённая QR-карточка не открывается ни по какому коду.
   if (!row || !row.is_active) return null;
-  const lost = row.bracelet_lost_since !== null;
+  const state = braceletState(row.bracelet_lost_since, now);
+  const lostMatch: CodeMatch = state === "blocked" ? "lostBracelet" : "braceletLostPending";
   if (row.public_code === code) {
     // Метки, записанные до отдельного кода браслета, ведут на код QR с
     // пометкой NFC. Для них заглушка — по пометке. Это слабее отдельного кода:
     // пометку можно убрать из ссылки вручную.
-    return lost && via === "nfc" ? "lostBracelet" : "card";
+    return state !== "ok" && via === "nfc" ? lostMatch : "card";
   }
-  if (row.bracelet_code === code) return lost ? "lostBracelet" : "bracelet";
+  if (row.bracelet_code === code) return state === "ok" ? "bracelet" : lostMatch;
   return null;
 }

@@ -131,6 +131,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"team_outbox": {
+                  Row: {
+                    "attempts": number,"card_id": string,"chat_id": number,"envelope": string,"expires_at": string,"id": string,"next_attempt_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"card_id": string,"chat_id": number,"envelope": string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"card_id"?: string,"chat_id"?: number,"envelope"?: string,"expires_at"?: string,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_outbox_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"telegram_link_codes": {
                   Row: {
                     "code": string,"created_at": string,"expires_at": string,"owner_id": string,"recipient_label": string | null,"used_at": string | null
@@ -226,6 +246,22 @@ isOneToOne: false
             "claim_scan_notification":
 { Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
                            },
+"claim_team_outbox":
+{ Args: { "p_id"?: string }; Returns: {
+              "attempts": number,
+"card_id": string,
+"chat_id": number,
+"envelope": string,
+"expires_at": string,
+"id": string,
+"next_attempt_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "team_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "claim_telegram_outbox":
 { Args: { "p_batch_id"?: string }; Returns: {
               "attempts": number,

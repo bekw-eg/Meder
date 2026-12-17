@@ -131,13 +131,26 @@ export function pinAttemptsMessage(personName: string, at: Date, attempts: numbe
   );
 }
 
-/** Кто-то коснулся браслета, отмеченного потерянным. Владельцу и получателям. */
-export function lostBraceletScanMessage(personName: string, at: Date, locale: Locale = "ru"): string {
+/**
+ * Кто-то коснулся браслета, отмеченного потерянным. Владельцу и получателям.
+ * pendingUntil — браслет ещё не заблокирован: карточка видна до этого времени.
+ */
+export function lostBraceletScanMessage(personName: string, at: Date, locale: Locale = "ru", pendingUntil: Date | null = null): string {
+  const who = escapeHtml(personName);
   if (locale !== "ru") {
-    return fmt(TELEGRAM_TRANSLATIONS[locale].braceletScan, { who: escapeHtml(personName), when: `${formatAstana(at)} (Astana)` });
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    const values = { who, when: `${formatAstana(at)} (Astana)`, until: pendingUntil ? `${formatAstana(pendingUntil)} (Astana)` : "" };
+    return fmt(pendingUntil ? t.braceletPending : t.braceletScan, values);
+  }
+  if (pendingUntil) {
+    return (
+      `🔎 <b>Срочно:</b> браслет <b>${who}</b>, отмеченный потерянным, только что открыли — ${formatAstana(at)} (Астана).\n` +
+      `Карточка пока видна, браслет заблокируется в ${formatAstana(pendingUntil)} (Астана). ` +
+      `Если браслет на человеке, нажмите «Браслет нашёлся» на странице QR в кабинете.`
+    );
   }
   return (
-    `🔎 Кто-то коснулся потерянного браслета <b>${escapeHtml(personName)}</b> — ${formatAstana(at)} (Астана).\n` +
+    `🔎 Кто-то коснулся потерянного браслета <b>${who}</b> — ${formatAstana(at)} (Астана).\n` +
     `Данные карточки остались скрыты. Если браслет вернулся, отметьте «Браслет нашёлся» на странице QR в кабинете.`
   );
 }
@@ -147,16 +160,24 @@ export type BraceletTeamEvent = "lost" | "found" | "reissued" | "scan";
 /** Команде Meder о браслете: владелец разрешил, команда сама с ним свяжется. */
 export function braceletTeamMessage(
   event: BraceletTeamEvent,
-  params: { personName: string; ownerName: string | null; ownerEmail: string | null; cardId: string },
+  params: {
+    personName: string;
+    ownerName: string | null;
+    ownerEmail: string | null;
+    cardId: string;
+    /** Браслет ещё не заблокирован: когда заблокируется. */
+    blockAt?: Date | null;
+  },
   at: Date,
 ): string {
   const who = escapeHtml(params.personName);
   const when = `${formatAstana(at)} (Астана)`;
+  const until = params.blockAt ? ` Карточка пока видна, браслет заблокируется в ${formatAstana(params.blockAt)} (Астана), если владелец не отменит.` : "";
   const head =
-    event === "lost" ? `🔎 <b>Браслет потерян:</b> владелец отметил потерю браслета карточки <b>${who}</b> — ${when}.` :
+    event === "lost" ? `🔎 <b>Браслет потерян:</b> владелец отметил потерю браслета карточки <b>${who}</b> — ${when}.${until}` :
     event === "found" ? `✅ <b>Браслет нашёлся:</b> владелец снял отметку о потере у карточки <b>${who}</b> — ${when}.` :
     event === "reissued" ? `🔁 <b>Новый код браслета:</b> владелец карточки <b>${who}</b> выпустил новый код, старый браслет отключён — ${when}.` :
-    `📳 <b>Потерянный браслет открыли:</b> кто-то коснулся браслета карточки <b>${who}</b> — ${when}. Данные скрыты.`;
+    `📳 <b>Потерянный браслет открыли:</b> кто-то коснулся браслета карточки <b>${who}</b> — ${when}.${until || " Данные скрыты."}`;
   const owner = [params.ownerName, params.ownerEmail].filter(Boolean).map((v) => escapeHtml(v as string)).join(" · ");
   return `${head}\nВладелец: ${owner || "—"}\nКарточка: <code>${escapeHtml(params.cardId)}</code>`;
 }

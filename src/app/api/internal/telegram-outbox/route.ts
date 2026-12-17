@@ -4,6 +4,7 @@ import { hitLimit } from "@/lib/rate-limit";
 import { sendMessage } from "@/lib/telegram/api";
 import { outboxAlertMessage } from "@/lib/telegram/messages";
 import { deliverQueuedTelegram, isOutboxHealthy, outboxHealth } from "@/lib/telegram/outbox";
+import { deliverTeamOutbox } from "@/lib/telegram/team-outbox";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +25,19 @@ export async function GET(request: Request) {
 
   try {
     const delivery = await deliverQueuedTelegram();
+    // Сообщения команде о браслетах: сбой их очереди не должен ронять
+    // повторы уведомлений родителям.
+    const team = await deliverTeamOutbox().catch(() => {
+      console.error("[telegram-outbox] team dispatch failed");
+      return { attempted: 0, delivered: 0, failed: true };
+    });
     const health = await outboxHealth();
     const healthy = isOutboxHealthy(health);
     if (!healthy) {
       console.error("[telegram-outbox] unhealthy", JSON.stringify(health));
       await alertTeam(health);
     }
-    return noStoreJson({ ...delivery, health, healthy });
+    return noStoreJson({ ...delivery, team, health, healthy });
   } catch {
     console.error("[telegram-outbox] scheduled dispatch failed");
     return noStoreJson({ error: "unavailable" }, 503);

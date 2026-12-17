@@ -29,7 +29,8 @@ export function outboxKeys(): Buffer[] {
   return secrets.map((secret) => createHmac("sha256", secret).update("meder:telegram-outbox:v1").digest());
 }
 
-function seal(payload: TelegramDelivery, id: string): string {
+/** Шифрует задание; id задания — дополнительные данные GCM. */
+export function seal(payload: TelegramDelivery, id: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", outboxKeys()[0], iv);
   cipher.setAAD(Buffer.from(id));

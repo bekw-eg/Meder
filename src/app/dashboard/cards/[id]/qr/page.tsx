@@ -14,7 +14,9 @@ import {
   type StickerLang,
   type StickerOptions,
 } from "@/lib/sticker";
+import { braceletBlockAt, braceletState } from "@/lib/bracelet";
 import { nfcUrl } from "@/lib/nfc";
+import { formatAstana } from "@/lib/time";
 import { canNotifyTeam } from "@/lib/notify";
 import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
@@ -32,7 +34,7 @@ const DONE_MESSAGES: Record<string, string> = {
   reissued: "Выпущен новый код QR. Старые наклейки больше не открывают карточку — распечатайте новые. Код браслета не изменился.",
   revoked: "QR отключён. По коду карточка больше не открывается.",
   activated: "QR снова работает.",
-  braceletLost: "Браслет отмечен потерянным. По нему открывается заглушка без данных, наклейка с QR работает как раньше.",
+  braceletLost: "Браслет отмечен потерянным. Через 30 минут по нему начнёт открываться заглушка без данных, если вы не нажмёте «Браслет нашёлся». Наклейка с QR работает как раньше.",
   braceletFound: "Браслет снова открывает карточку.",
   braceletReissued: "Выпущен новый код браслета. Старая метка больше не открывает карточку — запишите новую ссылку на метку.",
 };
@@ -64,6 +66,8 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const options = parseStickerOptions(query, card.person_name, card.contacts);
   const contacts = sortContacts(card.contacts);
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
+  const bracelet = braceletState(card.bracelet_lost_since);
+  const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
 
   return (
     <Stack gap="lg" className="qr-page">
@@ -192,11 +196,19 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
         <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
         <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. У браслета своя ссылка, отдельная от QR: если браслет потеряется, его можно отключить, а наклейка продолжит работать.")}</p>
-        {card.bracelet_lost_since ? (
+        {bracelet === "pending" && braceletBlockTime ? (
+          <Alert tone="info">{t("Браслет отмечен потерянным. В {0} (Астана) его ссылка перестанет открывать карточку, если вы не нажмёте «Браслет нашёлся».", formatAstana(braceletBlockTime))}</Alert>
+        ) : bracelet === "blocked" ? (
           <Alert tone="info">{t("Браслет отмечен потерянным: по его ссылке карточка не откроется. Когда он найдётся, включите его ниже.")}</Alert>
         ) : null}
         <NfcWriter url={nfcUrl(cardUrl(card.bracelet_code))} />
-        <BraceletControls cardId={card.id} lostSince={card.bracelet_lost_since} teamAvailable={canNotifyTeam()} />
+        <BraceletControls
+          cardId={card.id}
+          state={bracelet}
+          lostSince={card.bracelet_lost_since}
+          blockAt={braceletBlockTime}
+          teamAvailable={canNotifyTeam()}
+        />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">

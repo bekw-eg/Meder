@@ -52,7 +52,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
     return <LostBraceletScreen ownerPreview={isOwnerPreview} />;
   }
 
-  const { loaded } = found;
+  const { loaded, pendingLost } = found;
   // Код браслета записывают только на NFC-метку.
   const via = found.viaBracelet ? "nfc" : requestedVia;
 
@@ -74,7 +74,12 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
     // (без антидребезга) иначе каждая ушла бы срочным уведомлением.
     // И постановка в очередь, и отправка — после ответа: карточка не ждёт
     // ни базу, ни Telegram. Задание всё равно сохраняется в БД до отправки.
-    if (logged.isNew) {
+    // Браслет отмечен потерянным, но ещё не заблокирован: срочно сообщаем
+    // владельцу, что его открыли, — вдруг он на человеке и отметка ошибочная.
+    // Режим «Пропал» важнее: его уведомление и так срочное.
+    if (logged.isNew && pendingLost && !loaded.missing) {
+      after(() => notifyLostBraceletScan({ ...pendingLost, client }));
+    } else if (logged.isNew) {
       after(() =>
         notifyScan({
           cardId: loaded.card.id,

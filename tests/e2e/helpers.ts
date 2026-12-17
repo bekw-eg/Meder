@@ -16,15 +16,21 @@ export const DEMO = {
 /**
  * Возвращает демо-карточку в исходное состояние: сбрасывает счётчик попыток ПИН,
  * журнал и антидребезг, ставит режим доступа медика (по умолчанию — ПИН, как в seed)
- * и статус браслета (по умолчанию — при владельце, с кодом из seed).
+ * и статус браслета: ok — при владельце; pending — только что отмечен потерянным
+ * (30 минут ещё открывает карточку); blocked — отмечен 31 минуту назад.
  * Работает только с локальным Supabase.
  */
 export async function resetDemoState({
   medicAccess = "pin",
   active = true,
   telegram = medicAccess === "break_glass",
-  braceletLost = false,
-}: { medicAccess?: "pin" | "break_glass"; active?: boolean; telegram?: boolean; braceletLost?: boolean } = {}): Promise<void> {
+  bracelet = "ok",
+}: {
+  medicAccess?: "pin" | "break_glass";
+  active?: boolean;
+  telegram?: boolean;
+  bracelet?: "ok" | "pending" | "blocked";
+} = {}): Promise<void> {
   const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
   assertLocal(url);
 
@@ -49,7 +55,8 @@ export async function resetDemoState({
       public_code: DEMO.code,
       medic_access: medicAccess,
       bracelet_code: DEMO.braceletCode,
-      bracelet_lost_since: braceletLost ? new Date().toISOString() : null,
+      bracelet_lost_since:
+        bracelet === "ok" ? null : new Date(Date.now() - (bracelet === "blocked" ? 31 : 0) * 60 * 1000).toISOString(),
       bracelet_notify_team: false,
     }),
   });

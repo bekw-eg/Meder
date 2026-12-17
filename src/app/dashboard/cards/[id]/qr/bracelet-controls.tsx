@@ -3,6 +3,7 @@
 import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
+import type { BraceletState } from "@/lib/bracelet";
 import { formatAstana } from "@/lib/time";
 import { reissueBraceletCode, setBraceletLost } from "../../actions";
 
@@ -11,11 +12,16 @@ type Pending = null | "lost" | "reissue";
 /** Статус NFC-браслета: потерян / нашёлся и новый код для новой метки. */
 export function BraceletControls({
   cardId,
+  state,
   lostSince,
+  blockAt,
   teamAvailable,
 }: {
   cardId: string;
+  /** Считает сервер: клиентские часы могут врать. */
+  state: BraceletState;
   lostSince: string | null;
+  blockAt: string | null;
   /** Чат команды настроен: иначе галочку не показываем — сообщение не уйдёт. */
   teamAvailable: boolean;
 }) {
@@ -28,12 +34,16 @@ export function BraceletControls({
     <div className="grid gap-5 sm:grid-cols-2">
       <div className="sticker-card p-5">
         <h3 className="font-display text-lg text-ink">{t("Статус браслета")}</h3>
-        {lostSince ? (
+        {state !== "ok" && lostSince && blockAt ? (
           <>
             <p role="status" className="mt-1.5 text-sm font-semibold text-danger-strong">
               {t("Потерян с") + " "}{formatAstana(lostSince)}{" " + t("(Астана)")}
             </p>
-            <p className="mt-1.5 text-sm font-medium text-muted">{t("По ссылке браслета открывается заглушка без данных, а о каждом касании приходит уведомление. Наклейка с QR работает как раньше.")}</p>
+            {state === "pending" ? (
+              <p className="mt-1.5 text-sm font-medium text-muted">{t("Пока браслет открывает карточку — на случай, если он на человеке. В {0} (Астана) он заблокируется. О каждом касании приходит срочное уведомление. Наклейка с QR работает как раньше.", formatAstana(blockAt))}</p>
+            ) : (
+              <p className="mt-1.5 text-sm font-medium text-muted">{t("По ссылке браслета открывается заглушка без данных, а о каждом касании приходит уведомление. Наклейка с QR работает как раньше.")}</p>
+            )}
             <div className="mt-4">
               <Button type="button" disabled={busy} onClick={() => startTransition(() => setBraceletLost(cardId, false))}>
                 {busy ? t("Сохраняем…") : t("Браслет нашёлся")}
@@ -46,7 +56,7 @@ export function BraceletControls({
             <div className="mt-4">
               {confirm === "lost" ? (
                 <div role="group" aria-label={t("Подтверждение")} className="space-y-3">
-                  <p className="text-sm font-semibold text-ink">{t("По ссылке браслета перестанут открываться данные карточки. Наклейка с QR продолжит работать.")}</p>
+                  <p className="text-sm font-semibold text-ink">{t("Через 30 минут по ссылке браслета перестанут открываться данные карточки, если вы не нажмёте «Браслет нашёлся». Наклейка с QR продолжит работать.")}</p>
                   {teamAvailable ? (
                     <label className="flex items-start gap-2.5 text-sm font-semibold text-ink">
                       <input
