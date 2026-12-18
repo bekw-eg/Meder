@@ -40,11 +40,15 @@ export async function GET(request: NextRequest) {
   // Сброс пароля: ссылка с type=recovery или cookie, поставленная при запросе письма.
   const isRecovery = type === "recovery" || (!type && flow === "recovery");
   const fallback = isRecovery ? "/reset-password" : isEmailChange ? "/dashboard/account" : "/dashboard";
-  const next = safeNextPath(searchParams.get("next"), fallback);
+  const google = !type && flow?.startsWith("google:");
+  const next = safeNextPath(google ? flow?.slice("google:".length) : searchParams.get("next"), fallback);
 
   target.pathname = ok ? next : isEmailChange ? "/dashboard/account" : "/login";
   if (isEmailChange) target.searchParams.set("emailChange", ok ? "updated" : "error");
-  else if (!ok) target.searchParams.set("error", isRecovery ? "reset" : "confirm");
+  else if (!ok) {
+    target.searchParams.set("error", google ? "google" : isRecovery ? "reset" : "confirm");
+    if (google) target.searchParams.set("next", next);
+  }
 
   const response = NextResponse.redirect(target);
   if (request.cookies.has("meder_flow")) response.cookies.delete({ name: "meder_flow", path: "/auth" });

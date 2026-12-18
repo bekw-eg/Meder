@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo";
 import { Container, PageHeader, Stack } from "@/components/layout";
 import { Card } from "@/components/ui/surfaces";
 import { Illustration } from "@/components/ui/illustrations";
@@ -8,7 +9,7 @@ import { getDict } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDict();
-  return { title: dict.privacy.metaTitle };
+  return publicMetadata("/privacy", dict.privacy.metaTitle, dict.privacy.lead);
 }
 
 export default async function PrivacyPage() {

@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand";
 import type { StickerLang } from "@/lib/sticker";
 
 const STICKER_COPY: Record<
@@ -15,21 +16,21 @@ const STICKER_COPY: Record<
     namePrefix: (n) => `${n}`,
     scanHint: "Камераны бағыттаңыз · Наведите камеру — инструкция и контакт",
     phonePrefix: "Тел:",
-    footer: "Жедел жәрдем / Скорая 103 · 112 · Meder",
+    footer: "Жедел жәрдем / Скорая 103 · 112",
   },
   ru: {
     heading: "Нужна помощь?",
     namePrefix: (n) => `Меня зовут ${n}`,
     scanHint: "Наведите камеру телефона — там инструкция и номер родителя",
     phonePrefix: "Не открывается? Звоните:",
-    footer: "Скорая 103 · 112 · Meder",
+    footer: "Скорая 103 · 112",
   },
   kk: {
     heading: "Көмек керек пе?",
     namePrefix: (n) => `Менің атым ${n}`,
     scanHint: "Телефон камерасын бағыттаңыз — нұсқаулық пен ата-ана нөмірі",
     phonePrefix: "Ашылмаса, қоңырау шалыңыз:",
-    footer: "Жедел жәрдем 103 · 112 · Meder",
+    footer: "Жедел жәрдем 103 · 112",
   },
 };
 
@@ -86,7 +87,10 @@ export function Sticker({
           {copy.phonePrefix} <span className="whitespace-nowrap">{phone}</span>
         </p>
       ) : null}
-      <p className={`font-bold ${large ? "text-[2.8mm]" : "text-[2mm]"}`}>{copy.footer}</p>
+      <p className={`flex flex-wrap items-center justify-center gap-x-[1mm] font-bold ${large ? "text-[2.8mm]" : "text-[2mm]"}`}>
+        {copy.footer}
+        <Logo className={large ? "w-[15mm]" : "w-[10mm]"} />
+      </p>
     </div>
   );
 }

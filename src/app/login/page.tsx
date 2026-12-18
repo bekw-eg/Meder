@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const [{ dict }, t, params] = await Promise.all([getDict(), getOwnerTranslator(), searchParams]);
   const next = typeof params.next === "string" ? params.next : "";
   const initialMode = params.mode === "signup" ? "signup" : "signin";
-  const linkError = params.error === "confirm" || params.error === "reset" ? params.error : null;
+  const linkError = params.error === "confirm" || params.error === "reset" || params.error === "google" ? params.error : null;
 
   return (
     <>

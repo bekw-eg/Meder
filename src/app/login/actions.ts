@@ -63,6 +63,24 @@ const signUpSchema = credentialsSchema.extend({
   displayName: z.string().trim().max(80, "Имя слишком длинное").optional(),
 });
 
+export async function signInWithGoogle(form: FormData) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${siteUrl()}/auth/confirm` },
+  });
+  if (error || !data.url) redirect("/login?error=google");
+  const next = safeNextPath(form.get("next"));
+  (await cookies()).set(FLOW_COOKIE, `google:${next}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 600,
+    path: "/auth",
+  });
+  redirect(data.url);
+}
+
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "");
   const parsed = credentialsSchema.safeParse({ email, password: formData.get("password") });

@@ -27,6 +27,7 @@ const OG_LOCALE = {
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getDict();
   return {
+    icons: { icon: { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" } },
     metadataBase: new URL(siteUrl()),
     title: {
       default: dict.meta.title,

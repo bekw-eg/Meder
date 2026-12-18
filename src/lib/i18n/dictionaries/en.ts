@@ -4,7 +4,7 @@ export const en: Dictionary = {
   meta: {
     title: "Meder — QR emergency card",
     description:
-      "A QR sticker or bracelet for a person with special needs: anyone who scans the code sees what to do and who to call.",
+      "Create a Meder emergency card with instructions and a contact number. Scan the QR code on a bracelet or sticker to see how to help. No app needed.",
   },
   common: {
     footer: "Footer",

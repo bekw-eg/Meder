@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo";
 import { Container } from "@/components/layout";
 import type { Metadata } from "next";
 import { Communicator } from "@/components/communicator";
@@ -7,7 +8,7 @@ import { getDict } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDict();
-  return { title: dict.communicator.open };
+  return publicMetadata("/communicator", dict.communicator.open, dict.communicator.hint);
 }
 
 export default async function CommunicatorPage() {

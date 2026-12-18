@@ -5,10 +5,24 @@ import Link from "next/link";
 import { useActionState, useRef, useState, type KeyboardEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
-import { signIn, signUp, type AuthState } from "./actions";
+import Image from "next/image";
+import { useFormStatus } from "react-dom";
+import { signIn, signInWithGoogle, signUp, type AuthState } from "./actions";
 import { ConfirmationNotice } from "./confirmation-notice";
 
 type Mode = "signin" | "signup";
+
+function GoogleButton() {
+  const t = useOwnerTranslator();
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} aria-busy={pending}
+      className="press-feedback flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper-2 focus-visible:border-accent disabled:opacity-60">
+      <Image src="/google.png" alt="" width={20} height={20} unoptimized />
+      {t("Продолжить с Google")}
+    </button>
+  );
+}
 
 export function AuthForms({
   next,
@@ -16,7 +30,7 @@ export function AuthForms({
   initialMode = "signin",
 }: {
   next: string;
-  linkError: "confirm" | "reset" | null;
+  linkError: "confirm" | "reset" | "google" | null;
   initialMode?: Mode;
 }) {
   const t = useOwnerTranslator();
@@ -93,7 +107,9 @@ export function AuthForms({
         })}
       </div>
 
-      {linkError ? (
+      {linkError === "google" ? (
+        <div className="mt-5"><Alert>{t("Вход через Google не завершён. Попробуйте ещё раз.")}</Alert></div>
+      ) : linkError ? (
         <div className="mt-5">
           <Alert>{t("Ссылка из письма устарела или уже использована.")}{" "}
             {linkError === "reset" ? (
@@ -106,6 +122,13 @@ export function AuthForms({
       ) : null}
 
       <div id={`panel-${mode}`} role="tabpanel" aria-labelledby={`tab-${mode}`} className="mt-6">
+        <form action={signInWithGoogle}>
+          <input type="hidden" name="next" value={next} />
+          <GoogleButton />
+        </form>
+        <div className="my-4 flex items-center gap-3 text-sm text-ink-2">
+          <span className="grow border-t border-rule" />{t("или")}<span className="grow border-t border-rule" />
+        </div>
         {mode === "signin" ? (
           <SignInForm next={next} email={signinEmail} />
         ) : (

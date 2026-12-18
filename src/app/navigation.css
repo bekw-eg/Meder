@@ -1,6 +1,6 @@
 .site-bar { background: var(--color-paper); }
 .bar-inner { min-height: 5rem; display: flex; align-items: center; gap: clamp(.45rem, 1.5vw, 1.25rem); }
-.brand { display: inline-flex; align-items: center; gap: .42rem; min-height: 3rem; flex-shrink: 0; font-size: 1.65rem; letter-spacing: -.045em; font-weight: 800; }
+.brand { display: inline-flex; align-items: center; min-height: 3rem; flex-shrink: 0; }
 .bar-inner > .brand { margin-right: auto; }
 .bar-link, .language summary {
   display: inline-flex; justify-content: center; align-items: center; gap: .4rem;
@@ -35,7 +35,6 @@
 .site-footer nav a:hover { text-decoration: underline; }
 @media (max-width: 40rem) {
   .bar-inner { min-height: 4.35rem; }
-  .brand { font-size: 1.35rem; gap: .25rem; }
   .bar-link { font-size: .875rem; padding-inline: .85rem; }
   .language summary { gap: .25rem; padding-inline: .65rem; }
 }

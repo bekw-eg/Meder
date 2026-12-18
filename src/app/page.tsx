@@ -1,6 +1,7 @@
+import { publicOrigin } from "@/lib/seo";
 import Link from "next/link";
 import { PhoneIcon } from "@/app/c/[code]/icons";
-import { Mark } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { CommunicatorIcon } from "@/components/communicator-icons";
 import { Container, Grid, Section, Stack } from "@/components/layout";
 import { Reveal } from "@/components/layout/reveal";
@@ -15,13 +16,15 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getDict } from "@/lib/i18n/server";
 import { qrSvg } from "@/lib/qr";
 
+export const metadata = { alternates: { canonical: publicOrigin + "/" } };
+
 function Preview({ dict, qr }: { dict: Dictionary; qr: string }) {
   const t = dict.landing.heroPreview;
   return (
     <Link href="/demo" className="product-stage" aria-label={t.openLabel}>
       <Landscape />
       <div className="model-phone" aria-hidden>
-        <div className="model-brand"><Mark className="size-[1.6em]" /> Meder</div>
+        <div className="model-brand"><Logo className="w-[5.8em]" /></div>
         <div className="model-id">
           <Portrait />
           <strong className="font-display">{t.personName}</strong>
@@ -35,7 +38,8 @@ function Preview({ dict, qr }: { dict: Dictionary; qr: string }) {
       </div>
       <div className="model-tag" aria-hidden>
         <div className="tag-code" dangerouslySetInnerHTML={{ __html: qr }} />
-        <div className="tag-label">Meder
+        <div className="tag-label">
+          <Logo theme="dark" className="w-[14cqw]" />
           <svg viewBox="0 0 30 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M4 9q2 3 0 6m5-9q4 6 0 12m5-14q6 8 0 16m5-18q8 10 0 20"/>
           </svg>
@@ -59,6 +63,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Meder",
+            url: publicOrigin + "/",
+            description: dict.meta.description,
+            inLanguage: ["ru", "kk", "en"],
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <SiteHeader navigation />
       <main id="main" className="landing">
         {params.account === "deleted" && <Container><Alert tone="success">{dict.common.accountDeleted}</Alert></Container>}

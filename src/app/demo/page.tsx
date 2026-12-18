@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { CardScreen } from "@/app/c/[code]/card-screen";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,10 +9,7 @@ import { getDict } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { dict } = await getDict();
-  return {
-    title: dict.demo.metaTitle,
-    description: dict.demo.metaDescription,
-  };
+  return publicMetadata("/demo", dict.demo.metaTitle, dict.demo.metaDescription);
 }
 
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {

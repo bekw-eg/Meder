@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meder · Логотип</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#102f2c;font:16px "Segoe UI",sans-serif;display:grid;grid-template-rows:auto auto auto;min-height:100svh;padding:clamp(20px,4vw,64px)}
+header,footer,nav,button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-weight:600}main{min-height:clamp(200px,36vh,440px);display:grid;place-items:center}#logo{width:min(78vw,540px);height:auto}button{font:inherit;font-size:14px;font-weight:600;color:inherit;background:none;border:1px solid #81999270;border-radius:40px;padding:11px 17px;cursor:pointer}button:hover{border-color:currentColor}
+nav button{background:var(--bg);width:27px;height:27px;padding:0}nav button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:3px}footer{font-size:14px}footer span{opacity:.8}
+</style>
+<header>meder.kz<button id="download"><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v11m-4-4 4 4 4-4M3 14v4h14v-4"/></svg>Скачать SVG</button></header>
+<main>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 398 100" role="img" aria-label="Meder">
+<path id="heart" fill="#087568" fill-rule="evenodd" d="M50 20C27-6 0 13 2 37Q3 54 41 89Q50 97 59 89Q97 54 98 37C100 13 73-6 50 20ZM44 41V31a6 6 0 0 1 12 0v10h10a6 6 0 0 1 0 12H56v10a6 6 0 0 1-12 0V53H34a6 6 0 0 1 0-12Z"/>
+<g id="name" stroke="#102f2c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M124 78V24Q124 17 129 25L152 64L175 25Q180 17 180 24V78"/>
+<path id="e" d="M234 73C217 86 196 77 196 58C196 31 236 29 236 56H197"/>
+<ellipse cx="269" cy="58" rx="20" ry="21"/>
+<path d="M289 20V78"/>
+<use href="#e" x="108"/>
+<path d="M359 78V38M359 57Q362 37 384 38"/>
+</g>
+</svg>
+</main>
+<footer><strong id="chosen"></strong><nav aria-label="Цвет фона">
+<button aria-label="Молочный" aria-pressed="true" style="--bg:#faf9f4"></button>
+<button aria-label="Мятный" aria-pressed="false" style="--bg:#d5f3e5"></button>
+<button aria-label="Тёмный" aria-pressed="false" style="--bg:#102f2c"></button>
+</nav></footer>
+
+<style>
+footer{padding:18px 4px 24px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#grid button{display:grid;gap:22px;padding:clamp(14px,2vw,32px);border-radius:18px;text-align:left;background:#ffffff0b;grid-template-columns:1fr auto}
+#grid svg{width:94%;margin:6% auto;grid-column:1/-1}
+#grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+#grid button[aria-pressed=true]:after{content:"✓"}
+#grid button:hover{background:#91c9ae20}
+#grid span{font-size:13px;font-weight:500}
+@media(max-width:900px){#grid{grid-template-columns:repeat(2,1fr);gap:9px}}
+@media(max-width:520px){#grid button{padding:10px;gap:9px;border-radius:11px}#grid span{font-size:11px}#grid svg{width:100%;margin:14% auto}footer{font-size:13px}}
+</style>
+<section id="grid" aria-label="Варианты логотипа"></section>
+<script>
+const $=s=>document.querySelector(s),logo=$('#logo'),grid=$('#grid');
+const original=$('#heart').getAttribute('d'),word=$('#name').innerHTML.replace('<use href="#e" x="108"></use>','<path transform="translate(108)" d="'+$('#e').getAttribute('d')+'"></path>').replace(' id="e"','');
+const line=(d,w=12,c='currentColor')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+const fill=(d,c='currentColor')=>`<path d="${d}" fill="${c}" fill-rule="evenodd"/>`;
+const dot=(x,y,r,c='currentColor')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const box=(x,y,s,r)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="currentColor"/>`;
+const turn=(shape,n=4)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${360*i/n} 50 50)">${shape}</g>`).join('');
+const plus='M50 31V69M31 50H69',heart=original.split('ZM')[0]+'Z';
+const cut=(shape,hole)=>`<mask id="hole"><rect width="100" height="100" fill="white"/>${hole}</mask><g mask="url(#hole)">${shape}</g>`;
+const cross='M34 6H66V34H94V66H66V94H34V66H6V34H34Z';
+const variants=[
+['Сердце',fill(original)],
+['Импульс',cut(fill(heart),line('M0 48H30L41 30L54 65L65 45H100',7,'black'))],
+['Монограмма',line('M11 80V34Q11 13 25 26L50 54L75 26Q89 13 89 34V80',16)+dot(50,78,9)],
+['Сканер',turn(line('M10 32V17Q10 10 17 10H32',10))+line(plus,12)],
+['Объятие',dot(50,24,16)+line('M13 34Q13 68 50 86Q87 68 87 34',16)+dot(50,57,9)],
+['Четыре лепестка',turn(fill('M46 46H25A21 21 0 1 1 46 25Z'))],
+['Метка',cut(fill('M50 97Q9 60 9 44A41 41 0 1 1 91 44Q91 60 50 97Z'),line('M50 26V60M33 43H67',12,'black'))],
+['Ритм',line('M8 56H22L35 20L53 81L69 35L78 56H92',12)],
+['Защита',cut(fill('M50 3L90 17V42Q90 77 50 97Q10 77 10 42V17Z'),line('M30 48L44 62L71 34',11,'black'))],
+['QR-код',turn('',1)+box(6,6,40,10)+box(54,6,40,10)+box(6,54,40,10)+line('M74 59V89M59 74H89',10)],
+['Диалог',cut(fill('M29 6H71Q95 6 95 30V57Q95 81 71 81H45L18 96V79Q5 74 5 57V30Q5 6 29 6Z'),line('M50 25V61M32 43H68',12,'black'))],
+['Рядом',line('M12 78V53A19 19 0 0 1 50 53V78M50 53A19 19 0 0 1 88 53V78',14)+dot(31,14,9)+dot(69,14,9)],
+['Пульс М',line('M10 76L24 23L50 68L76 23L90 76',15)],
+['Компас',turn(fill('M50 3Q66 7 64 22L50 43L36 22Q34 7 50 3Z'))+dot(50,50,6)],
+['Баланс',cut(fill(cross),dot(50,50,13,'black'))],
+['Связь',line('M50 50C25 3 7 26 7 50S25 97 50 50S93 26 93 50S75 97 50 50Z',12)],
+['Опора',line('M10 30L50 71L90 30M50 71V89',15)+dot(50,24,15)],
+['Капля',cut(fill('M50 2Q11 39 11 59A39 39 0 0 0 89 59Q89 39 50 2Z'),line('M50 42V76M33 59H67',11,'black'))],
+['Сигнал',dot(19,80,10)+line('M18 51A31 31 0 0 1 49 82M18 26A56 56 0 0 1 74 82M18 6A76 76 0 0 1 94 82',10)],
+['Пластырь',`<g transform="rotate(-45 50 50)">${cut('<rect x="0" y="29" width="100" height="42" rx="21" fill="currentColor"/>',line('M50 39V61M39 50H61',7,'black')+dot(18,50,3,'black')+dot(82,50,3,'black'))}</g>`],
+['Медальон',cut(dot(50,50,47),line('M24 68V31L50 57L76 31V68',11,'black'))]
+];
+let active=0,theme=0;
+const label=i=>String(i+1).padStart(2,'0')+' · '+variants[i][0];
+function draw(i,key){
+ const [title,shape]=variants[i],dark=theme===2;
+ return `<g color="${dark?'#9edbc9':'#087568'}" stroke-linecap="round" stroke-linejoin="round">${shape.replaceAll('hole','hole'+key)}</g><g stroke="${dark?'#faf9f4':'#102f2c'}" stroke-width="${[12,10,13][i%3]}" stroke-linecap="${i%5===4?'butt':'round'}" stroke-linejoin="round" fill="none">${word}</g>`;
+}
+function select(i){
+ active=i;logo.innerHTML=draw(i,'main');$('#chosen').textContent=label(i);
+ [...grid.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+}
+variants.forEach((v,i)=>{
+ const b=document.createElement('button');b.onclick=()=>{select(i);window.scrollTo(0,0)};
+ grid.append(b);
+});
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
+ theme=i;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+ document.body.style.background=button.style.getPropertyValue('--bg');
+ document.body.style.color=i===2?'#faf9f4':'#102f2c';
+ [...grid.children].forEach((b,j)=>b.innerHTML=`<svg viewBox="0 0 398 100" aria-hidden="true">${draw(j,j)}</svg><span>${label(j)}</span>`);
+ select(active);
+});
+$('nav button').click();
+$('#download').onclick=()=>{
+ const a=document.createElement('a');
+ a.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(logo));
+ a.download='meder-'+String(active+1).padStart(2,'0')+'.svg';a.click();
+};
+</script>
+</html>

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
 export const alt = "Meder — QR-карточка экстренной помощи";
@@ -7,7 +9,6 @@ export const contentType = "image/png";
 const COPY = {
   ru: {
     badge: "ЭКСТРЕННАЯ КАРТОЧКА",
-    title: "Meder",
     headline: "QR-карточка, которая говорит за человека, когда он не может",
     subtitle: "Инструкция помощи, звонок родителю и ПИН для медика — без установки приложения.",
     pills: ["Без слежки", "RU · KK · EN", "103 / 112"],
@@ -17,7 +18,6 @@ const COPY = {
   },
   latin: {
     badge: "EMERGENCY CARD",
-    title: "Meder",
     headline: "A QR card that speaks when a person cannot",
     subtitle: "Help instructions, parent call and medic PIN — no app installation needed.",
     pills: ["No tracking", "RU · KK · EN", "103 / 112"],
@@ -53,7 +53,6 @@ async function loadOnestFont(weight: 500 | 700, text: string): Promise<ArrayBuff
 export default async function OpenGraphImage() {
   const allRuText = [
     COPY.ru.badge,
-    COPY.ru.title,
     COPY.ru.headline,
     COPY.ru.subtitle,
     ...COPY.ru.pills,
@@ -62,9 +61,10 @@ export default async function OpenGraphImage() {
     COPY.ru.cardCta,
   ].join("");
 
-  const [regularFont, boldFont] = await Promise.all([
+  const [regularFont, boldFont, logo] = await Promise.all([
     loadOnestFont(500, allRuText),
     loadOnestFont(700, allRuText),
+    readFile(path.join(process.cwd(), "public/logo.svg"), "base64"),
   ]);
 
   const hasCyrillicFont = Boolean(regularFont && boldFont);
@@ -95,27 +95,8 @@ export default async function OpenGraphImage() {
             gap: "24px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "12px",
-                background: "#165B75",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "24px",
-                fontWeight: 700,
-              }}
-            >
-              +
-            </div>
-            <span style={{ fontSize: "34px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-              {text.title}
-            </span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse requires a native image. */}
+          <img src={`data:image/svg+xml;base64,${logo}`} width={195} height={48} alt="Meder" />
 
           <div
             style={{

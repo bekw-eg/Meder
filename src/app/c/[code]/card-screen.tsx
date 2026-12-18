@@ -2,7 +2,7 @@ import { Container, Stack, StickyActionBar } from "@/components/layout";
 import { Card } from "@/components/ui/surfaces";
 import { Icon } from "@/components/ui/icon";
 import { Portrait } from "@/components/ui/illustrations";
-import { Mark } from "@/components/brand";
+import { Logo } from "@/components/brand";
 import { CommunicatorDialog, CommunicatorTrigger } from "@/components/communicator";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ButtonLink } from "@/components/ui";
@@ -100,7 +100,7 @@ export async function CardScreen({
           </Card>
         ) : (
           <div className="help-top">
-            <Mark />
+            <Logo variant="icon" />
             <span className="sr-only">{t.badge}</span>
             <a href="#medic-panel"><ShieldIcon className="size-5 shrink-0" />{t.medicJump}</a>
             <LanguageSwitcher />
