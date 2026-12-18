@@ -17,7 +17,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     // Установленный Google Chrome: не нужно скачивать браузер Playwright.
-    // В CI: `npx playwright install chromium` и убрать channel.
+    // В CI: `npx playwright install chromium` и E2E_CHANNEL=chromium.
     channel: process.env.E2E_CHANNEL ?? "chrome",
     viewport: { width: 360, height: 740 },
     userAgent: MOBILE_UA,

@@ -268,6 +268,7 @@ test("отозванная карточка и несуществующий ко
   expect(missing?.status()).toBe(404);
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText("не найдена");
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   const notFoundTitle = await heading.innerText();
 
   await resetDemoState({ active: false });

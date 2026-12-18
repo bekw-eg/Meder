@@ -37,8 +37,13 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://meder-beta.vercel.app
         run: npm run build
 
+  # Тесты базы (pgTAP) и e2e (Playwright) против локального Supabase в Docker.
   integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      E2E_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,9 +51,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run db:start
-      - run: npm run db:test
-      - run: npm run test:e2e
-        env:
-          E2E_CHANNEL: chromium
+      - name: Start local Supabase
+        run: npm run db:start
+      - name: Database tests (pgTAP)
+        run: npm run db:test
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E tests (Playwright)
+        run: npm run test:e2e
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

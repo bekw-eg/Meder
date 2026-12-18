@@ -97,6 +97,8 @@ npm run build
 
 Для `db:test` и `test:e2e` нужен запущенный локальный Supabase. Playwright использует установленный Chrome по умолчанию. Как в CI, можно установить Chromium через `npx playwright install chromium` и задать `E2E_CHANNEL=chromium`. Сквозные тесты используют локальный имитатор Bot API.
 
+В CI задача `integration` запускает локальный Supabase, проверяет базу через pgTAP и выполняет сквозные тесты в Chromium. При сбое трассировки Playwright доступны 7 дней.
+
 ## Устройство проекта
 
 **Next.js 16 · TypeScript · Tailwind CSS 4 · Supabase · Telegram Bot API · Vercel**
