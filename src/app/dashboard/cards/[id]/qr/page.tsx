@@ -4,7 +4,7 @@ import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
-import { getOwnCardForQr } from "@/lib/owner-cards";
+import { getBraceletTouches, getOwnCardForQr } from "@/lib/owner-cards";
 import { cardUrl, qrSvg } from "@/lib/qr";
 import {
   firstName,
@@ -14,7 +14,10 @@ import {
   type StickerLang,
   type StickerOptions,
 } from "@/lib/sticker";
+import { braceletBlockAt, braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { nfcUrl } from "@/lib/nfc";
+import { canNotifyTeam } from "@/lib/notify";
+import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
 import { PrintButton, QrControls } from "./qr-controls";
 import { Sticker } from "./sticker";
@@ -27,9 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const DONE_MESSAGES: Record<string, string> = {
   created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
-  reissued: "Выпущен новый код. Старые наклейки и NFC-метки больше не открывают карточку — распечатайте новые и перезапишите метки.",
+  reissued: "Выпущен новый код QR. Старые наклейки больше не открывают карточку — распечатайте новые. Код браслета не изменился.",
   revoked: "QR отключён. По коду карточка больше не открывается.",
   activated: "QR снова работает.",
+  braceletLost: "Браслет отмечен потерянным. Через 30 минут по нему начнёт открываться заглушка без данных, если вы не нажмёте «Браслет нашёлся». Наклейка с QR работает как раньше.",
+  braceletFound: "Браслет снова открывает карточку.",
+  braceletReissued: "Выпущен новый код браслета. Старая метка больше не открывает карточку — запишите новую ссылку на метку.",
 };
 
 /** Адрес страницы печати с теми же настройками наклейки. */
@@ -59,6 +65,11 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const options = parseStickerOptions(query, card.person_name, card.contacts);
   const contacts = sortContacts(card.contacts);
   const message = typeof done === "string" ? DONE_MESSAGES[done] : undefined;
+  const bracelet = braceletState(card.bracelet_lost_since);
+  const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
+  const braceletLeftMs = braceletRemainingMs(card.bracelet_lost_since);
+  const braceletTouches = await getBraceletTouches(card.id, card.bracelet_lost_since);
+  const braceletLink = nfcUrl(cardUrl(card.bracelet_code));
 
   return (
     <Stack gap="lg" className="qr-page">
@@ -69,7 +80,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       {message ? (
         <div className="no-print">
-          <Alert tone={done === "revoked" ? "info" : "success"}>{t(message)}</Alert>
+          <Alert tone={done === "revoked" || done === "braceletLost" ? "info" : "success"}>{t(message)}</Alert>
         </div>
       ) : null}
 
@@ -186,8 +197,20 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
         <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
-        <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. На метку записывается та же ссылка с пометкой NFC, чтобы в журнале было видно, чем открыли карточку.")}</p>
-        <NfcWriter url={nfcUrl(url)} />
+        <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. У браслета своя ссылка, отдельная от QR: если браслет потеряется, его можно отключить, а наклейка продолжит работать.")}</p>
+        <BraceletControls
+          cardId={card.id}
+          state={bracelet}
+          lostSince={card.bracelet_lost_since}
+          blockAt={braceletBlockTime}
+          remainingMs={braceletLeftMs}
+          teamAvailable={canNotifyTeam()}
+          teamNotified={card.bracelet_notify_team}
+          link={braceletLink}
+          qrActive={card.is_active}
+          touches={braceletTouches}
+        />
+        <NfcWriter url={braceletLink} />
       </section>
 
       <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">

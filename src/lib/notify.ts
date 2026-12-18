@@ -3,17 +3,22 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured } from "@/lib/telegram/api";
 import { buildTelegramBatch, scheduleTelegram } from "@/lib/telegram/outbox";
+import { scheduleTeamMessage } from "@/lib/telegram/team-outbox";
+import { BRACELET_TEAM_ICON, lostBraceletScanIcon, telegramIconUrl } from "@/lib/telegram/icons";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n";
 import { uniqueChats } from "@/lib/telegram/recipients";
 import { hitLimit } from "@/lib/rate-limit";
 import {
+  braceletTeamMessage,
   callMessage,
   floodMessage,
+  lostBraceletScanMessage,
   locationMessage,
   pinAttemptsMessage,
   scanMessage,
   seizureMessage,
+  type BraceletTeamEvent,
   type CallTarget,
 } from "@/lib/telegram/messages";
 import type { SeizureEvent } from "@/lib/seizure";
@@ -218,4 +223,91 @@ export async function prepareLocationNotification(params: {
     text,
     location: { lat: params.lat, lng: params.lng, accuracyM: params.accuracyM },
   });
+}
+
+/** Чат команды Meder (TELEGRAM_ALERT_CHAT_ID); null — не настроен. */
+export function teamChatId(value = process.env.TELEGRAM_ALERT_CHAT_ID): number | null {
+  const chatId = Number(value);
+  return Number.isSafeInteger(chatId) && chatId !== 0 ? chatId : null;
+}
+
+/** Можно ли написать команде: бот настроен и чат команды задан. */
+export function canNotifyTeam(): boolean {
+  return isTelegramConfigured() && teamChatId() !== null;
+}
+
+/**
+ * Сообщение команде о браслете. Своя очередь team_outbox с повторами в
+ * течение суток: общая доставляет только в чаты владельца и получателей.
+ * Ошибки глотаются.
+ */
+export async function notifyTeamBracelet(params: {
+  event: BraceletTeamEvent;
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  /** Почта владельца, если уже известна (иначе берём из Auth). */
+  ownerEmail?: string | null;
+  /** Браслет ещё не заблокирован: когда заблокируется. */
+  blockAt?: Date | null;
+}): Promise<void> {
+  try {
+    const chatId = teamChatId();
+    if (!canNotifyTeam() || chatId === null) return;
+    const admin = createAdminClient();
+    const [profile, authUser] = await Promise.all([
+      admin.from("profiles").select("display_name").eq("id", params.ownerId).maybeSingle(),
+      params.ownerEmail === undefined ? admin.auth.admin.getUserById(params.ownerId) : null,
+    ]);
+    const ownerEmail = params.ownerEmail !== undefined ? params.ownerEmail : authUser?.data.user?.email ?? null;
+    const text = braceletTeamMessage(params.event, {
+      personName: params.personName,
+      ownerName: profile.data?.display_name ?? null,
+      ownerEmail,
+      cardId: params.cardId,
+      blockAt: params.blockAt ?? null,
+    }, new Date());
+    await scheduleTeamMessage(params.cardId, chatId, text, telegramIconUrl(BRACELET_TEAM_ICON[params.event]));
+  } catch {
+    console.error("[notify] could not queue bracelet message to the team");
+  }
+}
+
+/**
+ * Кто-то коснулся потерянного браслета. Владельцу и получателям — срочно,
+ * под общим потолком; команде — если владелец разрешил, не чаще 3 раз в час.
+ */
+export async function notifyLostBraceletScan(params: {
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  notifyTeam: boolean;
+  /** Когда браслет перестанет открывать карточку; в будущем — ещё не заблокирован. */
+  blockAt: string;
+  client?: string;
+}): Promise<void> {
+  const now = new Date();
+  const blockAt = new Date(params.blockAt);
+  // Ещё не заблокирован: в сообщении — когда заблокируется.
+  const pendingUntil = now < blockAt ? blockAt : null;
+  try {
+    if (!isTelegramConfigured()) return;
+    const { chats, locale } = await notificationSettings(params.ownerId);
+    if (chats.length > 0 && (await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) {
+      const text = lostBraceletScanMessage(params.personName, now, locale, pendingUntil);
+      const image = telegramIconUrl(lostBraceletScanIcon(pendingUntil !== null));
+      await scheduleTelegram(params.cardId, chats, image ? { text, image } : { text });
+    }
+  } catch {
+    console.error("[notify] could not queue lost bracelet scan");
+  }
+  if (params.notifyTeam && (await hitLimit("braceletTeam", params.cardId).catch(() => "limited")) === "allowed") {
+    await notifyTeamBracelet({
+      event: "scan",
+      cardId: params.cardId,
+      ownerId: params.ownerId,
+      personName: params.personName,
+      blockAt: pendingUntil,
+    });
+  }
 }

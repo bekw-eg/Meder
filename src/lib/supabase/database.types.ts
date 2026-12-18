@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "cards": {
                   Row: {
-                    "birth_date": string | null,"birth_year": number | null,"communicator": (string)[],"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"medications": string,"missing_since": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"rescue_meds": string,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string,"weight_kg": number | null
+                    "birth_date": string | null,"birth_year": number | null,"bracelet_code": string,"bracelet_lost_since": string | null,"bracelet_notify_team": boolean,"communicator": (string)[],"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"medications": string,"missing_since": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"rescue_meds": string,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string,"weight_kg": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"communicator"?: (string)[],"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"medications"?: string,"missing_since"?: string | null,"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"rescue_meds"?: string,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string,"weight_kg"?: number | null
+                    "birth_date"?: string | null,"birth_year"?: number | null,"bracelet_code"?: string,"bracelet_lost_since"?: string | null,"bracelet_notify_team"?: boolean,"communicator"?: (string)[],"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"medications"?: string,"missing_since"?: string | null,"owner_id": string,"person_name": string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code": string,"public_fields"?: NonNullable<Json>,"rescue_meds"?: string,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string,"weight_kg"?: number | null
                   }
                   Update: {
-                    "birth_date"?: string | null,"birth_year"?: number | null,"communicator"?: (string)[],"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"medications"?: string,"missing_since"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"rescue_meds"?: string,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string,"weight_kg"?: number | null
+                    "birth_date"?: string | null,"birth_year"?: number | null,"bracelet_code"?: string,"bracelet_lost_since"?: string | null,"bracelet_notify_team"?: boolean,"communicator"?: (string)[],"consent_at"?: string | null,"created_at"?: string,"do_list"?: (string)[],"dont_list"?: (string)[],"id"?: string,"is_active"?: boolean,"last_notified_at"?: string | null,"medic_access"?: Database["public"]['Enums']["medic_access_mode"],"medications"?: string,"missing_since"?: string | null,"owner_id"?: string,"person_name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"pin_hash"?: string | null,"public_code"?: string,"public_fields"?: NonNullable<Json>,"rescue_meds"?: string,"seizure_timer_minutes"?: number | null,"summary"?: string,"updated_at"?: string,"weight_kg"?: number | null
                   }
                   Relationships: [
                     {
@@ -131,6 +131,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"team_outbox": {
+                  Row: {
+                    "attempts": number,"card_id": string,"chat_id": number,"created_at": string,"envelope": string,"expires_at": string,"failed_at": string | null,"failure": string | null,"id": string,"next_attempt_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"card_id": string,"chat_id": number,"created_at"?: string,"envelope": string,"expires_at"?: string,"failed_at"?: string | null,"failure"?: string | null,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"card_id"?: string,"chat_id"?: number,"created_at"?: string,"envelope"?: string,"expires_at"?: string,"failed_at"?: string | null,"failure"?: string | null,"id"?: string,"next_attempt_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_outbox_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"telegram_link_codes": {
                   Row: {
                     "code": string,"created_at": string,"expires_at": string,"owner_id": string,"recipient_label": string | null,"used_at": string | null
@@ -226,6 +246,25 @@ isOneToOne: false
             "claim_scan_notification":
 { Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
                            },
+"claim_team_outbox":
+{ Args: { "p_id"?: string }; Returns: {
+              "attempts": number,
+"card_id": string,
+"chat_id": number,
+"created_at": string,
+"envelope": string,
+"expires_at": string,
+"failed_at": string | null,
+"failure": string | null,
+"id": string,
+"next_attempt_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "team_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "claim_telegram_outbox":
 { Args: { "p_batch_id"?: string }; Returns: {
               "attempts": number,
@@ -279,6 +318,11 @@ isOneToOne: false
                            },
 "stop_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
+                           },
+"team_outbox_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "failures_last_hour": number,"oldest_pending_s": number,"pending": number
+            }[]
                            },
 "telegram_outbox_health":
 { Args: Record<PropertyKey, never>; Returns: {

@@ -108,6 +108,9 @@ html:has(.communicator-dialog[open]) {
   }
 }
 @keyframes breathe { to { opacity: .55; } }
+/* Заглушка потерянного браслета: браслет покачивается, от метки идут волны. */
+@keyframes lost-float { 50% { transform: translateY(-6px) rotate(-2deg); } }
+@keyframes lost-wave { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Keep hit areas independent of the visual size of compact controls. */
 @media screen {

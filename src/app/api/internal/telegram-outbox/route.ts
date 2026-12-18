@@ -2,8 +2,10 @@ import { timingSafeEqual } from "node:crypto";
 import { noStoreJson } from "@/lib/http";
 import { hitLimit } from "@/lib/rate-limit";
 import { sendMessage } from "@/lib/telegram/api";
-import { outboxAlertMessage } from "@/lib/telegram/messages";
+import { outboxAlertMessage, teamOutboxAlertMessage } from "@/lib/telegram/messages";
 import { deliverQueuedTelegram, isOutboxHealthy, outboxHealth } from "@/lib/telegram/outbox";
+import { deliverTeamOutbox, teamOutboxHealth } from "@/lib/telegram/team-outbox";
+import { telegramIconUrl } from "@/lib/telegram/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,11 @@ export const dynamic = "force-dynamic";
  * дольше 15 минут или за час были недоставленные уведомления по нашей вине.
  * Тогда планировщик помечает запуск красным, а команде (TELEGRAM_ALERT_CHAT_ID)
  * уходит не больше одного предупреждения в час.
+ *
+ * Очередь сообщений команде о браслетах (team_outbox) проверяется так же и
+ * входит в общий healthy. Её сбой не мешает повторам уведомлений родителям.
+ * Если бот удалён из чата команды, предупреждение туда тоже не дойдёт — тогда
+ * тревогу присылает healthchecks.io по красному запуску.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -24,23 +31,53 @@ export async function GET(request: Request) {
 
   try {
     const delivery = await deliverQueuedTelegram();
+    // Сообщения команде о браслетах: сбой их очереди не должен ронять
+    // повторы уведомлений родителям.
+    const team = await deliverTeamOutbox().catch(() => {
+      console.error("[telegram-outbox] team dispatch failed");
+      return { attempted: 0, delivered: 0, failed: true };
+    });
     const health = await outboxHealth();
-    const healthy = isOutboxHealthy(health);
-    if (!healthy) {
+    const teamHealth = await teamOutboxHealth().catch(() => {
+      console.error("[telegram-outbox] team health failed");
+      return null;
+    });
+    const parentsHealthy = isOutboxHealthy(health);
+    // Не смогли разобрать или проверить очередь команды — это тоже сбой.
+    const teamHealthy = !("failed" in team) && teamHealth !== null && isOutboxHealthy(teamHealth);
+    if (!parentsHealthy) {
       console.error("[telegram-outbox] unhealthy", JSON.stringify(health));
       await alertTeam(health);
     }
-    return noStoreJson({ ...delivery, health, healthy });
+    if (!teamHealthy) {
+      console.error("[telegram-outbox] team queue unhealthy", JSON.stringify(teamHealth));
+      await alertTeamQueue(teamHealth);
+    }
+    return noStoreJson({ ...delivery, team, health, teamHealth, healthy: parentsHealthy && teamHealthy });
   } catch {
     console.error("[telegram-outbox] scheduled dispatch failed");
     return noStoreJson({ error: "unavailable" }, 503);
   }
 }
 
-async function alertTeam(health: Awaited<ReturnType<typeof outboxHealth>>): Promise<void> {
+function alertChatId(): number | null {
   const chatId = Number(process.env.TELEGRAM_ALERT_CHAT_ID);
-  if (!Number.isSafeInteger(chatId) || chatId === 0) return;
+  return Number.isSafeInteger(chatId) && chatId !== 0 ? chatId : null;
+}
+
+async function alertTeam(health: Awaited<ReturnType<typeof outboxHealth>>): Promise<void> {
+  const chatId = alertChatId();
+  if (chatId === null) return;
   // Лимит на 1 в час: без него красная очередь слала бы сообщение каждые 5 минут.
   if ((await hitLimit("teamAlert", "outbox")) !== "allowed") return;
   await sendMessage(chatId, outboxAlertMessage(health, new Date()));
+}
+
+/** Предупреждение о застрявшей очереди команды; свой лимит — раз в час. */
+async function alertTeamQueue(health: Awaited<ReturnType<typeof teamOutboxHealth>> | null): Promise<void> {
+  const chatId = alertChatId();
+  if (chatId === null) return;
+  if ((await hitLimit("teamAlert", "team-outbox")) !== "allowed") return;
+  const image = telegramIconUrl("team-alert");
+  await sendMessage(chatId, teamOutboxAlertMessage(health, new Date()), image ? { image } : {});
 }

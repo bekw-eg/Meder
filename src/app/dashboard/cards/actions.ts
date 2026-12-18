@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { deleteCardPhoto, uploadCardPhoto } from "@/lib/card-photo";
+import { braceletBlockAt } from "@/lib/bracelet";
 import { generatePublicCode } from "@/lib/codes";
-import { hasNotificationChats } from "@/lib/notify";
+import { hasNotificationChats, notifyTeamBracelet } from "@/lib/notify";
 import { hashPin } from "@/lib/pin";
 import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/validation/card";
 
@@ -234,6 +236,95 @@ export async function setCardMissing(cardId: string, missing: boolean): Promise<
     throw new Error("Не удалось изменить режим «Пропал»");
   }
   revalidatePath("/dashboard");
+}
+
+/**
+ * Браслет потерян (lost = true) или нашёлся. Код QR не меняется: наклейка
+ * работает, а по коду браслета через 30 минут (src/lib/bracelet.ts)
+ * начинает открываться заглушка без данных, если владелец не отменит.
+ * notifyTeam — владелец разрешил сообщить команде Meder, чтобы она связалась с ним.
+ */
+export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam = false): Promise<void> {
+  const { supabase, user } = await requireUser();
+  const { data: before } = await supabase
+    .from("cards")
+    .select("id, person_name, bracelet_notify_team")
+    .eq("id", cardId)
+    .maybeSingle();
+  if (!before) throw new Error("Не удалось изменить статус браслета");
+
+  const teamWasNotified = before.bracelet_notify_team;
+  const lostSince = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("cards")
+    .update({
+      bracelet_lost_since: lost ? lostSince : null,
+      bracelet_notify_team: lost && notifyTeam,
+    })
+    .eq("id", cardId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[cards] set bracelet status failed", error?.message);
+    throw new Error("Не удалось изменить статус браслета");
+  }
+
+  // Команде пишем о потере, если разрешили, и о находке, если о потере ей писали.
+  if (lost ? notifyTeam : teamWasNotified) {
+    after(() => notifyTeamBracelet({
+      event: lost ? "lost" : "found",
+      cardId,
+      ownerId: user.id,
+      personName: before.person_name,
+      ownerEmail: user.email ?? null,
+      blockAt: lost ? braceletBlockAt(lostSince) : null,
+    }));
+  }
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/cards/${cardId}/qr?done=${lost ? "braceletLost" : "braceletFound"}`);
+}
+
+/**
+ * Новый код браслета: старая метка сразу перестаёт открывать карточку, на
+ * новую записывается новая ссылка. Отметка о потере снимается — старый код
+ * уже ничего не открывает.
+ */
+export async function reissueBraceletCode(cardId: string): Promise<void> {
+  const { supabase, user } = await requireUser();
+  const { data: before } = await supabase
+    .from("cards")
+    .select("person_name, bracelet_notify_team")
+    .eq("id", cardId)
+    .maybeSingle();
+  if (!before) throw new Error("Не удалось выпустить новый код браслета");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await supabase
+      .from("cards")
+      .update({ bracelet_code: generatePublicCode(), bracelet_lost_since: null, bracelet_notify_team: false })
+      .eq("id", cardId)
+      .select("id")
+      .maybeSingle();
+    if (data) {
+      // Команде, которой писали о потере, — что случай закрыт новым кодом.
+      if (before.bracelet_notify_team) {
+        after(() => notifyTeamBracelet({
+          event: "reissued",
+          cardId,
+          ownerId: user.id,
+          personName: before.person_name,
+          ownerEmail: user.email ?? null,
+        }));
+      }
+      revalidatePath("/dashboard");
+      redirect(`/dashboard/cards/${cardId}/qr?done=braceletReissued`);
+    }
+    // 23505 — код занят, 23514 — совпал с кодом QR: пробуем другой.
+    if (error?.code !== "23505" && error?.code !== "23514") {
+      console.error("[cards] bracelet reissue failed", error?.message);
+      break;
+    }
+  }
+  throw new Error("Не удалось выпустить новый код браслета");
 }
 
 export async function deleteCard(cardId: string): Promise<void> {

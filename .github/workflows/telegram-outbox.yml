@@ -19,7 +19,10 @@
 #
 # Запуск красный, если роут ответил ошибкой ИЛИ очередь нездорова (healthy:
 # false — задание ждёт дольше 15 минут или за час были недоставленные по вине
-# системы). Предупреждение команде в Telegram шлёт сам роут (TELEGRAM_ALERT_CHAT_ID).
+# системы). Проверяются обе очереди: уведомления родителям (health) и сообщения
+# команде о браслетах (teamHealth). Предупреждение команде в Telegram шлёт сам
+# роут (TELEGRAM_ALERT_CHAT_ID); если бот удалён из чата команды, тревогу
+# присылает только HEALTHCHECK_URL.
 name: Telegram outbox
 
 on:
@@ -61,7 +64,7 @@ jobs:
           fi
           echo "$body"
           if [ "$(echo "$body" | jq -r '.healthy')" = "false" ]; then
-            echo "::error::Telegram outbox is unhealthy: $(echo "$body" | jq -c '.health')"
+            echo "::error::Telegram outbox is unhealthy: $(echo "$body" | jq -c '{health, teamHealth}')"
             ping /fail
             exit 1
           fi

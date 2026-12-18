@@ -5,6 +5,7 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
+import { braceletBlockAt, matchCode, pickCodeRow } from "@/lib/bracelet";
 import {
   parsePublicFields,
   type AccessLevel,
@@ -35,51 +36,102 @@ export interface LoadedCard {
   contacts: ContactRecord[];
 }
 
-export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
+/** Браслет, отмеченный потерянным: только то, что нужно для журнала и уведомлений. */
+export interface LostBracelet {
+  cardId: string;
+  ownerId: string;
+  personName: string;
+  /** Владелец разрешил сообщать команде Meder. */
+  notifyTeam: boolean;
+  /** Когда браслет перестанет (или перестал) открывать карточку, ISO. */
+  blockAt: string;
+}
+
+export type CardLookup =
+  | {
+      kind: "card";
+      loaded: LoadedCard;
+      /** Открыли по NFC-метке браслета (его коду или старой метке с кодом QR). */
+      viaBracelet: boolean;
+      /** Браслет отмечен потерянным, но 30 минут ещё не прошли. */
+      pendingLost: LostBracelet | null;
+    }
+  | { kind: "lostBracelet"; bracelet: LostBracelet };
+
+/**
+ * Карточка по коду из ссылки: коду QR или коду браслета. Браслет, отмеченный
+ * потерянным, карточку не открывает. Отозванная и несуществующая карточка
+ * выглядят одинаково (null).
+ */
+export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLookup | null> {
   if (!isValidPublicCode(code)) return null;
 
   const admin = createAdminClient();
+  // Код проверен регуляркой выше: в фильтре только [A-Za-z0-9_-].
   const { data, error } = await admin
     .from("cards")
     .select(
-      "id, owner_id, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "id, owner_id, public_code, bracelet_code, bracelet_lost_since, bracelet_notify_team, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
     )
-    .eq("public_code", code)
-    .maybeSingle();
+    .or(`public_code.eq.${code},bracelet_code.eq.${code}`)
+    .limit(2);
 
   if (error) {
     console.error("[public-card] load failed", error.message);
     throw new Error("Не удалось загрузить карточку");
   }
-  // Отозванная и несуществующая карточка выглядят одинаково.
-  if (!data || !data.is_active) return null;
+  const row = pickCodeRow(data ?? [], code);
+  const match = matchCode(row, code, via);
+  if (!row || !match) return null;
+
+  const lostBracelet: LostBracelet | null = row.bracelet_lost_since
+    ? {
+        cardId: row.id,
+        ownerId: row.owner_id,
+        personName: row.person_name,
+        notifyTeam: row.bracelet_notify_team,
+        blockAt: braceletBlockAt(row.bracelet_lost_since).toISOString(),
+      }
+    : null;
+  if (match === "lostBracelet" && lostBracelet) return { kind: "lostBracelet", bracelet: lostBracelet };
 
   return {
-    card: {
-      id: data.id,
-      person_name: data.person_name,
-      birth_year: data.birth_year,
-      birth_date: data.birth_date,
-      photo_url: data.photo_url,
-      summary: data.summary,
-      do_list: data.do_list,
-      dont_list: data.dont_list,
-      public_fields: data.public_fields,
-      weight_kg: data.weight_kg,
-      medications: data.medications,
-      rescue_meds: data.rescue_meds,
-      updated_at: data.updated_at,
+    kind: "card",
+    viaBracelet: match === "bracelet" || match === "braceletLostPending",
+    pendingLost: match === "braceletLostPending" ? lostBracelet : null,
+    loaded: {
+      card: {
+        id: row.id,
+        person_name: row.person_name,
+        birth_year: row.birth_year,
+        birth_date: row.birth_date,
+        photo_url: row.photo_url,
+        summary: row.summary,
+        do_list: row.do_list,
+        dont_list: row.dont_list,
+        public_fields: row.public_fields,
+        weight_kg: row.weight_kg,
+        medications: row.medications,
+        rescue_meds: row.rescue_meds,
+        updated_at: row.updated_at,
+      },
+      photoPath: row.photo_path,
+      ownerId: row.owner_id,
+      pinHash: row.pin_hash,
+      medicAccess: row.medic_access,
+      missing: row.missing_since !== null,
+      seizureMinutes: row.seizure_timer_minutes,
+      communicator: normalizeCommunicator(row.communicator),
+      flags: row.medical_flags,
+      contacts: row.contacts,
     },
-    photoPath: data.photo_path,
-    ownerId: data.owner_id,
-    pinHash: data.pin_hash,
-    medicAccess: data.medic_access,
-    missing: data.missing_since !== null,
-    seizureMinutes: data.seizure_timer_minutes,
-    communicator: normalizeCommunicator(data.communicator),
-    flags: data.medical_flags,
-    contacts: data.contacts,
   };
+}
+
+/** Карточка для действий на странице (звонок, медик, геопозиция, таймер). */
+export async function loadActiveCard(code: string): Promise<LoadedCard | null> {
+  const found = await lookupCardCode(code, "qr");
+  return found?.kind === "card" ? found.loaded : null;
 }
 
 export async function resolveCardPhotoForLevel(

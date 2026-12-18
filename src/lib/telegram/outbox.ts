@@ -8,6 +8,8 @@ import { isTelegramConfigured, sendLocation, sendMessageResult } from "./api";
 export type TelegramDelivery = {
   text: string;
   silent?: boolean;
+  /** Картинка над текстом (сообщения о браслете). */
+  image?: string;
   location?: { lat: number; lng: number; accuracyM: number | null };
 };
 
@@ -29,7 +31,8 @@ export function outboxKeys(): Buffer[] {
   return secrets.map((secret) => createHmac("sha256", secret).update("meder:telegram-outbox:v1").digest());
 }
 
-function seal(payload: TelegramDelivery, id: string): string {
+/** Шифрует задание; id задания — дополнительные данные GCM. */
+export function seal(payload: TelegramDelivery, id: string): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", outboxKeys()[0], iv);
   cipher.setAAD(Buffer.from(id));
@@ -98,7 +101,7 @@ export async function deliverQueuedTelegram(batch?: string): Promise<{ attempted
       await admin.rpc("fail_telegram_job", { p_job_id: job.id, p_reason: "undecryptable" });
       return false;
     }
-    const sent = await sendMessageResult(job.chat_id, payload.text, { silent: payload.silent });
+    const sent = await sendMessageResult(job.chat_id, payload.text, { silent: payload.silent, image: payload.image });
     if (sent === "blocked") {
       // Бот заблокирован или чат удалён: отвязываем чат. Без чатов экстренный
       // доступ без кода отключается, а владелец видит причину в кабинете.

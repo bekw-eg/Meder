@@ -163,7 +163,8 @@ test("ссылка, записанная через Web NFC, открывает 
   await page.goto(`/dashboard/cards/${DEMO.cardId}/qr`);
   await page.getByRole("button", { name: "Записать на NFC-метку" }).click();
   await expect(page.getByText(/Готово: ссылка записана/)).toBeVisible();
-  const url = new URL(`/c/${DEMO.code}?src=nfc`, page.url()).href;
+  // На метку записывается отдельный код браслета, а не код QR.
+  const url = new URL(`/c/${DEMO.braceletCode}?src=nfc`, page.url()).href;
   await expect(page.locator("html")).toHaveAttribute("data-nfc", JSON.stringify([{ recordType: "url", data: url }]));
 
   const guest = await browser.newPage({
@@ -177,6 +178,42 @@ test("ссылка, записанная через Web NFC, открывает 
   } finally {
     await guest.close();
   }
+});
+
+test("отмеченный потерянным браслет первые 30 минут ещё открывает карточку", async ({ page }) => {
+  await resetDemoState({ bracelet: "pending" });
+  await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
+  await expect(page.locator('a[href="tel:+77000000001"]')).toBeVisible();
+});
+
+test("через 30 минут потерянный браслет — заглушка без данных, наклейка с QR работает", async ({ page, request }) => {
+  await resetDemoState({ bracelet: "blocked" });
+  const lostTitle = "Браслет потерян";
+
+  const response = await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(lostTitle);
+  await expect(page.getByText("Арман")).toHaveCount(0);
+  await expect(page.locator('a[href="tel:+77000000001"]')).toHaveCount(0);
+  await expect(page.locator('a[href="tel:103"]')).toBeVisible();
+
+  // Метка, записанная до отдельного кода браслета: код QR с пометкой NFC.
+  await page.goto(`/c/${DEMO.code}?src=nfc`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(lostTitle);
+
+  // Наклейка с QR открывает карточку как обычно.
+  await page.goto(`/c/${DEMO.code}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
+
+  // Действия карточки по коду потерянного браслета недоступны.
+  const medic = await request.post(`/c/${DEMO.braceletCode}/medic`, { data: { pin: DEMO.pin } });
+  expect(medic.status()).toBe(404);
+
+  // Браслет нашёлся — его код снова открывает карточку.
+  await resetDemoState();
+  await page.goto(`/c/${DEMO.braceletCode}?src=nfc`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Арман");
 });
 
 test("переход в Telegram на ноутбуке и настройка языка и звука", async ({ page, request, browser }) => {

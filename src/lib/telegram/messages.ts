@@ -2,6 +2,7 @@ import type { ScanAccessLevel } from "@/lib/card-view";
 import { fmt, type Locale } from "@/lib/i18n";
 import { formatAstana } from "@/lib/time";
 import { formatDuration, type SeizureEvent } from "@/lib/seizure";
+import { minutesUntil } from "@/lib/bracelet";
 import { TELEGRAM_TRANSLATIONS } from "./translations";
 
 /** Тексты сообщений бота (parse_mode: HTML). Чистые функции — покрыты тестами. */
@@ -118,6 +119,23 @@ export function outboxAlertMessage(
   );
 }
 
+/** Предупреждение команде: сообщения о браслетах не доходят. null — очередь не удалось проверить. */
+export function teamOutboxAlertMessage(
+  health: { pending: number; oldestPendingS: number; failuresLastHour: number } | null,
+  at: Date,
+): string {
+  const state = health
+    ? `В очереди: ${health.pending}, самое старое ждёт ${Math.round(health.oldestPendingS / 60)} мин, ` +
+      `сбоев за час: ${health.failuresLastHour}.`
+    : "Состояние очереди не удалось проверить.";
+  return (
+    `<b>Сбой Meder</b>\n` +
+    `Сообщения команде о потерянных браслетах не доходят — ${formatAstana(at)} (Астана).\n` +
+    `${state}\n` +
+    `Проверьте, что бот есть в чате команды и TELEGRAM_ALERT_CHAT_ID верный, а также Supabase и запуски «Telegram outbox».`
+  );
+}
+
 /** Неверные ПИН подряд: возможно, кто-то подбирает код медика. */
 export function pinAttemptsMessage(personName: string, at: Date, attempts: number, locale: Locale = "ru"): string {
   if (locale !== "ru") {
@@ -129,6 +147,62 @@ export function pinAttemptsMessage(personName: string, at: Date, attempts: numbe
 ` +
     `Если это не вы и не медик рядом с человеком, смените ПИН или перевыпустите QR в кабинете.`
   );
+}
+
+/**
+ * Кто-то коснулся браслета, отмеченного потерянным. Владельцу и получателям.
+ * pendingUntil — браслет ещё не заблокирован: карточка видна до этого времени.
+ */
+export function lostBraceletScanMessage(personName: string, at: Date, locale: Locale = "ru", pendingUntil: Date | null = null): string {
+  const who = escapeHtml(personName);
+  const minutes = pendingUntil ? minutesUntil(pendingUntil, at) : 0;
+  if (locale !== "ru") {
+    const t = TELEGRAM_TRANSLATIONS[locale];
+    const values = { who, minutes, when: `${formatAstana(at)} (Astana)`, until: pendingUntil ? `${formatAstana(pendingUntil)} (Astana)` : "" };
+    return fmt(pendingUntil ? t.braceletPending : t.braceletScan, values);
+  }
+  if (pendingUntil) {
+    return (
+      `<b>Срочно: открыли потерянный браслет</b>\n` +
+      `Браслет <b>${who}</b>, отмеченный потерянным, только что открыли — ${formatAstana(at)} (Астана).\n` +
+      `Карточка пока видна. До блокировки осталось ${minutes} мин: браслет заблокируется в ${formatAstana(pendingUntil)} (Астана).\n` +
+      `Если браслет на человеке, нажмите «Браслет нашёлся» на странице QR в кабинете.`
+    );
+  }
+  return (
+    `<b>Открыли потерянный браслет</b>\n` +
+    `Кто-то коснулся потерянного браслета <b>${who}</b> — ${formatAstana(at)} (Астана).\n` +
+    `Данные карточки остались скрыты. Если браслет вернулся, отметьте «Браслет нашёлся» на странице QR в кабинете.`
+  );
+}
+
+export type BraceletTeamEvent = "lost" | "found" | "reissued" | "scan";
+
+/** Команде Meder о браслете: владелец разрешил, команда сама с ним свяжется. */
+export function braceletTeamMessage(
+  event: BraceletTeamEvent,
+  params: {
+    personName: string;
+    ownerName: string | null;
+    ownerEmail: string | null;
+    cardId: string;
+    /** Браслет ещё не заблокирован: когда заблокируется. */
+    blockAt?: Date | null;
+  },
+  at: Date,
+): string {
+  const who = escapeHtml(params.personName);
+  const when = `${formatAstana(at)} (Астана)`;
+  const until = params.blockAt
+    ? `\nКарточка пока видна. До блокировки осталось ${minutesUntil(params.blockAt, at)} мин: браслет заблокируется в ${formatAstana(params.blockAt)} (Астана), если владелец не отменит.`
+    : "";
+  const head =
+    event === "lost" ? `<b>Браслет потерян</b>\nВладелец отметил потерю браслета карточки <b>${who}</b> — ${when}.${until}` :
+    event === "found" ? `<b>Браслет нашёлся</b>\nВладелец снял отметку о потере у карточки <b>${who}</b> — ${when}.` :
+    event === "reissued" ? `<b>Новый код браслета</b>\nВладелец карточки <b>${who}</b> выпустил новый код, старый браслет отключён — ${when}.` :
+    `<b>Открыли потерянный браслет</b>\nКто-то коснулся браслета карточки <b>${who}</b> — ${when}.${until || "\nДанные скрыты."}`;
+  const owner = [params.ownerName, params.ownerEmail].filter(Boolean).map((v) => escapeHtml(v as string)).join(" · ");
+  return `${head}\nВладелец: ${owner || "—"}\nКарточка: <code>${escapeHtml(params.cardId)}</code>`;
 }
 
 export const BOT_TEXT = {

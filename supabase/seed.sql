@@ -39,11 +39,12 @@ insert into auth.identities (
 -- Профиль создаётся триггером on_auth_user_created.
 
 insert into public.cards (
-  id, public_code, owner_id, person_name, birth_year, summary,
+  id, public_code, bracelet_code, owner_id, person_name, birth_year, summary,
   do_list, dont_list, public_fields, pin_hash, medic_access, is_active, consent_at
 ) values (
   '22222222-2222-4222-8222-222222222222',
   'demo-arman-7Kq2xP9m',
+  'demo-arman-band-4Hx7Wc',
   '11111111-1111-4111-8111-111111111111',
   'Арман (тестовая карточка)',
   2017,
