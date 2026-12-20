@@ -17,7 +17,8 @@ vi.mock("@/lib/telegram/outbox", async () => {
   return { deliverQueuedTelegram: deliver, outboxHealth: health, isOutboxHealthy: actual.isOutboxHealthy };
 });
 vi.mock("@/lib/telegram/team-outbox", () => ({ deliverTeamOutbox: deliverTeam, teamOutboxHealth: teamHealth }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
 vi.mock("@/lib/telegram/api", () => ({ sendMessage: send }));
 vi.mock("@/lib/rate-limit", () => ({ hitLimit: hit }));
 
@@ -62,6 +63,24 @@ describe("GET /api/internal/telegram-outbox", () => {
     expect(await res.json()).toEqual({ error: "unauthorized" });
     expect(deliver).not.toHaveBeenCalled();
     expect(reminders).not.toHaveBeenCalled();
+  });
+
+  it("принимает одноразовый запуск из базы и отклоняет повтор", async () => {
+    const ticket = "b".repeat(64);
+    const tick = () => GET(new Request(URL, { headers: { "x-meder-tick": ticket } }));
+    rpc.mockResolvedValueOnce({ data: true }).mockResolvedValueOnce({ data: false });
+    expect((await tick()).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("claim_telegram_tick", { p_ticket: ticket });
+    expect((await tick()).status).toBe(401);
+    expect(deliver).toHaveBeenCalledOnce();
+  });
+
+  it("резервный запуск обрабатывает очередь и замечает остановку таймера", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    rpc.mockResolvedValueOnce({ data: false });
+    const response = await GET(new Request(URL, { headers: { authorization: "Bearer " + SECRET, "x-meder-monitor": "1" } }));
+    expect(await response.json()).toMatchObject({ schedulerOk: false, healthy: false });
+    expect(deliver).toHaveBeenCalledOnce();
   });
 
   it("сбой напоминаний не останавливает экстренные уведомления", async () => {
