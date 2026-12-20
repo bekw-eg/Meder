@@ -112,7 +112,7 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
             href={edit + 3} done={!!backup} optional />
           <Item label={t("Описание")} value={summary.trim() || t("Добавьте краткую инструкцию")} href={edit + 1} done={!!summary.trim()} />
           <Item label={t("Основная наклейка")} value={active ? t("QR активен") : t("Включить QR")}
-            href={qr + "#manage-title"} done={active} />
+            href={view.mainDisabled ? `/dashboard/cards/${id}/ids` : qr + "#manage-title"} done={active} />
           <Item label={t("Доступ медика")} value={medic} href={edit + 5} done={view.accessReady} />
         </ul>
         {emergency && !linked && <Alert>

@@ -5,7 +5,7 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import type { ScanVia } from "@/lib/nfc";
 import { normalizeCommunicator, type CommunicatorItem } from "@/lib/communicator";
 import { isValidPublicCode } from "@/lib/codes";
-import { braceletBlockAt, matchCode, pickCodeRow } from "@/lib/bracelet";
+import { braceletBlockAt, matchCode } from "@/lib/bracelet";
 import {
   parsePublicFields,
   type AccessLevel,
@@ -21,6 +21,7 @@ import {
  * поэтому всё, что уходит наружу, обязательно проходит через buildCardView().
  */
 export interface LoadedCard {
+  carrierRevision: string;
   card: CardRecord;
   photoPath: string | null;
   ownerId: string;
@@ -38,6 +39,7 @@ export interface LoadedCard {
 
 /** Браслет, отмеченный потерянным: только то, что нужно для журнала и уведомлений. */
 export interface LostBracelet {
+  carrierRevision: string;
   cardId: string;
   ownerId: string;
   personName: string;
@@ -67,25 +69,28 @@ export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLo
   if (!isValidPublicCode(code)) return null;
 
   const admin = createAdminClient();
-  // Код проверен регуляркой выше: в фильтре только [A-Za-z0-9_-].
-  const { data, error } = await admin
-    .from("cards")
+  // One indexed lookup, including the global switch and the per-object switch.
+  const { data: carrier, error } = await admin
+    .from("card_carriers")
     .select(
-      "id, owner_id, public_code, bracelet_code, bracelet_lost_since, bracelet_notify_team, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+      "kind,label,revision,cards!inner(id, owner_id, public_code, bracelet_code, bracelet_lost_since, bracelet_notify_team, person_name, birth_year, birth_date, photo_url, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, missing_since, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority))",
     )
-    .or(`public_code.eq.${code},bracelet_code.eq.${code}`)
-    .limit(2);
+    .eq("code", code).eq("enabled", true).eq("cards.is_active", true)
+    .maybeSingle();
 
   if (error) {
     console.error("[public-card] load failed", error.message);
     throw new Error("Не удалось загрузить карточку");
   }
-  const row = pickCodeRow(data ?? [], code);
-  const match = matchCode(row, code, via);
-  if (!row || !match) return null;
+  if (!carrier?.cards?.is_active) return null;
+  const row = carrier.cards;
+  // An NFC tag on a backpack is independent of the original bracelet.
+  const match = carrier.kind === "extra" ? "card" : matchCode(row, code, via);
+  if (!match) return null;
 
   const lostBracelet: LostBracelet | null = row.bracelet_lost_since
     ? {
+        carrierRevision: carrier.revision,
         cardId: row.id,
         ownerId: row.owner_id,
         personName: row.person_name,
@@ -100,6 +105,7 @@ export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLo
     viaBracelet: match === "bracelet" || match === "braceletLostPending",
     pendingLost: match === "braceletLostPending" ? lostBracelet : null,
     loaded: {
+      carrierRevision: carrier.revision,
       card: {
         id: row.id,
         person_name: row.person_name,
@@ -160,11 +166,12 @@ export async function logScan(
   cardId: string,
   level: ScanAccessLevel,
   userAgentShort: string | null,
-  options: { via?: ScanVia; rateKey?: string; sessionHash?: string | null } = {},
+  options: { via?: ScanVia; rateKey?: string; sessionHash?: string | null; carrierRevision?: string } = {},
 ): Promise<ScanLogResult> {
   try {
     const { data, error } = await createAdminClient().rpc("record_card_scan", {
       p_card_id: cardId,
+      p_carrier_revision: options.carrierRevision,
       p_level: level,
       p_user_agent_short: userAgentShort ?? undefined,
       p_via: options.via,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, ButtonLink } from "@/components/ui";
 import { getBraceletTouches, getOwnCardForQr } from "@/lib/owner-cards";
+import { carrierName, findCarrier, mainActive } from "@/lib/carriers";
 import { cardUrl, qrSvg } from "@/lib/qr";
 import {
   firstName,
@@ -31,16 +32,17 @@ export async function generateMetadata(): Promise<Metadata> {
 const DONE_MESSAGES: Record<string, string> = {
   created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
   reissued: "Выпущен новый код QR. Старые наклейки больше не открывают карточку — распечатайте новые. Код браслета не изменился.",
-  revoked: "QR отключён. По коду карточка больше не открывается.",
-  activated: "QR снова работает.",
+  revoked: "Карточка отключена для всех носителей.",
+  activated: "Карточка включена. Проверьте состояние отдельных кодов в Meder ID.",
   braceletLost: "Браслет отмечен потерянным. Через 30 минут по нему начнёт открываться заглушка без данных, если вы не нажмёте «Браслет нашёлся». Наклейка с QR работает как раньше.",
-  braceletFound: "Браслет снова открывает карточку.",
+  braceletFound: "Отметка о потере снята.",
   braceletReissued: "Выпущен новый код браслета. Старая метка больше не открывает карточку — запишите новую ссылку на метку.",
 };
 
 /** Адрес страницы печати с теми же настройками наклейки. */
-function qrHref(cardId: string, sheet: boolean, options: StickerOptions, lang: StickerLang): string {
+function qrHref(cardId: string, sheet: boolean, options: StickerOptions, lang: StickerLang, carrierId?: string): string {
   const query = new URLSearchParams();
+  if (carrierId) query.set("carrier", carrierId);
   if (sheet) query.set("layout", "sheet");
   if (lang !== "bilingual") query.set("lang", lang);
   if (options.name) query.set("name", "1");
@@ -58,7 +60,13 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const card = await getOwnCardForQr(id);
   if (!card) notFound();
 
-  const url = cardUrl(card.public_code);
+  const carrier = findCarrier(card.card_carriers, query.carrier);
+  if (!carrier) notFound();
+  const main = carrier.kind === "main";
+  const band = carrier.kind === "bracelet";
+  const target = main ? undefined : carrier.id;
+  const ids = `/dashboard/cards/${id}/ids`;
+  const url = cardUrl(carrier.code) + (band ? "?src=qr" : "");
   const svg = await qrSvg(url);
   const sheet = layout === "sheet";
   const lang = parseStickerLang(query);
@@ -68,14 +76,19 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const bracelet = braceletState(card.bracelet_lost_since);
   const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
   const braceletLeftMs = braceletRemainingMs(card.bracelet_lost_since);
-  const braceletTouches = await getBraceletTouches(card.id, card.bracelet_lost_since);
+  const braceletTouches = main ? await getBraceletTouches(card.id, card.bracelet_lost_since) : null;
   const braceletLink = nfcUrl(cardUrl(card.bracelet_code));
+  const tagLink = main ? braceletLink : nfcUrl(cardUrl(carrier.code));
 
   return (
     <Stack gap="lg" className="qr-page">
       <div className="no-print">
         <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
         <PageHeader title={t("QR для печати:") + " " + card.person_name} />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-brand-soft px-4 py-2">
+          <strong className="min-w-0">{carrierName(carrier.kind, carrier.label, t)}</strong>
+          <ButtonLink href={ids} variant="ghost" className="px-0">Meder ID · {t("Все носители")}</ButtonLink>
+        </div>
       </div>
 
       {message ? (
@@ -86,23 +99,30 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       {!card.is_active ? (
         <div className="no-print">
-          <Alert>{t("QR сейчас отключён: по этому коду карточка не откроется. Включите его ниже, прежде чем печатать.")}</Alert>
+          <Alert>{t("Карточка отключена для всех носителей.")}</Alert>
         </div>
       ) : null}
+      {(!carrier.enabled || (band && bracelet !== "ok")) && (
+        <div className="no-print">
+          <Alert>{!carrier.enabled ? t("Носитель отключён") : t("Браслет потерян")}
+            <Link href={ids} className="ml-2 underline">Meder ID</Link>
+          </Alert>
+        </div>
+      )}
 
       <section aria-labelledby="print-title" className="space-y-4">
         <div className="no-print flex flex-wrap items-center justify-between gap-3">
           <h2 id="print-title" className="font-display text-xl text-ink">{t("Печать")}</h2>
           <nav aria-label={t("Макет печати")} className="flex flex-wrap gap-2.5">
             <Link
-              href={qrHref(card.id, false, options, lang)}
+              href={qrHref(card.id, false, options, lang, target)}
               aria-current={!sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 !sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
               }`}
             >{t("Одна наклейка 7 см")}</Link>
             <Link
-              href={qrHref(card.id, true, options, lang)}
+              href={qrHref(card.id, true, options, lang, target)}
               aria-current={sheet ? "page" : undefined}
               className={`sticker-btn min-h-11 px-4 py-1.5 text-sm ${
                 sheet ? "sticker-btn-ink" : "sticker-btn-secondary"
@@ -112,6 +132,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
         </div>
 
         <form method="get" className="no-print sticker-card space-y-5 p-5">
+          {target && <input type="hidden" name="carrier" value={target} />}
           {sheet ? <input type="hidden" name="layout" value="sheet" /> : null}
           <fieldset>
             <legend className="font-display text-lg text-ink">{t("Язык наклейки")}</legend>
@@ -183,9 +204,12 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
         <div className="no-print flex flex-wrap gap-3">
           <PrintButton />
-          <a href={`/dashboard/cards/${card.id}/qr/png`} className="sticker-btn sticker-btn-secondary">{t("Скачать PNG (1200 × 1200)")}</a>
+          <a href={`/dashboard/cards/${card.id}/qr/png${target ? "?carrier=" + target : ""}`} className="sticker-btn sticker-btn-secondary">{t("Скачать PNG (1200 × 1200)")}</a>
         </div>
         <p className="no-print text-sm font-medium text-muted">{t("Для PDF выберите «Сохранить как PDF» в окне печати. После печати проверьте QR камерой.")}</p>
+        {sheet && <p className="no-print text-sm font-semibold">{t("На листе 12 копий одного кода. Для разных вещей создайте отдельные носители.")}</p>}
+        {main ? <ButtonLink className="no-print" href={`/dashboard/cards/${card.id}/check`}>Meder Check · {t("Проверить карточку")}</ButtonLink>
+          : <ButtonLink className="no-print" href={ids}>Meder ID · {t("Обновить открытия")}</ButtonLink>}
       </section>
 
       <section aria-labelledby="link-title" className="no-print sticker-rule pt-7">
@@ -197,6 +221,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       <section aria-labelledby="nfc-title" className="no-print sticker-rule space-y-3 pt-7">
         <h2 id="nfc-title" className="font-display text-xl text-ink">{t("NFC-метка")}</h2>
+        {main && braceletTouches ? <>
         <p className="max-w-2xl text-base font-medium text-muted">{t("Браслет или брелок с NFC: достаточно поднести телефон — карточка откроется без камеры. У браслета своя ссылка, отдельная от QR: если браслет потеряется, его можно отключить, а наклейка продолжит работать.")}</p>
         <BraceletControls
           cardId={card.id}
@@ -207,16 +232,21 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           teamAvailable={canNotifyTeam()}
           teamNotified={card.bracelet_notify_team}
           link={braceletLink}
-          qrActive={card.is_active}
+          qrActive={mainActive(card)}
+          disabledReason={!card.is_active ? t("Карточка отключена для всех носителей.")
+            : !card.card_carriers.some(item => item.kind === "bracelet" && item.enabled)
+              ? t("Браслет отключён в Meder ID.") : null}
           touches={braceletTouches}
         />
-        <NfcWriter url={braceletLink} />
+        </> : <p className="text-muted">{t("QR и NFC этой вещи используют один код. При отключении носителя обе ссылки перестанут работать.")}</p>}
+        <NfcWriter key={tagLink} url={tagLink} />
       </section>
 
-      <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
+      {main && <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
         <h2 id="manage-title" className="font-display text-xl text-ink">{t("Если наклейку потеряли или украли")}</h2>
+        <ButtonLink href={ids} variant="secondary">Meder ID · {t("Отключить одну вещь")}</ButtonLink>
         <QrControls cardId={card.id} isActive={card.is_active} />
-      </section>
+      </section>}
     </Stack>
   );
 }

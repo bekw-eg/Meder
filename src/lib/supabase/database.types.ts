@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "card_checks": {
+            "card_carriers": {
+                  Row: {
+                    "card_id": string,"code": string,"created_at": string,"enabled": boolean,"id": string,"kind": string,"label": string | null,"revision": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"code"?: string,"created_at"?: string,"enabled"?: boolean,"id"?: string,"kind": string,"label"?: string | null,"revision"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "card_id"?: string,"code"?: string,"created_at"?: string,"enabled"?: boolean,"id"?: string,"kind"?: string,"label"?: string | null,"revision"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_carriers_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"card_checks": {
                   Row: {
                     "card_id": string,"completed_at": string | null,"fingerprint": string,"revision": string,"scanned_at": string | null,"started_at": string,"telegram": string
                   }
@@ -64,6 +84,19 @@ isOneToOne: false
       referencedRelation: "cards"
       referencedColumns: ["id"]
     }
+                  ]
+                },"issued_code_hashes": {
+                  Row: {
+                    "digest": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "digest": string
+                  }
+                  Update: {
+                    "digest"?: string
+                  }
+                  Relationships: [
                   ]
                 },"medical_flags": {
                   Row: {
@@ -133,14 +166,14 @@ isOneToOne: false
                   ]
                 },"rescue_incidents": {
                   Row: {
-                    "acknowledged_at": string | null,"bracelet": boolean,"card_id": string,"closed_at": string | null,"expires_at": string,"geo": Json | null,"id": string,"leaving_at": string | null,"messages": NonNullable<Json>,"notified_count": number,"session_hash": string,"started_at": string
+                    "acknowledged_at": string | null,"bracelet": boolean,"card_id": string,"carrier_id": string,"closed_at": string | null,"expires_at": string,"geo": Json | null,"id": string,"leaving_at": string | null,"messages": NonNullable<Json>,"notified_count": number,"session_hash": string,"started_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acknowledged_at"?: string | null,"bracelet": boolean,"card_id": string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id": string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash": string,"started_at"?: string
+                    "acknowledged_at"?: string | null,"bracelet": boolean,"card_id": string,"carrier_id": string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id": string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash": string,"started_at"?: string
                   }
                   Update: {
-                    "acknowledged_at"?: string | null,"bracelet"?: boolean,"card_id"?: string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id"?: string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash"?: string,"started_at"?: string
+                    "acknowledged_at"?: string | null,"bracelet"?: boolean,"card_id"?: string,"carrier_id"?: string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id"?: string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash"?: string,"started_at"?: string
                   }
                   Relationships: [
                     {
@@ -153,14 +186,14 @@ isOneToOne: false
                   ]
                 },"scan_log": {
                   Row: {
-                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scan_session_hash": string | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
+                    "access_level": Database["public"]['Enums']["access_level"],"accuracy_m": number | null,"card_id": string,"carrier_id": string | null,"carrier_kind": string | null,"carrier_label": string | null,"carrier_revision": string | null,"contact_called_at": string | null,"emergency_called_at": string | null,"id": string,"lat": number | null,"lng": number | null,"scan_session_hash": string | null,"scanned_at": string,"seizure_duration_s": number | null,"seizure_overdue_at": string | null,"seizure_started_at": string | null,"user_agent_short": string | null,"via": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id": string,"carrier_id"?: string | null,"carrier_kind"?: string | null,"carrier_label"?: string | null,"carrier_revision"?: string | null,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
                   }
                   Update: {
-                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
+                    "access_level"?: Database["public"]['Enums']["access_level"],"accuracy_m"?: number | null,"card_id"?: string,"carrier_id"?: string | null,"carrier_kind"?: string | null,"carrier_label"?: string | null,"carrier_revision"?: string | null,"contact_called_at"?: string | null,"emergency_called_at"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"scan_session_hash"?: string | null,"scanned_at"?: string,"seizure_duration_s"?: number | null,"seizure_overdue_at"?: string | null,"seizure_started_at"?: string | null,"user_agent_short"?: string | null,"via"?: string | null
                   }
                   Relationships: [
                     {
@@ -283,7 +316,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_scan_notification":
+            "carrier_activity":
+{ Args: { "p_card": string }; Returns: {
+              "carrier_id": string,"earlier": boolean,"scanned_at": string,"via": string
+            }[]
+                           },
+"claim_scan_notification":
 { Args: { "p_card_id": string,"p_seconds"?: number }; Returns: boolean
                            },
 "claim_team_outbox":
@@ -328,6 +366,9 @@ isOneToOne: false
 "fail_telegram_job":
 { Args: { "p_job_id": string,"p_reason": string }; Returns: undefined
                            },
+"manage_carrier":
+{ Args: { "p_card": string,"p_id"?: string,"p_label"?: string,"p_op": string,"p_updated_at"?: string }; Returns: string
+                           },
 "move_telegram_jobs_to_undelivered":
 { Args: { "p_job_ids": (string)[],"p_reason": string }; Returns: number
                            },
@@ -338,7 +379,7 @@ isOneToOne: false
 { Args: { "p_key": string }; Returns: boolean
                            },
 "record_card_scan":
-{ Args: { "p_card_id": string,"p_level": Database["public"]['Enums']["access_level"],"p_rate_key"?: string,"p_session_hash"?: string,"p_user_agent_short"?: string,"p_via"?: string }; Returns: {
+{ Args: { "p_card_id": string,"p_carrier_revision"?: string,"p_level": Database["public"]['Enums']["access_level"],"p_rate_key"?: string,"p_session_hash"?: string,"p_user_agent_short"?: string,"p_via"?: string }; Returns: {
               "is_new": boolean,"scan_id": string
             }[]
                            },

@@ -44,6 +44,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
     .update(patch)
     .eq("id", scanId)
     .eq("card_id", loaded.card.id)
+    .eq("carrier_revision", loaded.carrierRevision)
     .eq("scan_session_hash", sessionHash)
     .is(column, null)
     .gte("scanned_at", new Date(Date.now() - SCAN_TTL_MS).toISOString())

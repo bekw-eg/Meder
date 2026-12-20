@@ -53,6 +53,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/emerge
     }
 
     const logged = await logScan(loaded.card.id, "emergency", shortUserAgent(request.headers.get("user-agent")), {
+      carrierRevision: loaded.carrierRevision,
       sessionHash: scanSessionHash(request.headers),
     });
     if (logged.isNew) {

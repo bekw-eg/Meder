@@ -22,7 +22,7 @@
   .owner-cards:has(.owner-card:only-child) { grid-template-columns: minmax(0,1fr); }
   .owner-overview:has(.owner-card:only-child) .empty-state { flex-direction: column; justify-content: center; text-align: center; gap: 1rem; }
   .owner-overview:has(.owner-card:only-child) .empty-state > div { flex: none; }
-  .owner-cards:only-child .owner-card:only-child .card-links { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .owner-cards:only-child .owner-card:only-child .card-links { grid-template-columns: repeat(4, minmax(0,1fr)); }
   .owner-cards:only-child .owner-card:only-child .card-links .sticker-btn-ghost { grid-column: auto; }
 }
 .owner-card { display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; }
@@ -32,7 +32,8 @@
 .owner-card:nth-child(3n+3) .identity-initial { color: var(--color-ink); background: var(--color-lilac); }
 .card-links { margin-top: auto; display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; }
 .card-links .sticker-btn { padding: .55rem .35rem; gap: .35rem; font-size: .87rem; }
-.card-links .sticker-btn-ghost { grid-column: 1/-1; background: var(--color-brand-soft); }
+.card-links .sticker-btn-ghost { background: var(--color-brand-soft); }
+.card-links .sticker-btn:nth-child(3):last-child { grid-column: 1/-1; }
 .card-links svg { width: 1rem; }
 .scan-list { background: white; border-radius: var(--radius-card); border: 1px solid var(--color-rule); }
 .scan-list thead th:first-child { border-top-left-radius: var(--radius-card); }

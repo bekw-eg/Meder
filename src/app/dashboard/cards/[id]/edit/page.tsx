@@ -1,4 +1,5 @@
 import { PageHeader, Stack } from "@/components/layout";
+import { mainActive } from "@/lib/carriers";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import { normalizeCommunicator } from "@/lib/communicator";
 import type { Metadata } from "next";
@@ -31,13 +32,13 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     supabase
       .from("cards")
       .select(
-        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, public_code, medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
+        "id, person_name, birth_year, birth_date, photo_path, summary, do_list, dont_list, public_fields, pin_hash, medic_access, seizure_timer_minutes, communicator, weight_kg, medications, rescue_meds, updated_at, is_active, public_code, card_carriers(kind, enabled), medical_flags (type, note, visible_level, position), contacts (name, relation, phone, priority)",
       )
       .eq("id", id)
       .maybeSingle(),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, carrier_kind, carrier_label, user_agent_short")
       .eq("card_id", id)
       .order("scanned_at", { ascending: false })
       .limit(50),
@@ -84,15 +85,16 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         <ButtonLink href="/dashboard" variant="ghost" className="min-h-10 px-4 py-1.5 text-sm">{t("← Мои карточки")}</ButtonLink>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <PageHeader title={card.person_name} />
-          {card.is_active ? (
+          {mainActive(card) ? (
             <span className="sticker-badge border-success/35 bg-success-soft text-xs text-ink">{t("QR активен")}</span>
           ) : (
-            <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">{t("QR отключён — по коду карточка не открывается.")}</span>
+            <span className="sticker-badge border-danger/35 bg-danger-soft text-xs text-danger-strong">{card.is_active ? t("Основной QR отключён") : t("Карточка отключена")}</span>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
           <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">{t("QR, печать, перевыпуск")}</ButtonLink>
-          {card.is_active ? (
+          <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">Meder ID</ButtonLink>
+          {mainActive(card) ? (
             <ButtonLink
               href={`/c/${card.public_code}`}
               target="_blank"
