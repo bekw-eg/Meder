@@ -25,13 +25,6 @@
   .owner-cards:only-child .owner-card:only-child .card-links .sticker-btn-ghost { grid-column: auto; }
 }
 .owner-card { display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; }
-.card-readiness { background: var(--color-paper); border-radius: var(--radius-control); font-size: .85rem; }
-.card-readiness summary { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .65rem .75rem; list-style: none; font-weight: 650; }
-.card-readiness summary::-webkit-details-marker { display: none; }
-.card-readiness ul { padding: 0 .65rem .35rem; }
-.card-readiness a { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .4rem .2rem; border-radius: .35rem; }
-.card-readiness a:hover { color: var(--color-accent-deep); text-decoration: underline; }
-.card-readiness p { padding: 0 .85rem .8rem; color: var(--color-muted); }
 .form-part { scroll-margin-top: 1rem; }
 .owner-card > .sticker-btn { align-self: flex-start; font-size: .9rem; }
 .owner-card:nth-child(3n+2) .identity-initial { color: var(--color-ink); background: var(--color-peach); }

@@ -9,7 +9,7 @@ import { MissingToggle } from "./missing-toggle";
 import { ScanLog, type ScanRow } from "./scan-log";
 import { UndeliveredNotice } from "./undelivered-notice";
 import { CardReadiness } from "./card-readiness";
-import { hasNotificationChats } from "@/lib/notify";
+import { checkFields, checkRecipients, reviewCard } from "@/lib/meder-check";
 import { braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { BraceletCountdown } from "./bracelet-countdown";
 
@@ -20,19 +20,17 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const { supabase, user } = await requireUser();
   const params = await searchParams;
 
-  const [{ data: cards, error }, { data: scans }, telegramLinked] = await Promise.all([
+  const [{ data: cards, error }, { data: scans }, chats] = await Promise.all([
     supabase
       .from("cards")
-      .select("id, person_name, public_code, is_active, bracelet_lost_since, pin_hash, medic_access, missing_since, updated_at, summary, contacts(phone), scan_log(id)")
-      .or("via.eq.qr,via.is.null", { referencedTable: "scan_log" })
-      .limit(1, { referencedTable: "scan_log" })
+      .select(checkFields)
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
       .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
-    hasNotificationChats(user.id).catch(() => false),
+    checkRecipients(user.id).catch(() => []),
   ]);
 
   if (error) throw new Error(t("Не удалось загрузить карточки"));
@@ -85,7 +83,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <p className="text-sm text-muted">{card.medic_access === "break_glass"
                       ? t("Экстренный доступ для медика")
                       : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
-                    <CardReadiness card={card} telegramLinked={telegramLinked} t={t} />
+                    <CardReadiness id={card.id} view={reviewCard(card, chats).view} t={t} />
                     <div className="card-links">
                       <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
                         <Icon name="pencil" />{t("Изменить")}
@@ -107,7 +105,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               <EmptyState illustration={<Illustration kind="card" />} title={t("Карточек пока нет.")}
                 action={<ButtonLink href="/dashboard/cards/new">{t("Создать первую карточку")}</ButtonLink>} />
             )}
-            {hasCards && !telegramLinked && (
+            {hasCards && !chats.length && (
               <EmptyState title={t("Подключите уведомления в Telegram")} illustration={<Illustration kind="send" />}
                 action={<ButtonLink href="/dashboard/telegram" variant="secondary">{t("Подключить Telegram")}</ButtonLink>}>
                 {t("Чтобы сразу узнавать об открытиях, звонках и геопозиции.")}

@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "cards": {
+            "card_checks": {
+                  Row: {
+                    "card_id": string,"completed_at": string | null,"fingerprint": string,"revision": string,"scanned_at": string | null,"started_at": string,"telegram": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"completed_at"?: string | null,"fingerprint": string,"revision"?: string,"scanned_at"?: string | null,"started_at"?: string,"telegram"?: string
+                  }
+                  Update: {
+                    "card_id"?: string,"completed_at"?: string | null,"fingerprint"?: string,"revision"?: string,"scanned_at"?: string | null,"started_at"?: string,"telegram"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "card_checks_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: true
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cards": {
                   Row: {
                     "birth_date": string | null,"birth_year": number | null,"bracelet_code": string,"bracelet_lost_since": string | null,"bracelet_notify_team": boolean,"communicator": (string)[],"consent_at": string | null,"created_at": string,"do_list": (string)[],"dont_list": (string)[],"id": string,"is_active": boolean,"last_notified_at": string | null,"medic_access": Database["public"]['Enums']["medic_access_mode"],"medications": string,"missing_since": string | null,"owner_id": string,"person_name": string,"photo_path": string | null,"photo_url": string | null,"pin_hash": string | null,"public_code": string,"public_fields": NonNullable<Json>,"rescue_meds": string,"seizure_timer_minutes": number | null,"summary": string,"updated_at": string,"weight_kg": number | null
                   }
