@@ -168,6 +168,14 @@ export interface Dictionary {
     title: string;
     hint: string;
     selection: string;
+    voice: {
+      onTap: string;
+      language: string;
+      speak: string;
+      stop: string;
+      unavailable: string;
+      ownerHint: string;
+    };
     remove: string;
     clear: string;
     show: string;

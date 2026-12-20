@@ -155,7 +155,7 @@ export function MedicOptionsSection({
 
       <fieldset className="space-y-2.5 border-t border-rule pt-5">
         <legend className="text-sm font-bold text-ink">{t("Картинки для общения")}</legend>
-        <p className="text-sm text-muted">{t("Крупные пиктограммы, которые человек может показать пальцем.")}</p>
+        <p className="text-sm text-muted">{labels.voice.ownerHint}</p>
         <div className="grid gap-2.5 min-[440px]:grid-cols-2 sm:grid-cols-3">
           {COMMUNICATOR_ITEMS.map((item) => (
             <label

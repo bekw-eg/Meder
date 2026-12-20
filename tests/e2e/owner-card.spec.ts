@@ -78,8 +78,12 @@ test("карточки владельца открываются по QR для 
         const assist = guest.getByRole("button", { name: "Помочь с общением" });
         await assist.click();
         const editor = guest.getByRole("dialog", { name: "Покажите, что нужно" });
+        await expect(editor.getByRole("switch", { name: /Meder Voice/ })).toBeChecked();
+        await editor.getByRole("combobox", { name: "Язык озвучки" }).selectOption("kk");
         await expect(editor.locator('button[aria-pressed="false"]')).toHaveText(["Слишком шумно", "Хочу выйти"]);
         await editor.getByRole("button", { name: "Слишком шумно", exact: true }).click();
+        await editor.getByRole("button", { name: "Стоп", exact: true }).click();
+        await editor.getByRole("combobox", { name: "Язык озвучки" }).selectOption("ru");
         await editor.getByRole("button", { name: "Хочу выйти", exact: true }).click();
         await editor.getByRole("button", { name: "Показать", exact: true }).click();
         await expect(guest.getByRole("dialog", { name: "Картинки для собеседника" }).getByRole("listitem"))

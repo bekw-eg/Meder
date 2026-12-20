@@ -12,13 +12,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CommunicatorPage() {
-  const { dict } = await getDict();
+  const { locale, dict } = await getDict();
 
   return (
     <>
       <SiteHeader action={null} />
       <Container as="main" id="main" size="small" className="flex-1 py-6">
-        <Communicator items={COMMUNICATOR_ITEMS} labels={dict.communicator} />
+        <Communicator locale={locale} items={COMMUNICATOR_ITEMS} labels={dict.communicator} />
       </Container>
     </>
   );
