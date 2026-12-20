@@ -28,9 +28,10 @@ test("готовность карточки и защита правок до и
     await page.getByRole("button", { name: "Войти", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     const readiness = page.locator(".card-readiness");
-    await readiness.locator("summary").click();
-    await expect(readiness).toContainText("2 из 4");
-    await readiness.getByRole("link", { name: /Контакт указан/ }).click();
+    await readiness.click();
+    await expect(page.getByText("QR активен")).toBeVisible();
+    await expect(page.getByText("Позвоните близким.")).toBeVisible();
+    await page.getByRole("link", { name: /Укажите верный номер/ }).click();
     await expect(page.locator("#card-part-3")).toHaveAttribute("open", "");
     const name = page.getByLabel("Имя человека", { exact: true });
     await name.fill("Несохранённое имя");
@@ -63,8 +64,8 @@ test("готовность карточки и защита правок до и
     await expect(page).toHaveURL(/saved=updated/);
     await page.getByRole("link", { name: "← Мои карточки", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await readiness.locator("summary").click();
-    await expect(readiness).toContainText("3 из 4");
+    await readiness.click();
+    await expect(page.getByRole("link", { name: /Основной номер.*Близкий/ })).toBeVisible();
     expect(unexpectedDialog).toBe(false);
   } finally {
     await admin.auth.admin.deleteUser(owner.user.id);
