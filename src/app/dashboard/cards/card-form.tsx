@@ -85,12 +85,14 @@ export function CardForm({
   initial,
   submitLabel,
   telegramLinked,
+  family = false,
 }: {
   action: Action;
   initial: CardFormInitial;
   submitLabel: string;
   /** Подключено ли хоть одно уведомление в Telegram (для экстренного доступа). */
   telegramLinked: boolean;
+  family?: boolean;
 }) {
   const t = useOwnerTranslator();
   const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
@@ -283,7 +285,7 @@ export function CardForm({
             />
           </Field>
 
-          <PhotoField
+          {!family && <PhotoField
             photoInputId={id("photo")}
             showPhotoId={id("showPhoto")}
             initialPhotoUrl={initial.photoUrl}
@@ -291,7 +293,7 @@ export function CardForm({
             monogram={monogram}
             serverError={errors.photo}
             onRemoveChange={setRemovePhoto}
-          />
+          />}
 
           <Field
             id={id("summary")}
@@ -340,7 +342,7 @@ export function CardForm({
               ) : null}
             </div>
 
-            <Field id={id("showBirthYear")} label={t("Видимость даты")}>
+            {!family && <Field id={id("showBirthYear")} label={t("Видимость даты")}>
               <label
                 htmlFor={id("showBirthYear")}
                 className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:border-muted"
@@ -354,7 +356,7 @@ export function CardForm({
                 />
                 <span>{t("Показывать всем по QR")}</span>
               </label>
-            </Field>
+            </Field>}
           </div>
         </section>
       </FormPart>
@@ -444,8 +446,9 @@ export function CardForm({
         />
       </FormPart>
 
-      <FormPart number={5} title={t("Доступ медика и инструменты")}>
+      <FormPart number={5} title={t(family ? "Инструменты и согласие" : "Доступ медика и инструменты")}>
         <MedicOptionsSection
+          family={family}
           id={id}
           hasPin={initial.hasPin}
           telegramLinked={telegramLinked}

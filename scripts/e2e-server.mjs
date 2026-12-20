@@ -37,7 +37,8 @@ const bot = createServer(async (request, response) => {
 bot.listen(botPort, "127.0.0.1");
 await once(bot, "listening");
 
-const child = spawn("npx", ["next", mode, "-p", port], {
+// Фиктивный токен планировщика действует только на тестовом сервере этого компьютера.
+const child = spawn("npx", ["next", mode, "-H", "127.0.0.1", "-p", port], {
   stdio: "inherit",
   shell: process.platform === "win32",
   env: {
@@ -52,7 +53,7 @@ const child = spawn("npx", ["next", mode, "-p", port], {
     TELEGRAM_BOT_TOKEN: "meder-e2e",
     TELEGRAM_BOT_USERNAME: "MederE2eBot",
     TELEGRAM_WEBHOOK_SECRET: "",
-    CRON_SECRET: "",
+    CRON_SECRET: "meder-e2e-local-cron",
   },
 });
 

@@ -94,6 +94,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
         <div className="mt-4 flex flex-wrap gap-3">
           <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">{t("QR, печать, перевыпуск")}</ButtonLink>
           <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">Meder ID</ButtonLink>
+          <ButtonLink href={`/dashboard/cards/${card.id}/family`} variant="secondary">Meder Family</ButtonLink>
           {mainActive(card) ? (
             <ButtonLink
               href={`/c/${card.public_code}`}

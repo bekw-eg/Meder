@@ -77,6 +77,8 @@ test("Meder Check проверяет новое открытие и подтве
     await button("Повторить отправку").click();
     await button("Да, сообщение пришло").click();
     await expect(page.getByText("Проверка пройдена")).toBeVisible();
+    await page.getByRole("link", { name: "Настроить напоминание о проверке" }).click();
+    await expect(page.locator("#check-interval")).toBeVisible();
     expect((await telegramRequests(request)).slice(before).filter(r => r.payload.chat_id === 990000099)).toHaveLength(2);
     await page.goto("/dashboard");
     await expect(page.locator(".card-readiness")).toContainText("Проверка пройдена");

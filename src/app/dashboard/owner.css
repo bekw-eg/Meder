@@ -93,7 +93,7 @@ html:has(.card-editor) { --scroll-room: 7rem; }
   .owner-settings form > .sticker-btn,
   .owner-settings .sticker-btn-primary, .qr-page .sticker-btn, .qr-page nav { width: 100%; }
   .owner-main:has(.dashboard-create) { padding-bottom: calc(var(--nav-height) + 6rem); }
-  .owner-main:not(:has(#rescue details)) .page-heading .dashboard-create {
+  .owner-main:not(:has(#rescue details, .family-inbox)) .page-heading .dashboard-create {
     position: fixed; bottom: calc(var(--nav-height) + .65rem); left: var(--gutter);
     width: calc(100% - 2 * var(--gutter)); z-index: 22;
     box-shadow: 0 5px 22px #143d3236, 0 0 0 .4rem var(--color-paper);

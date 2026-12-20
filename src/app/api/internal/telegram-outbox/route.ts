@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { noStoreJson } from "@/lib/http";
+import { queueFamilyReminders } from "@/lib/family-reminders";
 import { hitLimit } from "@/lib/rate-limit";
 import { sendMessage } from "@/lib/telegram/api";
 import { outboxAlertMessage, teamOutboxAlertMessage } from "@/lib/telegram/messages";
@@ -30,6 +31,10 @@ export async function GET(request: Request) {
   }
 
   try {
+    const remindersOk = await queueFamilyReminders().then(() => true).catch(() => {
+      console.error("[telegram-outbox] family reminders failed");
+      return false;
+    });
     const delivery = await deliverQueuedTelegram();
     // Сообщения команде о браслетах: сбой их очереди не должен ронять
     // повторы уведомлений родителям.
@@ -53,7 +58,7 @@ export async function GET(request: Request) {
       console.error("[telegram-outbox] team queue unhealthy", JSON.stringify(teamHealth));
       await alertTeamQueue(teamHealth);
     }
-    return noStoreJson({ ...delivery, team, health, teamHealth, healthy: parentsHealthy && teamHealthy });
+    return noStoreJson({ ...delivery, team, health, teamHealth, healthy: parentsHealthy && teamHealthy && remindersOk });
   } catch {
     console.error("[telegram-outbox] scheduled dispatch failed");
     return noStoreJson({ error: "unavailable" }, 503);
