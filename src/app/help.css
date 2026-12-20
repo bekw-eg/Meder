@@ -1,5 +1,13 @@
 html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: calc(13rem + var(--safe-bottom)); }
 .help-screen { flex: 1; padding-top: .75rem; }
+.help-screen .rescue-open { gap: .85rem; padding: .9rem 1rem; background: var(--color-accent-deep); }
+.rescue-dialog {
+  margin: auto; width: min(34rem, 100% - 1.5rem); max-height: calc(100dvh - 2rem);
+  border-radius: var(--radius-card); color: var(--color-ink); background: white;
+  overscroll-behavior: contain; scroll-padding-top: 5rem;
+}
+.rescue-dialog::backdrop { background: #102f2c88; }
+html:has(.rescue-dialog[open]) { overflow: hidden; }
 .help-top, .help-top a, .help-tools, .help-tools a, .demo-note {
   display: flex; align-items: center; gap: .6rem;
 }

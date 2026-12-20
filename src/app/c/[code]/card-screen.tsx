@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { Portrait } from "@/components/ui/illustrations";
 import { Logo } from "@/components/brand";
 import { CommunicatorDialog, CommunicatorTrigger } from "@/components/communicator";
+import { RescueVisitor } from "@/components/rescue/visitor";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ButtonLink } from "@/components/ui";
 import type { CardView, MedicAccessMode } from "@/lib/card-view";
@@ -146,6 +147,8 @@ export async function CardScreen({
             <SeizureTimer code={code} scanId={scanId} minutes={timerMinutes} labels={dict.seizure} demo={Boolean(demo)} />
           </div>
         ) : null}
+        <RescueVisitor key={code} code={code} scan={scanId} token={locationToken ?? null} locale={locale}
+          demo={Boolean(demo || ownerPreview)} />
         {([["do", t.doTitle, view.doList], ["dont", t.dontTitle, view.dontList]] as const).map(
           ([id, title, items]) => items.length > 0 && (
             <Card key={id} as="section" aria-labelledby={id} className={`guidance guidance-${id}`}>

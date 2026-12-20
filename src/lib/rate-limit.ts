@@ -9,6 +9,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * record_card_scan после проверки повтора браузера.
  */
 export const LIMITS = {
+  rescue: { max: 3, windowS: 30 * 60 },
+  rescueCard: { max: 12, windowS: 30 * 60 },
   /** «Я медик» в экстренном режиме с одного клиента. */
   emergency: { max: 6, windowS: 10 * 60 },
   /** Отметки звонков с одного клиента. */

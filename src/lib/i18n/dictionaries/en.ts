@@ -368,6 +368,7 @@ export const en: Dictionary = {
       {
         title: "How long we keep data",
         paragraphs: [
+          "In Meder Rescue, the sender in their browser and the card owner can see the conversation. The first message and optional location may also reach the owner and their Telegram recipients. The chat is available for 30 minutes from the first message. Expired requests are removed from the main table every five minutes. Copies received in Telegram remain there.",
           "The card and access log are kept until you delete them. An hourly job removes coordinates and their accuracy after 30 days. Counter records older than a day are cleared during some requests to the counter, so they may be kept longer. Records of undelivered Telegram notifications (who and why, without the message text) are kept for 30 days. Encrypted database backups are kept for 30 days: after deletion, data remains in them until that period ends.",
         ],
       },

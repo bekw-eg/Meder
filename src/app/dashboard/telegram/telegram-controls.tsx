@@ -2,7 +2,8 @@
 
 import { Illustration } from "@/components/ui/illustrations";
 import { Card } from "@/components/ui/surfaces";
-import { useOwnerTranslator } from "@/lib/i18n/owner-locale";
+import { useOwnerLocale, useOwnerTranslator } from "@/lib/i18n/owner-locale";
+import { rescueText } from "@/lib/rescue-text";
 import { useActionState, useState, useTransition } from "react";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
 import { LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n";
@@ -10,6 +11,7 @@ import { formatAstana } from "@/lib/time";
 import {
   createLinkCode,
   createRecipientInvite,
+  promoteRecipient,
   removeRecipient,
   saveTelegramPreferences,
   type InviteState,
@@ -116,6 +118,8 @@ export function Recipients({
   const t = useOwnerTranslator();
   const [state, action, pending] = useActionState<InviteState, FormData>(createRecipientInvite, {});
   const [removing, startRemove] = useTransition();
+  const rescue = rescueText(useOwnerLocale());
+  const [orderError, setOrderError] = useState(false);
   const link = state.code ? `https://t.me/${botUsername}?start=${state.code}` : null;
 
   return (
@@ -123,14 +127,21 @@ export function Recipients({
       <h2 id="recipients-title" className="font-display text-xl text-ink">{t("Дополнительные получатели")}</h2>
       <p className="text-sm font-medium text-muted">{t("Второй родитель, бабушка или учитель — до") + " "}{max}{" " + t("человек.")}</p>
 
+      <p className="text-sm text-muted">{rescue("ordering")}</p>
+      {orderError && <Alert>{rescue("unavailable")}</Alert>}
       {recipients.length > 0 ? (
         <ul className="space-y-2.5">
-          {recipients.map((r) => (
+          {recipients.map((r, index) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-rule p-3.5">
               <span className="min-w-0 break-words">
-                <span className="font-bold text-ink">{r.label}</span>
+                <span className="font-bold text-ink">{index + 1}. {r.label}</span>
                 <span className="block text-sm font-medium text-muted">{t("с") + " "}{formatAstana(r.createdAt)}</span>
               </span>
+              {index > 0 && <Button type="button" variant="secondary" disabled={removing}
+                aria-label={`${rescue("promote")} · ${r.label}`}
+                onClick={() => startRemove(async () => setOrderError(!await promoteRecipient(r.id)))}>
+                {rescue("promote")}
+              </Button>}
               <Button
                 type="button"
                 variant="dangerOutline"

@@ -111,7 +111,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name"?: string | null,"id": string,"notification_locale": string,"public_scan_sound": boolean,"telegram_chat_id"?: number | null
+                    "created_at"?: string,"display_name"?: string | null,"id": string,"notification_locale"?: string,"public_scan_sound"?: boolean,"telegram_chat_id"?: number | null
                   }
                   Update: {
                     "created_at"?: string,"display_name"?: string | null,"id"?: string,"notification_locale"?: string,"public_scan_sound"?: boolean,"telegram_chat_id"?: number | null
@@ -130,6 +130,26 @@ isOneToOne: false
                     "hit_at"?: string,"id"?: never,"key"?: string
                   }
                   Relationships: [
+                  ]
+                },"rescue_incidents": {
+                  Row: {
+                    "acknowledged_at": string | null,"bracelet": boolean,"card_id": string,"closed_at": string | null,"expires_at": string,"geo": Json | null,"id": string,"leaving_at": string | null,"messages": NonNullable<Json>,"notified_count": number,"session_hash": string,"started_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acknowledged_at"?: string | null,"bracelet": boolean,"card_id": string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id": string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash": string,"started_at"?: string
+                  }
+                  Update: {
+                    "acknowledged_at"?: string | null,"bracelet"?: boolean,"card_id"?: string,"closed_at"?: string | null,"expires_at"?: string,"geo"?: Json | null,"id"?: string,"leaving_at"?: string | null,"messages"?: NonNullable<Json>,"notified_count"?: number,"session_hash"?: string,"started_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rescue_incidents_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"scan_log": {
                   Row: {
@@ -213,14 +233,14 @@ isOneToOne: false
                   ]
                 },"telegram_recipients": {
                   Row: {
-                    "chat_id": number,"created_at": string,"id": string,"label": string,"owner_id": string
+                    "chat_id": number,"created_at": string,"id": string,"label": string,"owner_id": string,"rescue_priority": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "chat_id": number,"created_at"?: string,"id"?: string,"label": string,"owner_id": string
+                    "chat_id": number,"created_at"?: string,"id"?: string,"label": string,"owner_id": string,"rescue_priority"?: string | null
                   }
                   Update: {
-                    "chat_id"?: number,"created_at"?: string,"id"?: string,"label"?: string,"owner_id"?: string
+                    "chat_id"?: number,"created_at"?: string,"id"?: string,"label"?: string,"owner_id"?: string,"rescue_priority"?: string | null
                   }
                   Relationships: [
                     {
@@ -329,6 +349,9 @@ isOneToOne: false
                            },
 "replace_card_details":
 { Args: { "p_card_id": string,"p_contacts": Json,"p_flags": Json }; Returns: undefined
+                           },
+"rescue_command":
+{ Args: { "p_actor": Json,"p_input": Json,"p_jobs": Json }; Returns: Json
                            },
 "save_card":
 { Args: { "p_card_id"?: string,"p_contacts": Json,"p_expected_updated_at"?: string,"p_flags": Json,"p_values": Json }; Returns: string
