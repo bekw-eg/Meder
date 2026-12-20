@@ -420,6 +420,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"claim_telegram_tick":
+{ Args: { "p_ticket": string }; Returns: boolean
+                           },
 "drop_blocked_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
                            },
@@ -495,6 +498,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "failures_last_hour": number,"oldest_pending_s": number,"pending": number
             }[]
+                           },
+"telegram_tick_healthy":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "try_pin_attempt":
 { Args: { "p_card_id": string,"p_max"?: number,"p_window"?: string }; Returns: boolean

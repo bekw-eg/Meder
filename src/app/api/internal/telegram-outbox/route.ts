@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { noStoreJson } from "@/lib/http";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { queueFamilyReminders } from "@/lib/family-reminders";
 import { hitLimit } from "@/lib/rate-limit";
 import { sendMessage } from "@/lib/telegram/api";
@@ -11,8 +12,8 @@ import { telegramIconUrl } from "@/lib/telegram/icons";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/internal/telegram-outbox — повторная отправка очереди (GitHub Actions
- * раз в 5 минут) и проверка её состояния. healthy: false — очередь стоит
+ * GET /api/internal/telegram-outbox — повторная отправка очереди через Supabase Cron
+ * и резервный запуск из GitHub Actions. healthy: false — очередь стоит
  * дольше 15 минут или за час были недоставленные уведомления по нашей вине.
  * Тогда планировщик помечает запуск красным, а команде (TELEGRAM_ALERT_CHAT_ID)
  * уходит не больше одного предупреждения в час.
@@ -26,11 +27,16 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const expected = Buffer.from(secret ? `Bearer ${secret}` : "");
   const received = Buffer.from(request.headers.get("authorization") ?? "");
-  if (!secret || expected.length !== received.length || !timingSafeEqual(expected, received)) {
-    return noStoreJson({ error: "unauthorized" }, 401);
-  }
+  const fallback = !!secret && expected.length === received.length && timingSafeEqual(expected, received);
 
   try {
+    if (!fallback) {
+      const ticket = request.headers.get("x-meder-tick") ?? "";
+      if (!/^[0-9a-f]{64}$/.test(ticket)) return noStoreJson({ error: "unauthorized" }, 401);
+      const { data, error } = await createAdminClient().rpc("claim_telegram_tick", { p_ticket: ticket });
+      if (error) throw new Error("scheduler unavailable");
+      if (!data) return noStoreJson({ error: "unauthorized" }, 401);
+    }
     const remindersOk = await queueFamilyReminders().then(() => true).catch(() => {
       console.error("[telegram-outbox] family reminders failed");
       return false;
@@ -58,7 +64,10 @@ export async function GET(request: Request) {
       console.error("[telegram-outbox] team queue unhealthy", JSON.stringify(teamHealth));
       await alertTeamQueue(teamHealth);
     }
-    return noStoreJson({ ...delivery, team, health, teamHealth, healthy: parentsHealthy && teamHealthy && remindersOk });
+    const monitor = fallback && request.headers.get("x-meder-monitor") === "1";
+    const schedulerOk = !monitor || (await createAdminClient().rpc("telegram_tick_healthy")).data === true;
+    return noStoreJson({ ...delivery, team, health, teamHealth, ...(monitor && { schedulerOk }),
+      healthy: parentsHealthy && teamHealthy && remindersOk && schedulerOk });
   } catch {
     console.error("[telegram-outbox] scheduled dispatch failed");
     return noStoreJson({ error: "unavailable" }, 503);

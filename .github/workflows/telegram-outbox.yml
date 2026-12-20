@@ -1,28 +1,6 @@
-# Повторная отправка уведомлений Telegram из очереди telegram_outbox.
-#
-# Первая попытка идёт сразу из after() в роуте. Если Telegram или сеть
-# недоступны, задание остаётся в очереди, и этот планировщик забирает его.
-# Cron Vercel на бесплатном тарифе срабатывает не чаще раза в сутки, поэтому
-# используется GitHub Actions. Минимальный интервал здесь 5 минут, и GitHub
-# может запускать его с опозданием. Срок жизни задания (30 минут, миграция
-# 20261212000100) рассчитан на 2+ повтора даже при задержке запуска.
-#
-# Нужны секреты репозитория (Settings → Secrets and variables → Actions):
-#   SITE_URL    — адрес боевого сайта без «/» в конце;
-#   CRON_SECRET — то же значение, что в переменной CRON_SECRET в Vercel Production.
-# Необязательный, но рекомендуемый:
-#   HEALTHCHECK_URL — адрес проверки во внешнем сервисе (например, healthchecks.io,
-#   период 5 минут, запас 15). Успешный запуск пингует его, сбой — пингует /fail.
-#   Если GitHub задержит или отключит расписание (60 дней без коммитов в
-#   публичном репозитории), пинги прекратятся и сервис сам пришлёт тревогу —
-#   этого GitHub Actions сам о себе сообщить не может.
-#
-# Запуск красный, если роут ответил ошибкой ИЛИ очередь нездорова (healthy:
-# false — задание ждёт дольше 15 минут или за час были недоставленные по вине
-# системы). Проверяются обе очереди: уведомления родителям (health) и сообщения
-# команде о браслетах (teamHealth). Предупреждение команде в Telegram шлёт сам
-# роут (TELEGRAM_ALERT_CHAT_ID); если бот удалён из чата команды, тревогу
-# присылает только HEALTHCHECK_URL.
+# Резервный запуск. Основной таймер работает в Supabase Cron независимо от Actions.
+# Маршрут также сообщает, был ли успешный ответ основному таймеру за 12 минут.
+# SITE_URL и CRON_SECRET заданы в Actions, HEALTHCHECK_URL необязателен.
 name: Telegram outbox
 
 on:
@@ -57,14 +35,17 @@ jobs:
             ping /fail
             exit 1
           fi
-          if ! body=$(curl --fail --silent --show-error             --connect-timeout 10 --max-time 60             --retry 2 --retry-delay 5 --retry-all-errors             -H "Authorization: Bearer $CRON_SECRET"             "${SITE_URL%/}/api/internal/telegram-outbox"); then
+          if ! body=$(curl --fail --silent --show-error \
+              --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 5 --retry-all-errors \
+              -H "Authorization: Bearer $CRON_SECRET" -H "X-Meder-Monitor: 1" \
+              "${SITE_URL%/}/api/internal/telegram-outbox"); then
             echo "::error::Telegram outbox route failed"
             ping /fail
             exit 1
           fi
-          echo "$body"
-          if [ "$(echo "$body" | jq -r '.healthy')" = "false" ]; then
-            echo "::error::Telegram outbox is unhealthy: $(echo "$body" | jq -c '{health, teamHealth}')"
+          if ! jq -e '.healthy == true and .schedulerOk == true' <<<"$body" >/dev/null; then
+            echo "::error::Queue or database scheduler unhealthy"
+            jq '{schedulerOk, health, teamHealth}' <<<"$body" || true
             ping /fail
             exit 1
           fi

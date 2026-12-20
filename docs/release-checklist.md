@@ -45,46 +45,18 @@
 
 - [ ] Вебхук зарегистрирован: `node --env-file=.env.local scripts/telegram-set-webhook.mjs`.
 - [ ] Привязка из кабинета работает, тестовое сообщение приходит.
-- [ ] Повторная отправка Telegram настроена. Первая попытка идёт сразу из
-  `after()`, повторы делает GitHub Actions: `.github/workflows/telegram-outbox.yml`
-  раз в 5 минут (минимум GitHub, запуски могут опаздывать) вызывает
-  `GET /api/internal/telegram-outbox` с заголовком `Authorization: Bearer <CRON_SECRET>`.
-  Cron Vercel не используется: на бесплатном тарифе он срабатывает раз в сутки.
-  Задание в очереди живёт 30 минут (до 5 попыток), этого хватает минимум на
-  2 повтора даже при опоздании запусков на 5 минут.
-  - Сгенерировать секрет: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
-  - Vercel → Project → Settings → Environment Variables: `CRON_SECRET`, тип
-    Secret, только **Production**. После добавления — Redeploy.
-  - GitHub → репозиторий → Settings → Secrets and variables → Actions →
-    New repository secret: `CRON_SECRET` (то же значение) и `SITE_URL` (боевой
-    адрес без «/» в конце, тот же, что `NEXT_PUBLIC_SITE_URL`).
-  - Проверка вручную (подставить свой адрес):
-    `curl -i <сайт>/api/internal/telegram-outbox` → **401**;
-    `curl -i -H "Authorization: Bearer <CRON_SECRET>" <сайт>/api/internal/telegram-outbox`
-    → **200** и `{"attempted":…,"delivered":…}`.
-  - GitHub → Actions → «Telegram outbox» → Run workflow: запуск зелёный.
-    Красный запуск означает 401 (секреты не совпадают), 503 (сбой Supabase)
-    или пустой секрет.
-  - Расписание работает только из ветки `main`. В публичном репозитории GitHub
-    отключает расписание после 60 дней без коммитов — включить его заново на
-    вкладке Actions.
-- [ ] Мониторинг очереди:
-  - healthchecks.io (бесплатно) → новая проверка, период 5 минут, запас 15 минут,
-    уведомления в Telegram или на почту команды. Её адрес — секрет репозитория
-    `HEALTHCHECK_URL`. Если GitHub задержит или отключит расписание, пинги
-    прекратятся и сервис пришлёт тревогу;
-  - роут планировщика отвечает `healthy: false`, если задание ждёт дольше
-    15 минут или за час были недоставленные по вине системы: запуск красный,
-    healthchecks получает `/fail`, в `TELEGRAM_ALERT_CHAT_ID` уходит предупреждение;
-  - недоставленные уведомления видит и владелец: предупреждение в кабинете.
-  - очередь сообщений команде о потерянных браслетах (`team_outbox`) проверяется
-    тем же запуском (`teamHealth` в ответе): ждёт дольше 15 минут или за час был
-    сбой (бот удалён из чата команды, сутки без доставки) — запуск красный и
-    отдельное предупреждение в `TELEGRAM_ALERT_CHAT_ID`. Если удалён сам бот,
-    это предупреждение не дойдёт, тревогу пришлёт healthchecks.io — поэтому
-    уведомления healthchecks должны идти не только в чат команды (например, на почту).
-  При тревоге проверить запуски «Telegram outbox», состояние Supabase и
-  вебхука (`getWebhookInfo`).
+- [ ] Применить миграцию `20261220000100_telegram_scheduler.sql`. После деплоя маршрута включить на боевой базе `npx supabase db query --remote --file supabase/ops/enable-telegram.sql --yes`. На локальной базе и при восстановлении таймер не включать.
+- [ ] Supabase Cron раз в минуту проверяет обе очереди и напоминания Family. Если есть работа или предыдущая проверка не удалась, `pg_net` вызывает `https://meder.kz/api/internal/telegram-outbox`. При простое он проверяет здоровье раз в пять минут. Первый вызов после события по-прежнему выполняет приложение.
+- [ ] Проверить последние вызовы через SQL Editor. В течение минуты после отправки HTTP-статус может быть пустым. Нормальный результат — статус 200, заполненное поле `claimed_at` и `healthy = true`. Срок хранения семи дней. В журнале нет текста сообщения и открытого ключа.
+
+  ```sql
+  select sent_at, claimed_at, http_status, healthy
+  from meder_ops.telegram_ticks order by sent_at desc limit 10;
+  ```
+
+- [ ] При смене домена обновить точный URL в функции `meder_ops.telegram_tick`. Чтобы остановить вызовы, выполнить `select cron.unschedule('meder-telegram-minute')`.
+- [ ] Резервная отправка и контроль идут через GitHub Actions → Telegram outbox. В Actions указаны `SITE_URL` и такой же `CRON_SECRET`, как в Vercel Production. Вызов обрабатывает обе очереди даже при остановке основного таймера. Запуск помечается ошибкой, если за последние 12 минут нет успешного ответа основному таймеру или есть проблемы с очередями. Интервалы GitHub могут быть большими.
+- [ ] Для внешнего контроля добавить `HEALTHCHECK_URL` в GitHub Actions. Сбой доставки за последний час или ожидание дольше 15 минут отмечаются и в проверке здоровья. Предупреждение в `TELEGRAM_ALERT_CHAT_ID` ограничено одним за час для каждой очереди.
 - [ ] Смена ключа очереди: новый `TELEGRAM_OUTBOX_KEY`, прежний — в
   `TELEGRAM_OUTBOX_KEY_PREVIOUS`, Redeploy; через 30 минут удалить `_PREVIOUS`.
 
