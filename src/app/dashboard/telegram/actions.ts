@@ -123,6 +123,16 @@ export async function createRecipientInvite(_prev: InviteState, formData: FormDa
   return { code, label, expiresAt };
 }
 
+export async function promoteRecipient(id: string): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const { user } = await requireUser();
+  const { error } = await createAdminClient().from("telegram_recipients")
+    .update({ rescue_priority: new Date().toISOString() })
+    .eq("owner_id", user.id).eq("id", id).select("id").single();
+  if (!error) revalidatePath("/dashboard/telegram");
+  return !error;
+}
+
 export async function removeRecipient(id: string): Promise<void> {
   if (!isUuid(id)) return;
   const { supabase } = await requireUser();

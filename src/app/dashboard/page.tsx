@@ -2,6 +2,7 @@ import { Grid, PageHeader, Stack } from "@/components/layout";
 import { Badge, Card, EmptyState } from "@/components/ui/surfaces";
 import { Illustration } from "@/components/ui/illustrations";
 import { Icon } from "@/components/ui/icon";
+import { RescueInbox } from "@/components/rescue/inbox";
 import { getOwnerTranslator } from "@/lib/i18n/server";
 import { Alert, ButtonLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -49,6 +50,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {params.password === "changed" ? <Alert tone="success">{t("Пароль изменён.")}</Alert> : null}
 
       <UndeliveredNotice supabase={supabase} />
+      {hasCards && <RescueInbox target={typeof params.rescue === "string" ? params.rescue : undefined} />}
 
       <section aria-labelledby="cards-title">
         <Stack>

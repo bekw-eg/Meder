@@ -17,7 +17,8 @@ export default async function TelegramPage() {
   const [{ supabase, user }, t] = await Promise.all([requireUser(), getOwnerTranslator()]);
   const [{ data: profile }, { data: recipients }] = await Promise.all([
     supabase.from("profiles").select("telegram_chat_id, notification_locale, public_scan_sound").eq("id", user.id).maybeSingle(),
-    supabase.from("telegram_recipients").select("id, label, created_at").order("created_at"),
+    supabase.from("telegram_recipients").select("id, label, created_at, rescue_priority")
+      .order("rescue_priority", { ascending: false, nullsFirst: false }).order("created_at").order("id"),
   ]);
 
   const configured = isTelegramConfigured() && Boolean(botUsername());
