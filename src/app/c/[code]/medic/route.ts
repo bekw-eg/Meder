@@ -62,7 +62,9 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/medic"
   // Владелец, проверяющий свой ПИН, — не сканирование.
   const isOwner = (await currentUserIdIfSignedIn()) === loaded.ownerId;
   if (!isOwner) {
-    await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")));
+    await logScan(loaded.card.id, "medic", shortUserAgent(request.headers.get("user-agent")), {
+      carrierRevision: loaded.carrierRevision,
+    });
     after(() =>
       notifyScan({
         cardId: loaded.card.id,

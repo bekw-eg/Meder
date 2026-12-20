@@ -4,6 +4,7 @@ import { reviewCard } from "@/lib/meder-check";
 const card: Parameters<typeof reviewCard>[0] = {
   id: "one", summary: "Позвоните близким", is_active: true, updated_at: "v1",
   medic_access: "pin", pin_hash: "hash", card_checks: null,
+  card_carriers: [{ kind: "main", enabled: true, revision: "original" }],
   contacts: [
     { priority: 2, name: "Б", phone: "8 (700) 000-00-01" },
     { priority: 1, name: "А", phone: "+7 700 000 00 01" },
@@ -37,6 +38,12 @@ describe("Meder Check", () => {
       completed_at: "end", revision: "rev", telegram: "received",
     } };
     expect(reviewCard(saved, [1, 2]).view.step).toBe(4);
+    const main = card.card_carriers[0];
+    const extra = { kind: "extra", enabled: true, revision: "pack" };
+    expect(reviewCard({ ...saved, card_carriers: [main, extra] }, [1, 2]).view.step).toBe(4);
+    expect(reviewCard({ ...saved, card_carriers: [{ ...main, enabled: false }, extra] }, [1, 2]).view)
+      .toMatchObject({ step: 1, mainDisabled: true, ready: false });
+    expect(reviewCard({ ...saved, card_carriers: [{ ...main, revision: "new" }, extra] }, [1, 2]).view.step).toBe(1);
     expect(reviewCard(saved, [2]).view).toMatchObject({ step: 3, completed: null, telegram: "pending" });
     expect(reviewCard({ ...saved, updated_at: "v2" }, [1, 2]).view.step).toBe(1);
     expect(reviewCard({ ...saved, contacts: card.contacts.slice(1) }, [1, 2]).view.step).toBe(1);

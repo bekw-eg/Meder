@@ -44,6 +44,7 @@ export function BraceletControls({
   teamNotified,
   link,
   qrActive,
+  disabledReason,
   touches,
 }: {
   cardId: string;
@@ -60,6 +61,7 @@ export function BraceletControls({
   /** Ссылка, записанная на NFC-метку браслета. */
   link: string;
   qrActive: boolean;
+  disabledReason: string | null;
   touches: BraceletTouches;
 }) {
   const t = useOwnerTranslator();
@@ -70,10 +72,12 @@ export function BraceletControls({
   const lost = state !== "ok" && lostSince !== null && blockAt !== null;
 
   const title =
+    disabledReason ? t("Носитель отключён") :
     state === "ok" ? t("Браслет работает") :
     state === "pending" ? t("Браслет потерян") :
     t("Браслет заблокирован");
   const lead =
+    disabledReason ? disabledReason :
     state === "ok" ? t("Браслет при владельце: по его ссылке открывается карточка.") :
     state === "pending" ? t("Пока браслет открывает карточку — на случай, если он на человеке. О каждом касании приходит срочное уведомление. Наклейка с QR работает как раньше.") :
     t("По ссылке браслета открывается заглушка без данных, а о каждом касании приходит уведомление. Наклейка с QR работает как раньше.");
@@ -109,7 +113,7 @@ export function BraceletControls({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h3 className="font-display text-xl text-ink">{title}</h3>
-            {state === "pending" ? (
+            {disabledReason ? null : state === "pending" ? (
               <span className="sticker-badge badge-warning tabular-nums">
                 {t("Блокировка через")} <BraceletCountdown compact remainingMs={remainingMs} />
               </span>
@@ -140,7 +144,7 @@ export function BraceletControls({
           <Button type="button" disabled={busy} onClick={() => startTransition(() => setBraceletLost(cardId, false))}>
             {busy ? t("Сохраняем…") : t("Браслет нашёлся")}
           </Button>
-        ) : confirm === "lost" ? (
+        ) : disabledReason ? null : confirm === "lost" ? (
           <div role="group" aria-label={t("Подтверждение")} className="space-y-3 rounded-2xl bg-paper p-4">
             <p className="text-sm font-semibold text-ink">{t("Через 30 минут по ссылке браслета перестанут открываться данные карточки, если вы не нажмёте «Браслет нашёлся». Наклейка с QR продолжит работать.")}</p>
             {teamAvailable ? (
@@ -181,9 +185,9 @@ export function BraceletControls({
           <div className="px-4 pb-4">
             <dl>
               <Row label={t("Статус")}>
-                {state === "ok" ? t("Работает: открывает карточку") :
+                {disabledReason ?? (state === "ok" ? t("Работает: открывает карточку") :
                   state === "pending" ? t("Потерян, но пока открывает карточку") :
-                  t("Заблокирован: открывает заглушку без данных")}
+                  t("Заблокирован: открывает заглушку без данных"))}
               </Row>
               {lost ? (
                 <>

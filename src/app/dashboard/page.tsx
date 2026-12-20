@@ -1,4 +1,5 @@
 import { Grid, PageHeader, Stack } from "@/components/layout";
+import { mainActive } from "@/lib/carriers";
 import { Badge, Card, EmptyState } from "@/components/ui/surfaces";
 import { Illustration } from "@/components/ui/illustrations";
 import { Icon } from "@/components/ui/icon";
@@ -28,7 +29,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .order("created_at", { ascending: true }),
     supabase
       .from("scan_log")
-      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, user_agent_short, cards (person_name)")
+      .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, carrier_kind, carrier_label, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
     checkRecipients(user.id).catch(() => []),
@@ -68,9 +69,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       <span aria-hidden className="identity-initial font-display">{Array.from(card.person_name)[0]}</span>
                       <div>
                         <h2 className="font-display text-xl">{card.person_name}</h2>
-                        <Badge className="mt-2" tone={card.is_active ? "success" : "warning"}>
+                        <Badge className="mt-2" tone={mainActive(card) ? "success" : "warning"}>
                           <Icon name="qr" className="size-4" />
-                          {card.is_active ? t("QR активен") : t("QR отключён")}
+                          {!card.is_active ? t("Карточка отключена") : mainActive(card) ? t("QR активен") : t("Основной QR отключён")}
                         </Badge>
                         {card.bracelet_lost_since ? (
                           <Badge className="mt-2 ml-2" tone="warning">
@@ -93,7 +94,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary">
                         <Icon name="qr" />{t("QR и печать")}
                       </ButtonLink>
-                      {card.is_active && (
+                      <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">
+                        <Icon name="tag" />Meder ID · {card.card_carriers.length}
+                      </ButtonLink>
+                      {mainActive(card) && (
                         <ButtonLink href={`/c/${card.public_code}`} target="_blank" variant="ghost">
                           <Icon name="eye" />{t("Как видят по QR")}
                         </ButtonLink>

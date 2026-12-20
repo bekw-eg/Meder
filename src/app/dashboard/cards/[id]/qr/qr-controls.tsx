@@ -39,11 +39,11 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
       </div>
 
       <div className="sticker-card p-5">
-        <h3 className="font-display text-lg text-ink">{isActive ? t("Временно отключить QR") : t("Включить QR")}</h3>
+        <h3 className="font-display text-lg text-ink">{isActive ? t("Отключить всю карточку") : t("Включить карточку")}</h3>
         <p className="mt-1.5 text-sm font-medium text-muted">
           {isActive
-            ? t("Карточка не откроется, пока не включите снова.")
-            : t("Карточка снова будет открываться по текущему коду.")}
+            ? t("Все QR-коды и NFC-метки перестанут открывать карточку. Для одной вещи используйте Meder ID.")
+            : t("Заработают только те носители, которые включены в Meder ID.")}
         </p>
         <div className="mt-4">
           {isActive ? (
@@ -60,11 +60,11 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>{t("Отмена")}</Button>
               </div>
             ) : (
-              <Button type="button" variant="dangerOutline" onClick={() => setConfirm("revoke")}>{t("Отключить QR…")}</Button>
+              <Button type="button" variant="dangerOutline" onClick={() => setConfirm("revoke")}>{t("Отключить всю карточку")}</Button>
             )
           ) : (
             <Button type="button" disabled={busy} onClick={() => startTransition(() => setCardActive(cardId, true))}>
-              {busy ? t("Включаем…") : t("Включить QR")}
+              {busy ? t("Включаем…") : t("Включить карточку")}
             </Button>
           )}
         </div>

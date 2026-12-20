@@ -5,6 +5,7 @@ import { getOwnerTranslator } from "@/lib/i18n/server";
 import type { ScanAccessLevel } from "@/lib/card-view";
 import { formatDuration } from "@/lib/seizure";
 import { formatAstana } from "@/lib/time";
+import { carrierName } from "@/lib/carriers";
 
 export interface ScanRow {
   id: string;
@@ -20,6 +21,8 @@ export interface ScanRow {
   seizure_duration_s?: number | null;
   user_agent_short: string | null;
   via?: string | null;
+  carrier_kind?: string | null;
+  carrier_label?: string | null;
   cardName?: string;
 }
 
@@ -51,6 +54,11 @@ export async function ScanLog({ rows, showCard = false, qrHref }: { rows: ScanRo
               <td data-label={t("Когда (Астана)")} className="whitespace-nowrap px-4 py-3 font-semibold">{formatAstana(row.scanned_at)}</td>
               {showCard ? <td data-label={t("Карточка")} className="px-4 py-3 font-bold">{row.cardName}</td> : null}
               <td data-label={t("Доступ")} className="px-4 py-3">
+                {row.carrier_kind && (
+                  <span className="mb-1 block font-bold text-accent-deep [overflow-wrap:anywhere]">
+                    {carrierName(row.carrier_kind, row.carrier_label, t)}{row.via === "qr" && " · QR"}
+                  </span>
+                )}
                 {row.access_level === "emergency" ? (
                   <span className="inline-flex rounded-full border border-danger bg-danger-soft px-2.5 py-0.5 text-xs font-extrabold text-danger-strong">{t("экстренный доступ")}</span>
                 ) : row.access_level === "medic" ? (

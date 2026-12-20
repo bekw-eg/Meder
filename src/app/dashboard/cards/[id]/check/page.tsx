@@ -19,7 +19,7 @@ export default async function CheckPage({ params }: PageProps<"/dashboard/cards/
         <h1 className="font-display text-3xl">Meder Check</h1>
         <p className="font-semibold text-muted [overflow-wrap:anywhere]">{card.person_name}</p>
       </div>
-      <CheckFlow key={view.token} id={card.id} view={view} active={card.is_active}
+      <CheckFlow key={view.token} id={card.id} view={view} active={card.is_active && !view.mainDisabled}
         summary={card.summary} code={card.public_code} lost={Boolean(card.bracelet_lost_since)} />
     </div>
   );

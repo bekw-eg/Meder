@@ -62,6 +62,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
     .update(patch)
     .eq("id", scanId)
     .eq("card_id", loaded.card.id)
+    .eq("carrier_revision", loaded.carrierRevision)
     .eq("scan_session_hash", sessionHash)
     .gte("scanned_at", new Date(nowMs - SCAN_TTL_MS).toISOString());
   if (event === "start") {

@@ -15,7 +15,8 @@ export async function getOwnCardForQr(cardId: string) {
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("cards")
-    .select("id, person_name, public_code, is_active, bracelet_code, bracelet_lost_since, bracelet_notify_team, contacts (name, phone, priority)")
+    .select("id, person_name, public_code, is_active, bracelet_code, bracelet_lost_since, bracelet_notify_team, contacts (name, phone, priority), card_carriers(id, kind, label, code, enabled, revision, created_at, updated_at)")
+    .order("created_at", { referencedTable: "card_carriers" })
     .eq("id", cardId)
     .maybeSingle();
   return data;
@@ -30,9 +31,11 @@ export async function getBraceletTouches(cardId: string, lostSince: string | nul
   const { supabase } = await requireUser();
   const [last, sinceLost] = await Promise.all([
     supabase.from("scan_log").select("scanned_at").eq("card_id", cardId).eq("via", "nfc")
+      .or("carrier_kind.is.null,carrier_kind.neq.extra")
       .order("scanned_at", { ascending: false }).limit(1).maybeSingle(),
     lostSince
       ? supabase.from("scan_log").select("id", { count: "exact", head: true }).eq("card_id", cardId).eq("via", "nfc").gte("scanned_at", lostSince)
+          .or("carrier_kind.is.null,carrier_kind.neq.extra")
       : null,
   ]);
   return {

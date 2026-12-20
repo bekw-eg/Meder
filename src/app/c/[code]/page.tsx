@@ -28,7 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CardPage({ params, searchParams }: PageProps<"/c/[code]">) {
   const { code } = await params;
-  const requestedVia = parseScanVia((await searchParams).src);
+  const { src } = await searchParams;
+  const requestedVia = parseScanVia(src);
   // Не оборачивать маршрут в loading.tsx: нужен настоящий 404, а памятка
   // и телефонные ссылки должны быть видны даже без JavaScript.
   const found = await lookupCardCode(code, requestedVia);
@@ -43,6 +44,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
     if (!isOwnerPreview && !isLikelyBot(ua)) {
       const client = clientKey(requestHeaders);
       const logged = await logScan(bracelet.cardId, "public", shortUserAgent(ua), {
+        carrierRevision: bracelet.carrierRevision,
         via: "nfc",
         rateKey: client,
         sessionHash: scanSessionHash(requestHeaders),
@@ -54,7 +56,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
 
   const { loaded, pendingLost } = found;
   // Код браслета записывают только на NFC-метку.
-  const via = found.viaBracelet ? "nfc" : requestedVia;
+  const via = found.viaBracelet && src !== "qr" ? "nfc" : requestedVia;
 
   // Владелец смотрит свою карточку — это предпросмотр, не сканирование.
   const isOwnerPreview = (await currentUserIdIfSignedIn()) === loaded.ownerId;
@@ -65,6 +67,7 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
   if (canLogScan) {
     const client = clientKey(requestHeaders);
     const logged = await logScan(loaded.card.id, "public", shortUserAgent(ua), {
+      carrierRevision: loaded.carrierRevision,
       via,
       rateKey: client,
       sessionHash,
