@@ -434,6 +434,9 @@ isOneToOne: false
 "edit_family_card":
 { Args: { "p_actor": string,"p_contacts": Json,"p_flags": Json,"p_id": string,"p_revision": string,"p_values": Json,"p_version": string }; Returns: string
                            },
+"encrypted_backup":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "expire_family":
 { Args: { "p_card"?: string }; Returns: undefined
                            },

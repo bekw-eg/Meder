@@ -1,0 +1,11 @@
+begin;
+select plan(6);
+select ok(not has_schema_privilege('authenticated','meder_backup','usage'),'recipient is private');
+select ok(not has_schema_privilege('service_role','meder_backup','usage'),'web app cannot edit recipient');
+select ok(not has_function_privilege('anon','public.encrypted_backup()','execute'),'no anonymous export');
+select ok(not has_function_privilege('authenticated','public.encrypted_backup()','execute'),'no user export');
+select ok(has_function_privilege('service_role','public.encrypted_backup()','execute'),'server can export');
+delete from meder_backup.recipient;
+select throws_ok($$select public.encrypted_backup()$$,'P0002',null,'no backup without a recipient');
+select * from finish();
+rollback;

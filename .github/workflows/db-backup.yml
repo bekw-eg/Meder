@@ -1,72 +1,60 @@
-# Ежедневная резервная копия базы Supabase (роли, схема, данные).
-#
-# В базе медицинские данные, а артефакты публичного репозитория может скачать
-# любой вошедший пользователь GitHub. Поэтому дамп шифруется AES-256 (openssl,
-# PBKDF2) ДО загрузки; без BACKUP_PASSPHRASE запуск падает и ничего не выкладывает.
-# Пароль храните отдельно от GitHub (менеджер паролей команды): без него копия
-# бесполезна, с ним — это полные данные.
-#
-# Секреты репозитория (Settings → Secrets and variables → Actions):
-#   SUPABASE_DB_URL   — строка подключения к базе (Supabase → Project Settings →
-#                       Database → Connection string, режим Session pooler);
-#   BACKUP_PASSPHRASE — длинный случайный пароль шифрования.
-# Необязательный: BACKUP_HEALTHCHECK_URL — проверка во внешнем сервисе (период сутки).
-#
-# Фото (Storage) этот дамп не включает — см. docs/backup-restore.md.
-# Восстановление и его проверка — там же.
+# The runner has neither database credentials nor the decryption key.
+# PostgreSQL encrypts a consistent snapshot before returning it to the server.
 name: DB backup
 
 on:
   schedule:
-    - cron: "17 21 * * *" # 02:17 по Астане
+    - cron: "17 21 * * *"
   workflow_dispatch:
 
 concurrency:
   group: db-backup
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   backup:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Dump and encrypt
+      - name: Download encrypted snapshot
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::error::SUPABASE_DB_URL or BACKUP_PASSPHRASE secret is not set"
-            exit 1
-          fi
-          stamp=$(date -u +%Y%m%dT%H%MZ)
-          work=$(mktemp -d)
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/roles.sql" --role-only
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/schema.sql"
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f "$work/data.sql" --use-copy --data-only
-          for f in roles schema data; do
-            test -s "$work/$f.sql" || { echo "::error::$f.sql is empty"; exit 1; }
-          done
-          mkdir -p backup
-          tar -C "$work" -czf - roles.sql schema.sql data.sql \
-            | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
-              -out "backup/meder-db-$stamp.tar.gz.enc"
-          rm -rf "$work"
-          ls -l backup
+          umask 077
+          mkdir backup
+          node --input-type=module <<'JS'
+          import { createHmac } from 'node:crypto';
+          import { writeFile } from 'node:fs/promises';
+          const secret = process.env.CRON_SECRET;
+          if (!secret) throw Error('Missing CRON_SECRET');
+          const time = String(Math.floor(Date.now()/1000));
+          const signature = createHmac('sha256', secret).update('meder:db-backup:v1:' + time).digest('hex');
+          const r = await fetch('https://meder.kz/api/internal/db-backup', {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(90000),
+            headers: { 'X-Meder-Time': time, 'X-Meder-Backup': signature }
+          });
+          if (!r.ok || r.headers.get('content-type') !== 'application/pgp-encrypted')
+            throw Error('Export rejected: HTTP ' + r.status);
+          const archive = Buffer.from(await r.arrayBuffer());
+          if (archive.length < 1024 || archive.length !== Number(r.headers.get('x-meder-size')))
+            throw Error('Incomplete backup');
+          await writeFile('backup/meder-' + time + '.json.gpg', archive, {flag:'wx'});
+          JS
+      - name: Verify OpenPGP recipient and save checksum
+        run: |
+          set -euo pipefail
+          cd backup
+          gpg --batch --list-only --status-fd 1 --decrypt meder-*.json.gpg 2>/dev/null \
+            | grep -E '^\[GNUPG:\] ENC_TO 57CBA083A00D2922 ' >/dev/null
+          sha256sum meder-*.json.gpg > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: meder-db-backup
-          path: backup/*.enc
+          path: backup/
           retention-days: 30
           if-no-files-found: error
       - name: Heartbeat
@@ -77,5 +65,5 @@ jobs:
         run: |
           if [ -n "$BACKUP_HEALTHCHECK_URL" ]; then
             suffix=""; [ "$STATUS" = "success" ] || suffix="/fail"
-            curl --fail --silent --show-error --max-time 10 --retry 3 "${BACKUP_HEALTHCHECK_URL%/}$suffix" > /dev/null || true
+            curl --fail --silent --max-time 10 --retry 3 "${BACKUP_HEALTHCHECK_URL%/}$suffix" > /dev/null || true
           fi
