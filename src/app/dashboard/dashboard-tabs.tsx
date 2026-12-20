@@ -10,7 +10,7 @@ const TABS: { href: string; label: string; match: (path: string) => boolean; ico
   {
     href: "/dashboard",
     label: "Карточки",
-    match: (path) => path === "/dashboard" || path.startsWith("/dashboard/cards"),
+    match: (path) => path === "/dashboard" || path.startsWith("/dashboard/cards") || path.startsWith("/dashboard/family"),
     icon: (
       <>
         <rect x="3" y="5" width="18" height="14" rx="2.5" />

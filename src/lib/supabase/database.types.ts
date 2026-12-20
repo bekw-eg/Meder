@@ -85,6 +85,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"family_events": {
+                  Row: {
+                    "card_id": string,"happened_at": string,"id": string,"kind": string,"label": string,"role": Database["public"]['Enums']["family_role"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"happened_at"?: string,"id"?: string,"kind": string,"label": string,"role": Database["public"]['Enums']["family_role"]
+                  }
+                  Update: {
+                    "card_id"?: string,"happened_at"?: string,"id"?: string,"kind"?: string,"label"?: string,"role"?: Database["public"]['Enums']["family_role"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "family_events_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"family_members": {
+                  Row: {
+                    "accepted_at": string | null,"card_id": string,"created_at": string,"deadline": string | null,"email": string,"hours": number | null,"id": string,"inviter": string | null,"label": string,"member_id": string | null,"revision": string,"role": Database["public"]['Enums']["family_role"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"card_id": string,"created_at"?: string,"deadline"?: string | null,"email": string,"hours"?: number | null,"id"?: string,"inviter"?: string | null,"label": string,"member_id"?: string | null,"revision"?: string,"role": Database["public"]['Enums']["family_role"]
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"card_id"?: string,"created_at"?: string,"deadline"?: string | null,"email"?: string,"hours"?: number | null,"id"?: string,"inviter"?: string | null,"label"?: string,"member_id"?: string | null,"revision"?: string,"role"?: Database["public"]['Enums']["family_role"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "family_members_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"family_reviews": {
+                  Row: {
+                    "card_id": string,"days": number,"due_at": string,"queued_id": string | null,"telegram": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_id": string,"days": number,"due_at": string,"queued_id"?: string | null,"telegram"?: boolean
+                  }
+                  Update: {
+                    "card_id"?: string,"days"?: number,"due_at"?: string,"queued_id"?: string | null,"telegram"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "family_reviews_card_id_fkey"
+      columns: ["card_id"]
+isOneToOne: true
+      referencedRelation: "cards"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"issued_code_hashes": {
                   Row: {
                     "digest": string
@@ -363,14 +423,34 @@ isOneToOne: false
 "drop_blocked_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
                            },
+"due_family_reviews":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "card_id": string,"chat_id": number,"due_at": string,"locale": string
+            }[]
+                           },
+"edit_family_card":
+{ Args: { "p_actor": string,"p_contacts": Json,"p_flags": Json,"p_id": string,"p_revision": string,"p_values": Json,"p_version": string }; Returns: string
+                           },
+"expire_family":
+{ Args: { "p_card"?: string }; Returns: undefined
+                           },
 "fail_telegram_job":
 { Args: { "p_job_id": string,"p_reason": string }; Returns: undefined
+                           },
+"invite_family":
+{ Args: { "p_actor": string,"p_card": string,"p_email": string,"p_hours": number,"p_label": string,"p_role": Database["public"]['Enums']["family_role"] }; Returns: string
                            },
 "manage_carrier":
 { Args: { "p_card": string,"p_id"?: string,"p_label"?: string,"p_op": string,"p_updated_at"?: string }; Returns: string
                            },
+"manage_family":
+{ Args: { "p_action": string,"p_actor": string,"p_hours"?: number,"p_id": string,"p_revision": string,"p_role"?: Database["public"]['Enums']["family_role"] }; Returns: string
+                           },
 "move_telegram_jobs_to_undelivered":
 { Args: { "p_job_ids": (string)[],"p_reason": string }; Returns: number
+                           },
+"queue_family_review":
+{ Args: { "p_card": string,"p_chat": number,"p_due": string,"p_envelope": string,"p_id": string }; Returns: boolean
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_max": number,"p_window_s": number }; Returns: number
@@ -400,6 +480,9 @@ isOneToOne: false
 "save_scan_location":
 { Args: { "p_accuracy_m"?: number,"p_card_id": string,"p_jobs": Json,"p_lat": number,"p_lng": number,"p_scan_id": string,"p_session_hash": string }; Returns: string
                            },
+"set_family_review":
+{ Args: { "p_actor": string,"p_card": string,"p_days": number,"p_telegram": boolean }; Returns: string
+                           },
 "stop_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
                            },
@@ -421,7 +504,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "access_level": "public"|"medic"|"emergency","medic_access_mode": "break_glass"|"pin","medical_flag_type": "pacemaker"|"epilepsy"|"autism"|"cerebral_palsy"|"diabetes"|"allergy"|"other","visibility_level": "public"|"medic"
+            "access_level": "public"|"medic"|"emergency","family_role": "viewer"|"editor"|"sitter","medic_access_mode": "break_glass"|"pin","medical_flag_type": "pacemaker"|"epilepsy"|"autism"|"cerebral_palsy"|"diabetes"|"allergy"|"other","visibility_level": "public"|"medic"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -537,7 +620,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "access_level": ["public", "medic", "emergency"],"medic_access_mode": ["break_glass", "pin"],"medical_flag_type": ["pacemaker", "epilepsy", "autism", "cerebral_palsy", "diabetes", "allergy", "other"],"visibility_level": ["public", "medic"]
+            "access_level": ["public", "medic", "emergency"],"family_role": ["viewer", "editor", "sitter"],"medic_access_mode": ["break_glass", "pin"],"medical_flag_type": ["pacemaker", "epilepsy", "autism", "cerebral_palsy", "diabetes", "allergy", "other"],"visibility_level": ["public", "medic"]
           }
         }
 } as const

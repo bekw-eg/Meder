@@ -325,7 +325,10 @@ export const en: Dictionary = {
           { lead: "With the PIN:", text: "all of the above, plus the photo, date of birth, and all contacts." },
           { lead: "You:", text: "everything, including the access log." },
           {
-            text: "Data is stored in a Supabase database with row-level access rules: other Meder users cannot see your cards.",
+            text: "Meder Family grants access to one card after an invitation is accepted with a verified email. Relatives and caregivers see the name, guide, public flags, communication pictures and main contact. Co-parents can also view and edit the birth date, all contacts and medical details. The owner can revoke access. Recipients may keep copies they already saved.",
+          },
+          {
+            text: "Invitations store both email addresses, a label, role and deadline. The recipient sees the sender’s email. Unaccepted invitations expire after 48 hours. Acceptance binds access to the account and removes the sender’s address from the invitation. We store reminder preferences and keep activity with labels and roles for up to 90 days, without the content of edits.",
           },
         ],
       },

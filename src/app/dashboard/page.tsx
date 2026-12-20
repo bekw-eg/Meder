@@ -14,6 +14,8 @@ import { CardReadiness } from "./card-readiness";
 import { checkFields, checkRecipients, reviewCard } from "@/lib/meder-check";
 import { braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { BraceletCountdown } from "./bracelet-countdown";
+import Link from "next/link";
+import { FamilyInbox } from "./family/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const { supabase, user } = await requireUser();
   const params = await searchParams;
 
-  const [{ data: cards, error }, { data: scans }, chats] = await Promise.all([
+  const [{ data: cards, error }, { data: scans }, chats, { data: reviews }, { data: family }] = await Promise.all([
     supabase
       .from("cards")
       .select(checkFields)
@@ -33,6 +35,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .order("scanned_at", { ascending: false })
       .limit(20),
     checkRecipients(user.id).catch(() => []),
+    supabase.from("family_reviews").select("card_id").lte("due_at", "now"),
+    supabase.from("family_members").select("card_id,accepted_at").or("deadline.is.null,deadline.gt.now"),
   ]);
 
   if (error) throw new Error(t("Не удалось загрузить карточки"));
@@ -52,6 +56,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       <UndeliveredNotice supabase={supabase} />
       {hasCards && <RescueInbox target={typeof params.rescue === "string" ? params.rescue : undefined} />}
+      <FamilyInbox />
 
       <section aria-labelledby="cards-title">
         <Stack>
@@ -87,6 +92,18 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                       ? t("Экстренный доступ для медика")
                       : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
                     <CardReadiness id={card.id} view={reviewCard(card, chats).view} t={t} />
+                    {reviews?.some(r => r.card_id === card.id) && (
+                      <Link href={`/dashboard/cards/${card.id}/check`} className="flex items-center gap-2 rounded-control bg-peach p-3 text-sm font-bold">
+                        <Icon name="clock" />{t("Пора повторить проверку")}<Icon name="right" className="ml-auto size-4" />
+                      </Link>
+                    )}
+                    <Link href={`/dashboard/cards/${card.id}/family`} className="flex flex-wrap items-center gap-2 rounded-control bg-lilac p-3 text-sm hover:underline">
+                      <Icon name="heart" /><strong>Meder Family</strong>
+                      <span>{family?.some(m => m.card_id === card.id)
+                        ? t("С доступом · {0}", family.filter(m => m.card_id === card.id && m.accepted_at).length)
+                        : t("Пригласить близких")}</span>
+                      <Icon name="right" className="ml-auto size-4" />
+                    </Link>
                     <div className="card-links">
                       <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
                         <Icon name="pencil" />{t("Изменить")}

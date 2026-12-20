@@ -192,6 +192,9 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
         </ul>
         {telegram === "skipped" && <ButtonLink href={settings} variant="secondary" className="w-full">{t("Подключить Telegram")}</ButtonLink>}
         {!backup && <ButtonLink href={edit + 3} variant="secondary" className="w-full">{t("Добавить запасной номер")}</ButtonLink>}
+        <ButtonLink href={`/dashboard/cards/${id}/family#review`} variant="secondary" className="w-full">
+          <Icon name="clock" />{t("Настроить напоминание о проверке")}
+        </ButtonLink>
         <ButtonLink className="w-full" href="/dashboard">{t("← Мои карточки")}</ButtonLink>
       </>}
       {error && <Alert>{t("Не удалось сохранить шаг. Обновите страницу и повторите попытку.")}</Alert>}

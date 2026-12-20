@@ -126,6 +126,7 @@ export function Recipients({
     <section aria-labelledby="recipients-title" className="sticker-card space-y-4 p-5 sm:p-6">
       <h2 id="recipients-title" className="font-display text-xl text-ink">{t("Дополнительные получатели")}</h2>
       <p className="text-sm font-medium text-muted">{t("Второй родитель, бабушка или учитель — до") + " "}{max}{" " + t("человек.")}</p>
+      <p className="text-sm text-muted">{t("Получатели видят уведомления. Чтобы открыть близкому карточку или разрешить правки, пригласите его в Meder Family на странице карточек.")}</p>
 
       <p className="text-sm text-muted">{rescue("ordering")}</p>
       {orderError && <Alert>{rescue("unavailable")}</Alert>}

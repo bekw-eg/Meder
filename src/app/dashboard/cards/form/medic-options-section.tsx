@@ -27,6 +27,7 @@ const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: strin
 export function MedicOptionsSection({
   id,
   hasPin,
+  family,
   telegramLinked,
   medicAccess,
   seizureTimer,
@@ -38,6 +39,7 @@ export function MedicOptionsSection({
 }: {
   id: (name: string) => string;
   hasPin: boolean;
+  family?: boolean;
   /** Подключено ли хоть одно уведомление: без него экстренный доступ не работает. */
   telegramLinked: boolean;
   medicAccess: MedicAccessMode;
@@ -56,8 +58,8 @@ export function MedicOptionsSection({
 
   return (
     <section aria-labelledby={id("medic")} className="space-y-6">
-      <div className="space-y-4">
-        <h2 id={id("medic")} className="sr-only">{t("Доступ медика и инструменты")}</h2>
+      <h2 id={id("medic")} className="sr-only">{t(family ? "Инструменты и согласие" : "Доступ медика и инструменты")}</h2>
+      {!family && <div className="space-y-4">
 
         <fieldset className="space-y-2.5">
           <legend className="sr-only">{t("Режим доступа медика")}</legend>
@@ -127,7 +129,7 @@ export function MedicOptionsSection({
             </div>
           </div>
         ) : null}
-      </div>
+      </div>}
 
       <div className="border-t border-rule pt-5">
         <Field

@@ -10,6 +10,8 @@ const { deliver, deliverTeam, teamHealth, health, send, hit } = vi.hoisted(() =>
 }));
 
 vi.mock("server-only", () => ({}));
+const reminders = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/family-reminders", () => ({ queueFamilyReminders: reminders }));
 vi.mock("@/lib/telegram/outbox", async () => {
   const actual = await vi.importActual<typeof import("@/lib/telegram/outbox")>("@/lib/telegram/outbox");
   return { deliverQueuedTelegram: deliver, outboxHealth: health, isOutboxHealthy: actual.isOutboxHealthy };
@@ -32,6 +34,7 @@ function call(authorization?: string) {
 
 describe("GET /api/internal/telegram-outbox", () => {
   beforeEach(() => {
+    reminders.mockResolvedValue(undefined);
     deliver.mockResolvedValue({ attempted: 2, delivered: 1 });
     deliverTeam.mockResolvedValue({ attempted: 1, delivered: 1 });
     teamHealth.mockResolvedValue(HEALTHY);
@@ -58,6 +61,16 @@ describe("GET /api/internal/telegram-outbox", () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "unauthorized" });
     expect(deliver).not.toHaveBeenCalled();
+    expect(reminders).not.toHaveBeenCalled();
+  });
+
+  it("сбой напоминаний не останавливает экстренные уведомления", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    reminders.mockRejectedValueOnce(new Error("unavailable"));
+    const res = await call(`Bearer ${SECRET}`);
+    expect((await res.json()).healthy).toBe(false);
+    expect(deliver).toHaveBeenCalledOnce();
+    expect(deliverTeam).toHaveBeenCalledOnce();
   });
 
   it("с неверным секретом отвечает 401", async () => {
