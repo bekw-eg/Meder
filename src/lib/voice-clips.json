@@ -1,0 +1,203 @@
+{
+  "ru": {
+    "pain": {
+      "text": "Мне больно.",
+      "start": 0.0,
+      "duration": 0.84027
+    },
+    "drink": {
+      "text": "Хочу пить.",
+      "start": 0.84027,
+      "duration": 0.92005
+    },
+    "toilet": {
+      "text": "Хочу в туалет.",
+      "start": 1.76032,
+      "duration": 1.14059
+    },
+    "home": {
+      "text": "Хочу домой.",
+      "start": 2.90091,
+      "duration": 1.02054
+    },
+    "parent": {
+      "text": "Позовите маму или папу.",
+      "start": 3.92145,
+      "duration": 1.43202
+    },
+    "loud": {
+      "text": "Слишком шумно.",
+      "start": 5.35347,
+      "duration": 1.20068
+    },
+    "exit": {
+      "text": "Хочу выйти.",
+      "start": 6.55415,
+      "duration": 1.08014
+    },
+    "scared": {
+      "text": "Мне страшно.",
+      "start": 7.63429,
+      "duration": 1.08032
+    },
+    "tired": {
+      "text": "Мне нужно отдохнуть.",
+      "start": 8.7146,
+      "duration": 1.35392
+    },
+    "yes": {
+      "text": "Да.",
+      "start": 10.06853,
+      "duration": 0.54018
+    },
+    "no": {
+      "text": "Нет.",
+      "start": 10.60871,
+      "duration": 0.60014
+    },
+    "wait": {
+      "text": "Подождите, пожалуйста.",
+      "start": 11.20884,
+      "duration": 1.53546
+    },
+    "help": {
+      "text": "Помогите мне, пожалуйста.",
+      "start": 12.74431,
+      "duration": 1.78499
+    }
+  },
+  "kk": {
+    "pain": {
+      "text": "Ауырып тұр.",
+      "start": 0.0,
+      "duration": 1.08059
+    },
+    "drink": {
+      "text": "Су ішкім келеді.",
+      "start": 1.08059,
+      "duration": 1.44086
+    },
+    "toilet": {
+      "text": "Дәретханаға барғым келеді.",
+      "start": 2.52145,
+      "duration": 2.52168
+    },
+    "home": {
+      "text": "Үйге қайтқым келеді.",
+      "start": 5.04313,
+      "duration": 1.86118
+    },
+    "parent": {
+      "text": "Анамды немесе әкемді шақырыңызшы.",
+      "start": 6.90431,
+      "duration": 2.94122
+    },
+    "loud": {
+      "text": "Мұнда тым шулы.",
+      "start": 9.84553,
+      "duration": 1.32077
+    },
+    "exit": {
+      "text": "Сыртқа шыққым келеді.",
+      "start": 11.1663,
+      "duration": 1.92122
+    },
+    "scared": {
+      "text": "Қорқып тұрмын.",
+      "start": 13.08753,
+      "duration": 1.38082
+    },
+    "tired": {
+      "text": "Шаршадым.",
+      "start": 14.46834,
+      "duration": 1.14063
+    },
+    "yes": {
+      "text": "Иә.",
+      "start": 15.60898,
+      "duration": 0.60023
+    },
+    "no": {
+      "text": "Жоқ.",
+      "start": 16.20921,
+      "duration": 0.64739
+    },
+    "wait": {
+      "text": "Күте тұрыңызшы.",
+      "start": 16.8566,
+      "duration": 1.44086
+    },
+    "help": {
+      "text": "Маған көмектесіңізші.",
+      "start": 18.29746,
+      "duration": 1.98127
+    }
+  },
+  "en": {
+    "pain": {
+      "text": "It hurts.",
+      "start": 0.0,
+      "duration": 1.01592
+    },
+    "drink": {
+      "text": "I'm thirsty.",
+      "start": 1.01592,
+      "duration": 1.07891
+    },
+    "toilet": {
+      "text": "I need the toilet.",
+      "start": 2.09483,
+      "duration": 1.44086
+    },
+    "home": {
+      "text": "I want to go home.",
+      "start": 3.53569,
+      "duration": 1.68059
+    },
+    "parent": {
+      "text": "Please get my mum or dad.",
+      "start": 5.21628,
+      "duration": 2.13628
+    },
+    "loud": {
+      "text": "It's too noisy.",
+      "start": 7.35256,
+      "duration": 1.38082
+    },
+    "exit": {
+      "text": "I want to leave.",
+      "start": 8.73338,
+      "duration": 1.45252
+    },
+    "scared": {
+      "text": "I'm scared.",
+      "start": 10.1859,
+      "duration": 1.07751
+    },
+    "tired": {
+      "text": "I'm tired.",
+      "start": 11.2634,
+      "duration": 1.07297
+    },
+    "yes": {
+      "text": "Yes.",
+      "start": 12.33637,
+      "duration": 0.77637
+    },
+    "no": {
+      "text": "No.",
+      "start": 13.11274,
+      "duration": 0.77896
+    },
+    "wait": {
+      "text": "Please wait.",
+      "start": 13.8917,
+      "duration": 1.12177
+    },
+    "help": {
+      "text": "Please help me.",
+      "start": 15.01347,
+      "duration": 1.44023
+    }
+  }
+}

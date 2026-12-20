@@ -230,7 +230,7 @@ export async function CardScreen({
   );
 
   return hasCommunicator ? (
-    <CommunicatorDialog key={communicator.join(",")} items={communicator} labels={dict.communicator} ownerHint={view.summary.trim()}>
+    <CommunicatorDialog key={communicator.join(",")} locale={locale} items={communicator} labels={dict.communicator} ownerHint={view.summary.trim()}>
       {screen}
     </CommunicatorDialog>
   ) : screen;

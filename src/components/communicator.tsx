@@ -1,17 +1,21 @@
 "use client";
 
-import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { CommunicatorItem } from "@/lib/communicator";
-import { fmt } from "@/lib/i18n";
+import { fmt, type Locale } from "@/lib/i18n";
 import type { CommunicatorLabels } from "@/lib/i18n/dictionaries";
+import { voiceClips } from "@/lib/meder-voice";
 import { CommunicatorIcon } from "./communicator-icons";
+import { useMederVoice, VoiceButton, VoiceSettings } from "./meder-voice";
 import { StickyActionBar } from "./layout";
 import { Button } from "./ui";
+import { Icon } from "./ui/icon";
 
 const dialogClass =
   "communicator-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-paper";
 
 type CommunicatorProps = {
+  locale: Locale;
   items: readonly CommunicatorItem[];
   labels: CommunicatorLabels;
 };
@@ -35,6 +39,7 @@ export function CommunicatorTrigger({ label, className }: { label: string; class
 }
 
 export function CommunicatorDialog({
+  locale,
   items,
   labels,
   ownerHint,
@@ -63,6 +68,8 @@ export function CommunicatorDialog({
       >
         <div className="mx-auto w-full max-w-xl px-4 py-5 sm:py-6">
           <Communicator
+            locale={locale}
+            editor={dialogRef}
             items={items}
             labels={labels}
             ownerHint={ownerHint}
@@ -85,13 +92,21 @@ export function CommunicatorDialog({
 }
 
 export function Communicator({
+  locale,
+  editor,
   items,
   labels,
   ownerHint,
   dialogTitleId,
   closeButton,
-}: CommunicatorProps & { ownerHint?: string; dialogTitleId?: string; closeButton?: ReactNode }) {
+}: CommunicatorProps & {
+  editor?: RefObject<HTMLDialogElement | null>;
+  ownerHint?: string;
+  dialogTitleId?: string;
+  closeButton?: ReactNode;
+}) {
   const [selected, setSelected] = useState<CommunicatorItem[]>([]);
+  const voice = useMederVoice(locale, editor);
   const gridId = useId();
   const presentationTitleId = useId();
   const presentationRef = useRef<HTMLDialogElement>(null);
@@ -99,6 +114,8 @@ export function Communicator({
   const Heading = dialogTitleId ? "h2" : "h1";
 
   function toggle(item: CommunicatorItem) {
+    if (voice.onTap && !selected.includes(item)) voice.play([item]);
+    else voice.stop();
     setSelected((current) =>
       current.includes(item) ? current.filter((choice) => choice !== item) : [...current, item],
     );
@@ -111,6 +128,7 @@ export function Communicator({
   function show() {
     const dialog = presentationRef.current;
     if (!dialog) return;
+    voice.stop();
     dialog.showModal();
     dialog.scrollTop = 0;
   }
@@ -124,6 +142,7 @@ export function Communicator({
         {closeButton}
       </div>
       <p className="mt-2 text-base font-medium text-ink-2">{labels.hint}</p>
+      <VoiceSettings voice={voice} labels={labels.voice} />
       {ownerHint ? (
         <p className="mt-3 rounded-xl border border-rule bg-paper-2 p-3 text-sm font-semibold break-words text-ink">
           {ownerHint}
@@ -142,6 +161,7 @@ export function Communicator({
                 onClick={() => toggle(item)}
                 className="press-feedback sticker-card relative flex min-h-25 w-full cursor-pointer touch-manipulation flex-col items-center justify-center gap-2 p-2.5 text-ink select-none aria-pressed:border-accent aria-pressed:bg-brand-soft"
               >
+                {voice.current === item && <Icon name="speaker" className="absolute top-2.5 left-2.5 size-5" />}
                 {position > 0 ? (
                   <span
                     aria-hidden="true"
@@ -159,6 +179,7 @@ export function Communicator({
       </ul>
 
       <StickyActionBar className="communication-actions">
+        {voice.current === "error" && <p role="alert" className="mb-2 text-sm font-semibold text-danger-strong">{labels.voice.unavailable}</p>}
         {selected.length > 0 ? (
           <ol
             aria-label={labels.selection}
@@ -170,13 +191,14 @@ export function Communicator({
                 <button
                   type="button"
                   aria-label={fmt(labels.remove, { item: labels.items[item] })}
+                  aria-current={voice.current === item ? "true" : undefined}
                   onClick={() => {
                     focusTile(item);
                     toggle(item);
                   }}
                   className="sticker-btn sticker-btn-ghost max-w-full touch-manipulation px-2.5 py-1.5 text-sm"
                 >
-                  <span aria-hidden="true">{index + 1}.</span>
+                  {voice.current === item ? <Icon name="speaker" className="size-4" /> : <span aria-hidden="true">{index + 1}.</span>}
                   <span className="min-w-0 break-words">{labels.items[item]}</span>
                   <span aria-hidden="true">×</span>
                 </button>
@@ -184,19 +206,24 @@ export function Communicator({
             ))}
           </ol>
         ) : null}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="communication-controls">
           <Button
             type="button"
             variant="ghost"
+            aria-label={labels.clear}
+            title={labels.clear}
             disabled={selected.length === 0}
             onClick={() => {
+              voice.stop();
               focusTile(selected[0]);
               setSelected([]);
             }}
             className="touch-manipulation px-2.5"
           >
-            {labels.clear}
+            <Icon name="trash" />
+            <span className="hidden sm:inline">{labels.clear}</span>
           </Button>
+          <VoiceButton voice={voice} items={selected} labels={labels.voice} />
           <Button
             ref={showRef}
             type="button"
@@ -213,31 +240,45 @@ export function Communicator({
       <dialog
         ref={presentationRef}
         aria-labelledby={presentationTitleId}
-        onClose={() => showRef.current?.focus()}
+        onClose={() => {
+          voice.stop();
+          showRef.current?.focus();
+        }}
         className={dialogClass}
       >
         <div className="mx-auto w-full max-w-xl px-4 py-5 sm:py-6">
           <h2 id={presentationTitleId} className="sr-only">
             {labels.presentation}
           </h2>
-          <div className="sticky top-0 z-10 mb-4 flex justify-end bg-paper py-2">
+          <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center justify-between gap-2 bg-paper py-2">
             <Button
               type="button"
               variant="secondary"
-              className="touch-manipulation"
+              className="touch-manipulation px-2.5 text-sm"
               onClick={() => presentationRef.current?.close()}
             >
               {labels.back}
             </Button>
+            <VoiceButton voice={voice} items={selected} labels={labels.voice} />
+            {voice.current === "error" && <p role="alert" className="text-sm font-semibold text-danger-strong">{labels.voice.unavailable}</p>}
           </div>
           <ol className="space-y-3.5" role="list">
             {selected.map((item) => (
-              <li key={item} className="sticker-card flex flex-col items-center gap-3.5 p-5 text-center sm:p-6">
-                <CommunicatorIcon
-                  item={item}
-                  className={selected.length === 1 ? "size-44 sm:size-56" : "size-28 sm:size-36"}
-                />
-                <p className="font-display max-w-full text-3xl break-words sm:text-4xl">{labels.items[item]}</p>
+              <li key={item}>
+                <button type="button" className="sticker-card voice-picture relative flex w-full cursor-pointer flex-col items-center gap-3.5 p-5 text-center sm:p-6"
+                  aria-current={voice.current === item ? "true" : undefined}
+                  aria-label={`${labels.voice.speak} · ${labels.items[item]}`}
+                  onClick={() => voice.play([item])}>
+                  <Icon name="speaker" className="absolute top-4 right-4 size-6 text-accent-deep" />
+                  <CommunicatorIcon
+                    item={item}
+                    className={selected.length === 1 ? "size-44 sm:size-56" : "size-28 sm:size-36"}
+                  />
+                  <span className="font-display max-w-full text-3xl break-words sm:text-4xl">{labels.items[item]}</span>
+                  {voice.language !== locale && (
+                    <span lang={voice.language} className="text-xl font-semibold text-accent-deep">{voiceClips[voice.language][item].text}</span>
+                  )}
+                </button>
               </li>
             ))}
           </ol>
