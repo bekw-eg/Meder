@@ -53,9 +53,14 @@ if (mode === "--schema") {
     const columns = t.columns.map(quote).join(", ");
     // The initial schema already creates the private card-photos bucket.
     const conflict = table === '"storage"."buckets"' ? " on conflict (id) do nothing" : "";
+    // Storage creates fresh object IDs and versions when the bytes are uploaded.
+    // Keep the original JSON in SQL to preserve bigint values in unrelated rows.
+    const objects = table === '"storage"."objects"';
+    const filter = objects ? " where bucket_id is distinct from 'card-photos'" : "";
+    const expected = objects ? JSON.parse(t.data).filter(row => row.bucket_id !== "card-photos").length : t.count;
     sql("insert into " + table + "(" + columns + ") overriding system value select " + columns +
-      " from json_populate_recordset(null::" + table + "," + json(t.data) + ")" + conflict + ";");
-    sql("do $$begin if (select count(*) from " + table + ") <> " + t.count +
+      " from json_populate_recordset(null::" + table + "," + json(t.data) + ")" + filter + conflict + ";");
+    sql("do $$begin if (select count(*) from " + table + ") <> " + expected +
       " then raise exception 'Row count mismatch'; end if; end$$;");
   }
   for (const s of snapshot.sequences) {

@@ -437,6 +437,9 @@ isOneToOne: false
 "encrypted_backup":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"encrypted_backup_bundle":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "expire_family":
 { Args: { "p_card"?: string }; Returns: undefined
                            },
