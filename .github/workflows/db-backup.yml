@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Download encrypted snapshot
+      - name: Download encrypted database and private photos
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
@@ -27,31 +27,65 @@ jobs:
           umask 077
           mkdir backup
           node --input-type=module <<'JS'
-          import { createHmac } from 'node:crypto';
-          import { writeFile } from 'node:fs/promises';
+          import { createHash, createHmac } from 'node:crypto';
+          import { createInterface } from 'node:readline';
+          import { Readable } from 'node:stream';
+          import { open, rename, writeFile } from 'node:fs/promises';
           const secret = process.env.CRON_SECRET;
           if (!secret) throw Error('Missing CRON_SECRET');
           const time = String(Math.floor(Date.now()/1000));
-          const signature = createHmac('sha256', secret).update('meder:db-backup:v1:' + time).digest('hex');
+          const signature = createHmac('sha256', secret).update('meder:db-backup:v2:' + time).digest('hex');
           const r = await fetch('https://meder.kz/api/internal/db-backup', {
             method: 'POST', redirect: 'error', signal: AbortSignal.timeout(90000),
-            headers: { 'X-Meder-Time': time, 'X-Meder-Backup': signature }
+            headers: { 'X-Meder-Time': time, 'X-Meder-Backup': signature, 'X-Meder-Format': 'bundle' }
           });
-          if (!r.ok || r.headers.get('content-type') !== 'application/pgp-encrypted')
+          if (!r.ok || r.headers.get('content-type') !== 'application/x-ndjson')
             throw Error('Export rejected: HTTP ' + r.status);
-          const archive = Buffer.from(await r.arrayBuffer());
-          if (archive.length < 1024 || archive.length !== Number(r.headers.get('x-meder-size')))
-            throw Error('Incomplete backup');
-          await writeFile('backup/meder-' + time + '.json.gpg', archive, {flag:'wx'});
+          const photos = await open('photos.part', 'wx');
+          const hash = createHash('sha256');
+          let database = false, complete = false;
+          try {
+            for await (const line of createInterface({input: Readable.fromWeb(r.body)})) {
+              const frame = JSON.parse(line);
+              if (complete) throw Error();
+              if (!database) {
+                const bytes = Buffer.from(frame.database, 'base64');
+                if (bytes.length < 1024 || createHash('sha256').update(bytes).digest('hex') !== frame.sha256)
+                  throw Error();
+                await writeFile('backup/meder-' + time + '.json.gpg', bytes, {flag:'wx'});
+                database = true;
+              } else if (frame.chunk) {
+                const bytes = Buffer.from(frame.chunk, 'base64');
+                hash.update(bytes);
+                await photos.writeFile(bytes);
+              } else if (frame.complete && frame.complete === hash.digest('hex')) {
+                complete = true;
+              } else throw Error();
+            }
+            if (!complete) throw Error();
+          } catch {
+            throw Error('Incomplete encrypted backup');
+          } finally {
+            await photos.close();
+          }
+          await rename('photos.part', 'backup/photos-' + time + '.ndjson.gpg');
           JS
-      - name: Verify OpenPGP recipient and save checksum
+      # Keep the independent database snapshot if a photo disappeared mid-run.
+      # The job still fails and never publishes a partial photo archive.
+      - name: Verify OpenPGP recipients and save checksums
+        id: verify
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           cd backup
-          gpg --batch --list-only --status-fd 1 --decrypt meder-*.json.gpg 2>/dev/null \
-            | grep -E '^\[GNUPG:\] ENC_TO 57CBA083A00D2922 ' >/dev/null
-          sha256sum meder-*.json.gpg > SHA256SUMS
+          test -s meder-*.json.gpg
+          for archive in *.gpg; do
+            gpg --batch --list-only --status-fd 1 --decrypt "$archive" 2>/dev/null \
+              | grep -E '^\[GNUPG:\] ENC_TO 57CBA083A00D2922 ' >/dev/null
+          done
+          sha256sum *.gpg > SHA256SUMS
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
         with:
           name: meder-db-backup
           path: backup/
