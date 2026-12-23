@@ -5,6 +5,7 @@ import { inputStyles } from "@/components/ui";
 import type { CardView, MedicAccessMode } from "@/lib/card-view";
 import type { Locale } from "@/lib/i18n";
 import type { Dictionary, MedicLabels } from "@/lib/i18n/dictionaries";
+import { postJson } from "@/lib/post-json";
 import { ShieldIcon } from "./icons";
 import { MedicDetails, type FlagLabels } from "./medic-details";
 
@@ -47,14 +48,8 @@ export function MedicPanel(props: PanelProps) {
 
 /** Ответ сервера на запрос данных медика. */
 async function requestView(url: string, body: unknown): Promise<{ view?: CardView; error?: string }> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = (await res.json().catch(() => ({}))) as { view?: CardView; error?: string };
-  if (res.ok && data.view) return { view: data.view };
+  const { ok, data } = await postJson<{ view: CardView; error: string }>(url, body);
+  if (ok && data.view) return { view: data.view };
   return { error: data.error ?? "generic" };
 }
 
@@ -76,6 +71,7 @@ function BreakGlassPanel({
   const t = labels.breakGlass;
 
   async function confirm() {
+    if (state.status === "loading") return;
     if (demoView) {
       onUnlock(demoView);
       return;
@@ -132,7 +128,8 @@ function BreakGlassPanel({
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row-reverse">
         <button
           type="button"
-          disabled={loading}
+          // Не disabled: иначе фокус клавиатуры и экранного диктора теряется.
+          aria-disabled={loading}
           onClick={() => void confirm()}
           className="sticker-btn sticker-btn-ink min-h-14 flex-1 text-lg font-extrabold"
         >
@@ -166,6 +163,7 @@ function PinPanel({
   const errorId = useId();
 
   async function submit(formData: FormData) {
+    if (state.status === "loading") return;
     const pin = String(formData.get("pin") ?? "").trim();
     if (!/^[0-9]{4,8}$/.test(pin)) {
       setState({ status: "open", error: labels.errors.bad_request });
@@ -235,7 +233,7 @@ function PinPanel({
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        disabled={loading}
+        readOnly={loading}
         className={`${inputStyles} mt-3 min-h-14 px-4 text-2xl font-bold tracking-[0.3em]`}
       />
       {error ? (
@@ -246,7 +244,7 @@ function PinPanel({
       <div className="mt-4 flex flex-col gap-2.5 sm:flex-row-reverse">
         <button
           type="submit"
-          disabled={loading}
+          aria-disabled={loading}
           className="sticker-btn sticker-btn-ink min-h-14 flex-1 text-lg font-extrabold"
         >
           {loading ? labels.loading : labels.submit}

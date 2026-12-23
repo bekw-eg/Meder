@@ -21,12 +21,12 @@ export function QuickMessage({
   const [demoShown, setDemoShown] = useState(false);
   const links = whatsapp ? [sms, whatsapp] : [sms];
   const className =
-    "sticker-btn sticker-btn-secondary min-h-12 flex-1 px-4 py-2 text-base font-bold";
+    "sticker-btn sticker-btn-secondary min-h-12 flex-[1_1_7rem] px-4 py-2 text-base font-bold";
 
   return (
     <div className="mt-3">
       <p className="text-sm font-semibold text-muted">{hint}</p>
-      <div className="mt-2 flex gap-2.5">
+      <div className="mt-2 flex flex-wrap gap-2.5">
         {links.map((link) =>
           demoMessage ? (
             <button key={link.label} type="button" onClick={() => setDemoShown(true)} className={className}>

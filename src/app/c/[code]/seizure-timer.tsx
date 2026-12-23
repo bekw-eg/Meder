@@ -69,6 +69,7 @@ export function SeizureTimer({
   const openRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const returnFocus = useRef(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const report = useCallback(
     (event: SeizureEvent, seconds?: number) => {
@@ -192,15 +193,24 @@ export function SeizureTimer({
     setLocalSummary(null);
     setViewingSummary(false);
     setNotes([]);
+    // Нажатая кнопка исчезает вместе со сводкой: фокус — на кнопку таймера.
+    if (viewingSummary) returnFocus.current = true;
+    else openRef.current?.focus();
     try {
       sessionStorage.removeItem(summaryKey);
     } catch {}
   }
 
   const modalOpen = running || (viewingSummary && lastSummary !== null);
+  // showModal, а не просто слой сверху: страница под таймером недоступна
+  // ни клавиатуре, ни экранному диктору.
+  const showDialog = useCallback(() => {
+    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+    titleRef.current?.focus();
+  }, []);
   useEffect(() => {
-    if (modalOpen) titleRef.current?.focus();
-  }, [modalOpen, viewingSummary]);
+    if (modalOpen) showDialog();
+  }, [modalOpen, viewingSummary, showDialog]);
 
   useEffect(() => {
     if (!modalOpen && returnFocus.current) {
@@ -256,11 +266,16 @@ export function SeizureTimer({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby={titleId}
-      className={`fixed inset-0 z-50 overflow-y-auto ${overdue ? "bg-danger-soft" : "bg-paper"}`}
+      // Esc и «Назад» закрывают итог, но не идущий таймер: он не должен пропасть случайно.
+      onCancel={(event) => {
+        if (running) event.preventDefault();
+      }}
+      // Повторный «Назад» браузер отменить не даёт — открываем снова.
+      onClose={() => (running ? showDialog() : closeModal())}
+      className={`seizure-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain text-ink ${overdue ? "bg-danger-soft" : "bg-paper"}`}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-6 pb-[calc(1.5rem+var(--safe-bottom))]">
         {running ? (
@@ -268,11 +283,12 @@ export function SeizureTimer({
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="font-display text-xl text-ink sm:text-2xl">
               {overdue ? fmt(labels.overdueTitle, { minutes }) : labels.title}
             </h2>
+            <p role="alert" className="sr-only">{overdue ? fmt(labels.overdueTitle, { minutes }) : ""}</p>
 
             <p
               role="timer"
               aria-live="off"
-              className={`font-display mt-4 text-center text-7xl tabular-nums sm:text-8xl ${
+              className={`font-display mt-4 text-center text-[min(4.5rem,26vw)] leading-none tabular-nums sm:text-8xl ${
                 overdue ? "text-danger-strong" : "text-ink"
               }`}
             >
@@ -340,6 +356,6 @@ export function SeizureTimer({
           />
         ) : null}
       </div>
-    </div>
+    </dialog>
   );
 }

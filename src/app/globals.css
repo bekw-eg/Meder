@@ -71,7 +71,7 @@ html:has(.communicator-dialog[open]) {
   .sticker-btn:not(:disabled, [aria-disabled="true"]):active {
     box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent);
   }
-  .sticker-btn:disabled { cursor: not-allowed; background: var(--color-paper-2); color: var(--color-muted); }
+  .sticker-btn:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; background: var(--color-paper-2); color: var(--color-muted); }
   .sticker-btn-primary { color: white; background: var(--color-accent); box-shadow: var(--shadow-press); }
   .sticker-btn-secondary { color: var(--color-ink); background: white; border-color: var(--color-line); }
   .sticker-btn-ghost { background: transparent; color: var(--color-accent-deep); }
