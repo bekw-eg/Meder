@@ -31,12 +31,15 @@ function noopSubscribe(): () => void {
 export function SeizureTimer({
   code,
   scanId,
+  token = null,
   minutes,
   labels,
   demo = false,
 }: {
   code: string;
   scanId: string | null;
+  /** Подписанный токен открытия: заменяет cookie, если браузер её не хранит. */
+  token?: string | null;
   minutes: number;
   labels: SeizureLabels;
   demo?: boolean;
@@ -45,6 +48,7 @@ export function SeizureTimer({
   const summaryKey = `meder:seizure-last:${code}`;
   // Открытие карточки, в котором начался приступ: после перезагрузки страницы
   // scanId может стать новым, а overdue и end сервер примет только в том же.
+  // Токен действует только со своим scanId, поэтому хранятся вместе: «scanId токен».
   const scanKey = `meder:seizure-scan:${code}`;
 
   const [localStart, setStartedAt] = useState<number | null | undefined>(undefined);
@@ -68,16 +72,17 @@ export function SeizureTimer({
 
   const report = useCallback(
     (event: SeizureEvent, seconds?: number) => {
-      const target = event === "start" ? scanId : readRawStorage(scanKey) || scanId;
+      const saved = event === "start" ? null : readRawStorage(scanKey);
+      const [target, key] = saved ? saved.split(" ") : [scanId, token];
       if (demo || !target || typeof navigator.sendBeacon !== "function") return;
       try {
-        const body = new Blob([JSON.stringify({ scanId: target, event, seconds })], { type: "application/json" });
+        const body = new Blob([JSON.stringify({ scanId: target, token: key, event, seconds })], { type: "application/json" });
         navigator.sendBeacon(`/c/${encodeURIComponent(code)}/seizure`, body);
       } catch {
         // Уведомление не критично: таймер важнее.
       }
     },
-    [code, demo, scanId, scanKey],
+    [code, demo, scanId, scanKey, token],
   );
 
   const running = startedAt !== null && !viewingSummary;
@@ -143,7 +148,7 @@ export function SeizureTimer({
     overdueSent.current = false;
     try {
       sessionStorage.setItem(storageKey, String(t));
-      if (scanId) sessionStorage.setItem(scanKey, scanId);
+      if (scanId) sessionStorage.setItem(scanKey, token ? `${scanId} ${token}` : scanId);
       else sessionStorage.removeItem(scanKey);
     } catch {}
     report("start");
@@ -278,6 +283,7 @@ export function SeizureTimer({
               href="tel:103"
               code={code}
               scanId={demo ? null : scanId}
+              token={token}
               target="103"
               className="sticker-btn sticker-btn-danger mt-5 min-h-16 w-full px-5 py-3 text-xl font-extrabold"
             >

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { scanSessionHash } from "@/lib/scan-session";
+import { createLocationScanToken, scanSessionHash } from "@/lib/scan-session";
 
 const loadActiveCardMock = vi.fn();
 const prepareLocationNotificationMock = vi.fn();
@@ -69,7 +69,7 @@ function makeChain(result: unknown) {
   const chain: Record<string, unknown> = {
     then: (resolve: (val: unknown) => void) => resolve(result),
   };
-  for (const method of ["select", "update", "eq", "not", "is", "gte", "gt", "maybeSingle"]) {
+  for (const method of ["select", "update", "eq", "not", "is", "or", "gte", "gt", "maybeSingle"]) {
     chain[method] = vi.fn(() => chain);
   }
   return chain;
@@ -335,6 +335,45 @@ describe("Защита и rate-limit публичных API", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ status: "already_noted" });
       expect(notifySeizureMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("отметки звонка и таймера без cookie", () => {
+    const ctx = { params: Promise.resolve({ code: "abc" }) } as Parameters<typeof callPost>[1] & Parameters<typeof seizurePost>[1];
+    const session = "d".repeat(64);
+    const events = [
+      ["call", callPost, { target: "103" }, notifyCallMock],
+      ["seizure", seizurePost, { event: "start" }, notifySeizureMock],
+    ] as const;
+
+    beforeEach(() => vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "unit-test-key"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it.each(events)("%s: подписанный токен страницы заменяет cookie", async (path, post, body, notify) => {
+      const query = makeChain({ data: { id: VALID_SCAN_ID }, error: null });
+      fromMock.mockReturnValueOnce(query);
+      const token = createLocationScanToken("abc", VALID_SCAN_ID, session);
+      const res = await post(
+        makeJsonRequest(`http://localhost/c/abc/${path}`, { scanId: VALID_SCAN_ID, token, ...body }, { Cookie: "" }),
+        ctx,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "noted" });
+      expect(query.eq).toHaveBeenCalledWith("scan_session_hash", session);
+      expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(events)("%s: чужой токен и запрос без сеанса отклоняются", async (path, post, body, notify) => {
+      const foreign = createLocationScanToken("another-code", VALID_SCAN_ID, session);
+      for (const token of [foreign, "подделка", undefined]) {
+        const res = await post(
+          makeJsonRequest(`http://localhost/c/abc/${path}`, { scanId: VALID_SCAN_ID, token, ...body }, { Cookie: "" }),
+          ctx,
+        );
+        expect(res.status).toBe(403);
+      }
+      expect(fromMock).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
     });
   });
 

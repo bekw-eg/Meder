@@ -3,7 +3,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { prepareLocationNotification } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit, refundLimit, type LimitName } from "@/lib/rate-limit";
-import { readLocationScanToken, SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
+import { requestScanSession, SCAN_TTL_MS } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deliverQueuedTelegram } from "@/lib/telegram/outbox";
 
@@ -27,7 +27,7 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/locati
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
   const { scanId, token, lat, lng } = parsed.data;
-  const sessionHash = token ? readLocationScanToken(code, scanId, token) : scanSessionHash(request.headers);
+  const sessionHash = requestScanSession(request.headers, code, scanId, token);
   if (!sessionHash) return json({ error: "scan_required" }, 403);
   const accuracy = parsed.data.accuracy ?? null;
 
