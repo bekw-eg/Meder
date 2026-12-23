@@ -50,7 +50,7 @@ export async function sharedGuide(id: string, role: FamilyRole) {
 export async function sharedEditor(id: string) {
   const { user } = await requireUser();
   const { data } = await createAdminClient().from("family_members")
-    .select("revision,cards(person_name,birth_date,birth_year,summary,do_list,dont_list,updated_at,communicator,seizure_timer_minutes,weight_kg,medications,rescue_meds,contacts(name,relation,phone,priority),medical_flags(type,note,position,visible_level))")
+    .select("revision,cards(person_name,birth_date,birth_year,summary,do_list,dont_list,updated_at,communicator,seizure_timer_minutes,weight_kg,medications,rescue_meds,contacts(name,relation,phone,priority),medical_flags(id,type,note,position,visible_level))")
     .eq("member_id", user.id).eq("id", id).eq("role", "editor").or(valid).maybeSingle().throwOnError();
   return data;
 }

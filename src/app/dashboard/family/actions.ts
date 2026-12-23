@@ -85,7 +85,8 @@ export async function saveFamilyCard(id: string, revision: string, version: stri
       weight_kg: d.weightKg, medications: d.medications, rescue_meds: d.rescueMeds,
       seizure_timer_minutes: d.seizureTimer, communicator: d.communicator,
     },
-    p_flags: d.flags, p_contacts: d.contacts,
+    // The database keeps the owner's visibility and ignores visible_level here.
+    p_flags: d.flags.map(flag => ({ ...flag, id: flag.id ?? null })), p_contacts: d.contacts,
   });
   if (error || data !== "ok") return { errors: { form: data === "conflict"
     ? "Карточку уже изменили. Обновите страницу, чтобы увидеть актуальные данные, и внесите правки ещё раз."

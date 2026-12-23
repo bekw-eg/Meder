@@ -41,7 +41,7 @@ export default async function SharedPage({ params, searchParams }: PageProps<"/d
       photoUrl: null, showBirthYear: false, showPhoto: false, hasPin: false, medicAccess: "pin",
       seizureTimer: card.seizure_timer_minutes, communicator: normalizeCommunicator(card.communicator),
       weightKg: String(card.weight_kg ?? ""), medications: card.medications, rescueMeds: card.rescue_meds,
-      flags: card.medical_flags.sort((a,b) => a.position-b.position).map(({ type, note, visible_level }) => ({ type, note, visible_level })),
+      flags: card.medical_flags.sort((a,b) => a.position-b.position).map(({ id, type, note, visible_level }) => ({ id, type, note, visible_level })),
       contacts: card.contacts.sort((a,b) => a.priority-b.priority).map(({ name, relation, phone }) => ({ name, relation, phone })),
     };
     if (!initial.contacts.length) initial.contacts.push({ name: "", relation: "", phone: "" });
