@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sendMessage } from "@/lib/telegram/api";
+import { sendMessage, sendMessageResult } from "@/lib/telegram/api";
 import { callMessage, escapeHtml, locationMessage, mapUrl, scanMessage } from "@/lib/telegram/messages";
 import { parseCommand, parseUpdate } from "@/lib/telegram/updates";
 
@@ -112,6 +112,23 @@ describe("sendMessage", () => {
 
   it("тихое сообщение отправляется без звука", async () => {
     expect((await sentPayload({ silent: true })).disable_notification).toBe(true);
+  });
+
+  it("429: возвращает срок ожидания, а без него — обычный сбой", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "test-token");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const reply = (parameters?: unknown) => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ok: false, error_code: 429, description: "Too Many Requests", parameters }), { status: 429 }),
+    ));
+    reply({ retry_after: 35 });
+    expect(await sendMessageResult(1, "текст")).toEqual({ retryAfter: 35 });
+    expect(await sendMessage(1, "текст")).toBe(false);
+    reply({ retry_after: 10 ** 9 });
+    expect(await sendMessageResult(1, "текст")).toEqual({ retryAfter: 86_400 });
+    for (const broken of [undefined, {}, { retry_after: "скоро" }, { retry_after: -5 }]) {
+      reply(broken);
+      expect(await sendMessageResult(1, "текст")).toBe("failed");
+    }
   });
 
   it("срочное сообщение — со звуком", async () => {

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { noStoreJson } from "@/lib/http";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queueFamilyReminders } from "@/lib/family-reminders";
-import { hitLimit } from "@/lib/rate-limit";
+import { hitLimit, refundLimit } from "@/lib/rate-limit";
 import { sendMessage } from "@/lib/telegram/api";
 import { outboxAlertMessage, teamOutboxAlertMessage } from "@/lib/telegram/messages";
 import { deliverQueuedTelegram, isOutboxHealthy, outboxHealth } from "@/lib/telegram/outbox";
@@ -84,7 +84,8 @@ async function alertTeam(health: Awaited<ReturnType<typeof outboxHealth>>): Prom
   if (chatId === null) return;
   // Лимит на 1 в час: без него красная очередь слала бы сообщение каждые 5 минут.
   if ((await hitLimit("teamAlert", "outbox")) !== "allowed") return;
-  await sendMessage(chatId, outboxAlertMessage(health, new Date()));
+  // Не дошло — не считаем: иначе при сбое Telegram команда узнала бы о нём через час.
+  if (!(await sendMessage(chatId, outboxAlertMessage(health, new Date())))) await refundLimit("teamAlert", "outbox");
 }
 
 /** Предупреждение о застрявшей очереди команды; свой лимит — раз в час. */
@@ -93,5 +94,7 @@ async function alertTeamQueue(health: Awaited<ReturnType<typeof teamOutboxHealth
   if (chatId === null) return;
   if ((await hitLimit("teamAlert", "team-outbox")) !== "allowed") return;
   const image = telegramIconUrl("team-alert");
-  await sendMessage(chatId, teamOutboxAlertMessage(health, new Date()), image ? { image } : {});
+  if (!(await sendMessage(chatId, teamOutboxAlertMessage(health, new Date()), image ? { image } : {}))) {
+    await refundLimit("teamAlert", "team-outbox");
+  }
 }

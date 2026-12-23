@@ -4,12 +4,12 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isTelegramConfigured, sendMessageResult } from "./api";
-import { seal, unseal, type OutboxHealth } from "./outbox";
+import { acknowledge, deferChat, seal, unseal, type OutboxHealth } from "./outbox";
 
 /**
  * Очередь сообщений команде Meder (таблица team_outbox). Задание сохраняется
  * до отправки: если Telegram недоступен, его повторит планировщик
- * (/api/internal/telegram-outbox раз в 5 минут) в течение суток.
+ * (/api/internal/telegram-outbox, каждую минуту) в течение суток.
  */
 
 export async function enqueueTeamMessage(cardId: string, chatId: number, text: string, image: string | null = null): Promise<string> {
@@ -43,10 +43,10 @@ export async function deliverTeamOutbox(id?: string): Promise<{ attempted: numbe
   const results = await Promise.allSettled(jobs.map(async (job) => {
     const payload = unseal(job.envelope, job.id);
     const sent = payload ? await sendMessageResult(job.chat_id, payload.text, { image: payload.image }) : "undecryptable";
-    if (sent === "failed") return false; // повторит планировщик
+    if (typeof sent === "object") await deferChat(job.chat_id, sent.retryAfter);
+    if (sent === "failed" || typeof sent === "object") return false; // повторит планировщик
     if (sent === "sent") {
-      const { error: deleteError } = await admin.from("team_outbox").delete().eq("id", job.id).eq("attempts", job.attempts);
-      if (deleteError) console.error("[team-outbox] acknowledgement failed");
+      await acknowledge("team_outbox", job);
       return true;
     }
     // Бот удалён из чата команды или ключ сменили без _PREVIOUS: повторять
