@@ -47,6 +47,7 @@ test("геопозиция уходит в Telegram без cookie открыти
   expect(await (await response).json()).toEqual({ delivery: "delivered" });
   expect((await telegramRequests(request)).slice(offset)).toContainEqual({
     method: "sendLocation",
+    status: 200,
     payload: { chat_id: DEMO.fakeChatId, latitude: 43.2389, longitude: 76.8897 },
   });
 });

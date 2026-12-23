@@ -12,7 +12,8 @@ export async function advanceCheck(id: string, token: string, action: CheckActio
   const check = await loadCheck(id);
   if (!check || check.view.token !== token) return "stale";
   const { view, previous, run, fingerprint } = check;
-  const table = createAdminClient().from("card_checks");
+  const db = createAdminClient();
+  const table = db.from("card_checks");
   const revision = randomUUID();
   const now = new Date().toISOString();
   // The owner was verified by loadCheck. Match the revision too so another tab
@@ -32,7 +33,13 @@ export async function advanceCheck(id: string, token: string, action: CheckActio
     }
     if (view.step !== 3) return null;
     let telegram: string;
+    let current = run.revision;
     if (action === "send" && view.linked) {
+      // Claim the step before sending, so a second tab cannot send another test.
+      current = randomUUID();
+      const claimed = await db.from("card_checks").update({ revision: current })
+        .eq("card_id", id).eq("revision", run.revision).select("revision").single();
+      if (claimed.error) return claimed;
       telegram = (await sendTestMessage()).result === "sent" ? "sent" : "failed";
     } else if ((action === "received" || action === "missed") && run.telegram === "sent") {
       telegram = action;
@@ -40,7 +47,7 @@ export async function advanceCheck(id: string, token: string, action: CheckActio
       telegram = "skipped";
     } else return null;
     const completed_at = telegram === "received" || telegram === "skipped" ? now : null;
-    return table.update({ revision, fingerprint, telegram, completed_at }).eq("card_id", id).eq("revision", run.revision).select("revision").single();
+    return table.update({ revision, fingerprint, telegram, completed_at }).eq("card_id", id).eq("revision", current).select("revision").single();
   }
   const result = await save();
   if (!result || result.error) return "error";

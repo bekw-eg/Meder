@@ -85,6 +85,26 @@ export async function scheduleTelegram(cardId: string, chats: number[], payload:
   });
 }
 
+/**
+ * Удаляет отправленное задание. При сбое пробует ещё раз: неудалённое задание
+ * ушло бы получателю повторно.
+ */
+export async function acknowledge(table: "telegram_outbox" | "team_outbox", job: { id: string; attempts: number }): Promise<void> {
+  const admin = createAdminClient();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { error } = await admin.from(table).delete().eq("id", job.id).eq("attempts", job.attempts);
+    if (!error) return;
+  }
+  console.error(`[${table}] acknowledgement failed`);
+}
+
+/** Telegram ответил 429: откладывает все задания этого чата в обеих очередях. */
+export async function deferChat(chatId: number, seconds: number): Promise<void> {
+  const { error } = await createAdminClient().rpc("defer_telegram_chat", { p_chat_id: chatId, p_seconds: seconds });
+  // Не страшно: сработает обычная пауза между попытками.
+  if (error) console.error("[telegram-outbox] could not defer chat");
+}
+
 /** Захватывает ограниченную порцию, не удерживая блокировки БД во время HTTP. */
 export async function deliverQueuedTelegram(batch?: string): Promise<{ attempted: number; delivered: number }> {
   if (!isTelegramConfigured()) return { attempted: 0, delivered: 0 };
@@ -110,13 +130,12 @@ export async function deliverQueuedTelegram(batch?: string): Promise<{ attempted
       if (dropError) console.error("[telegram-outbox] unlink failed");
       return false;
     }
+    if (typeof sent === "object") await deferChat(job.chat_id, sent.retryAfter);
     if (sent !== "sent") return false;
 
     // После отправки текста в нём уже есть ссылка на координаты. Отдельный пин
     // карты не должен становиться причиной повторной отправки того же текста.
-    const { error: deleteError } = await admin.from("telegram_outbox").delete()
-      .eq("id", job.id).eq("attempts", job.attempts);
-    if (deleteError) console.error("[telegram-outbox] acknowledgement failed");
+    await acknowledge("telegram_outbox", job);
     if (payload.location) {
       const { lat, lng, accuracyM } = payload.location;
       await sendLocation(job.chat_id, lat, lng, accuracyM);

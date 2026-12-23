@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { deliver, deliverTeam, teamHealth, health, send, hit } = vi.hoisted(() => ({
+const { deliver, deliverTeam, teamHealth, health, send, hit, refund } = vi.hoisted(() => ({
   deliver: vi.fn(),
   deliverTeam: vi.fn(),
   teamHealth: vi.fn(),
   health: vi.fn(),
   send: vi.fn(),
   hit: vi.fn(),
+  refund: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -20,7 +21,7 @@ vi.mock("@/lib/telegram/team-outbox", () => ({ deliverTeamOutbox: deliverTeam, t
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
 vi.mock("@/lib/telegram/api", () => ({ sendMessage: send }));
-vi.mock("@/lib/rate-limit", () => ({ hitLimit: hit }));
+vi.mock("@/lib/rate-limit", () => ({ hitLimit: hit, refundLimit: refund }));
 
 const HEALTHY = { pending: 0, oldestPendingS: 0, failuresLastHour: 0 };
 
@@ -133,6 +134,20 @@ describe("GET /api/internal/telegram-outbox", () => {
     hit.mockResolvedValue("limited");
     await call(`Bearer ${SECRET}`);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("предупреждение не дошло: лимит возвращается, и следующий запуск попробует снова", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.stubEnv("TELEGRAM_ALERT_CHAT_ID", "-1001234");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const stuck = { pending: 4, oldestPendingS: 20 * 60, failuresLastHour: 0 };
+    health.mockResolvedValue(stuck);
+    teamHealth.mockResolvedValue(stuck);
+    await call(`Bearer ${SECRET}`);
+    expect(refund).not.toHaveBeenCalled();
+    send.mockResolvedValue(false);
+    await call(`Bearer ${SECRET}`);
+    expect(refund.mock.calls).toEqual([["teamAlert", "outbox"], ["teamAlert", "team-outbox"]]);
   });
 
   it("без TELEGRAM_ALERT_CHAT_ID предупреждение не отправляется, но healthy false остаётся", async () => {

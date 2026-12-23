@@ -67,12 +67,12 @@ test("сканирование карточки: посторонний → яз
   await expect(page.getByText(/вальпроевая кислота/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Ерлан/ })).toBeVisible();
   await expect.poll(async () => (await telegramRequests(request)).slice(offset)).toEqual(expect.arrayContaining([
-    { method: "sendMessage", payload: expect.objectContaining({
+    { method: "sendMessage", status: 200, payload: expect.objectContaining({
       chat_id: DEMO.fakeChatId,
       text: expect.stringContaining("Арман"),
       disable_notification: true,
     }) },
-    { method: "sendMessage", payload: {
+    { method: "sendMessage", status: 200, payload: {
       chat_id: DEMO.fakeChatId,
       text: expect.stringContaining("ПИН-кодом медика"),
       parse_mode: "HTML",
@@ -249,7 +249,7 @@ test("переход в Telegram на ноутбуке и настройка я�
   try {
     await guest.goto(new URL(`/c/${DEMO.code}`, page.url()).href);
     await expect.poll(async () => (await telegramRequests(request)).slice(offset)).toEqual(expect.arrayContaining([
-      { method: "sendMessage", payload: {
+      { method: "sendMessage", status: 200, payload: {
         chat_id: DEMO.fakeChatId,
         text: expect.stringContaining("Someone opened the card"),
         parse_mode: "HTML",

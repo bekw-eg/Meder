@@ -64,6 +64,17 @@ describe("очередь сообщений команде", () => {
     expect(deleteEqMock).toHaveBeenCalledWith("id", "11111111-1111-4111-8111-111111111111", "attempts", 1);
   });
 
+  it("429 откладывает чат и не считается окончательным сбоем", async () => {
+    rpcMock.mockResolvedValueOnce({ data: [job("55555555-5555-4555-8555-555555555555", "раз")], error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    sendResultMock.mockResolvedValue({ retryAfter: 90 });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await deliverTeamOutbox()).toEqual({ attempted: 1, delivered: 0 });
+    expect(rpcMock).toHaveBeenLastCalledWith("defer_telegram_chat", { p_chat_id: -100500, p_seconds: 90 });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(deleteEqMock).not.toHaveBeenCalled();
+  });
+
   it("недоступный чат и нерасшифровываемое задание не повторяются, а записываются как сбой", async () => {
     const unreadable = { ...job("33333333-3333-4333-8333-333333333333", "x"), envelope: "broken" };
     rpcMock.mockResolvedValue({ data: [job("44444444-4444-4444-8444-444444444444", "y"), unreadable], error: null });

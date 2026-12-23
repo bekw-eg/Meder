@@ -72,9 +72,20 @@ export async function resetDemoState({
   if (!profile.ok) throw new Error(`reset profile: ${profile.status} ${await profile.text()}`);
 }
 
+const botUrl = `http://127.0.0.1:${process.env.E2E_BOT_PORT ?? Number(process.env.E2E_PORT ?? "3100") + 1}`;
+
 export async function telegramRequests(request: APIRequestContext) {
-  const port = process.env.E2E_BOT_PORT ?? Number(process.env.E2E_PORT ?? "3100") + 1;
-  const response = await request.get(`http://127.0.0.1:${port}/requests`);
+  const response = await request.get(`${botUrl}/requests`);
   if (!response.ok()) throw new Error(`Telegram mock log: ${response.status()}`);
-  return await response.json() as { method: string; payload: Record<string, unknown> }[];
+  return await response.json() as { method: string; payload: Record<string, unknown>; status: number }[];
+}
+
+/** Следующие ответы имитатора для чата; дальше он снова отвечает 200. delay — задержка ответа, мс. */
+export async function telegramReplies(
+  request: APIRequestContext,
+  chatId: number,
+  replies: { status?: number; body?: unknown; delay?: number }[],
+) {
+  const response = await request.post(`${botUrl}/replies`, { data: { chat_id: chatId, replies } });
+  if (!response.ok()) throw new Error(`Telegram mock replies: ${response.status()}`);
 }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
 import { assertLocal, getLocalSupabase } from "../../scripts/local-supabase.mjs";
-import { telegramRequests } from "./helpers";
+import { telegramReplies, telegramRequests } from "./helpers";
 import { hashPin } from "../../src/lib/pin";
 
 test("Meder Check проверяет новое открытие и подтверждение Telegram", async ({ page, browser, request }, info) => {
@@ -71,7 +71,16 @@ test("Meder Check проверяет новое открытие и подтве
     await admin.from("profiles").update({ telegram_chat_id: 990000099 }).eq("id", userId).throwOnError();
     await page.reload();
     const before = (await telegramRequests(request)).length;
-    await button("Отправить тестовое сообщение").click();
+    // Две вкладки отправляют тест одновременно, Telegram отвечает медленно: сообщение должно быть одно.
+    await telegramReplies(request, 990000099, [{ delay: 1500 }]);
+    const tab = await page.context().newPage();
+    await tab.goto(page.url());
+    const send = tab.getByRole("button", { name: "Отправить тестовое сообщение", exact: true });
+    await expect(send).toBeVisible();
+    await Promise.all([button("Отправить тестовое сообщение").click(), send.click()]);
+    await expect.poll(async () => (await admin.from("card_checks").select("telegram").eq("card_id", id).single()).data?.telegram).toBe("sent");
+    await tab.close();
+    await page.reload();
     await button("Нет, не пришло").click();
     await expect(page.getByText(/Получение не подтверждено/)).toBeVisible();
     await button("Повторить отправку").click();
