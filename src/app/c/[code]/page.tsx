@@ -45,13 +45,15 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
       const client = clientKey(requestHeaders);
       const logged = await logScan(bracelet.cardId, "public", shortUserAgent(ua), {
         carrierRevision: bracelet.carrierRevision,
-        via: "nfc",
+        // На браслете бывает и напечатанный QR его кода.
+        via: src === "qr" ? "qr" : "nfc",
         rateKey: client,
         sessionHash: scanSessionHash(requestHeaders),
       });
       if (logged.isNew) after(() => notifyLostBraceletScan({ ...bracelet, client }));
     }
-    return <LostBraceletScreen ownerPreview={isOwnerPreview} />;
+    const notified = await hasNotificationChats(bracelet.ownerId).catch(() => false);
+    return <LostBraceletScreen ownerPreview={isOwnerPreview} notified={notified} />;
   }
 
   const { loaded, pendingLost } = found;

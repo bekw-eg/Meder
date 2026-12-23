@@ -32,7 +32,11 @@ function LostBraceletArt() {
  * Заглушка для браслета, отмеченного потерянным: данных карточки нет.
  * Номера 103 и 112 остаются — вдруг рядом всё-таки человек, которому нужна помощь.
  */
-export async function LostBraceletScreen({ ownerPreview }: { ownerPreview: boolean }) {
+export async function LostBraceletScreen({ ownerPreview, notified }: {
+  ownerPreview: boolean;
+  /** У владельца подключён Telegram: иначе уведомление не обещаем. */
+  notified: boolean;
+}) {
   const { dict } = await getDict();
   const t = dict.lostBracelet;
 
@@ -49,9 +53,11 @@ export async function LostBraceletScreen({ ownerPreview }: { ownerPreview: boole
           <li className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-danger-strong">
             <Icon name="lock" className="size-4" />{t.hidden}
           </li>
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink">
-            <Icon name="send" className="size-4" />{t.notified}
-          </li>
+          {notified ? (
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink">
+              <Icon name="send" className="size-4" />{t.notified}
+            </li>
+          ) : null}
         </ul>
       </section>
 

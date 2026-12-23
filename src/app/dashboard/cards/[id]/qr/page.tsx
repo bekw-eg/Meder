@@ -17,7 +17,7 @@ import {
 } from "@/lib/sticker";
 import { braceletBlockAt, braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { nfcUrl } from "@/lib/nfc";
-import { canNotifyTeam } from "@/lib/notify";
+import { canNotifyTeam, hasNotificationChats } from "@/lib/notify";
 import { BraceletControls } from "./bracelet-controls";
 import { NfcWriter } from "./nfc-writer";
 import { PrintButton, QrControls } from "./qr-controls";
@@ -36,6 +36,7 @@ const DONE_MESSAGES: Record<string, string> = {
   activated: "Карточка включена. Проверьте состояние отдельных кодов в Meder ID.",
   braceletLost: "Браслет отмечен потерянным. Через 30 минут по нему начнёт открываться заглушка без данных, если вы не нажмёте «Браслет нашёлся». Наклейка с QR работает как раньше.",
   braceletFound: "Отметка о потере снята.",
+  stale: "Данные уже изменились в другой вкладке. Проверьте текущее состояние и повторите действие, если оно ещё нужно.",
   braceletReissued: "Выпущен новый код браслета. Старая метка больше не открывает карточку — запишите новую ссылку на метку.",
 };
 
@@ -77,7 +78,11 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
   const braceletBlockTime = card.bracelet_lost_since ? braceletBlockAt(card.bracelet_lost_since).toISOString() : null;
   const braceletLeftMs = braceletRemainingMs(card.bracelet_lost_since);
   const braceletTouches = main ? await getBraceletTouches(card.id, card.bracelet_lost_since) : null;
+  // Ошибка проверки не повод пугать: молчим о Telegram, только если его точно нет.
+  const ownerNotified = !main || bracelet === "ok" || await hasNotificationChats(card.owner_id).catch(() => true);
   const braceletLink = nfcUrl(cardUrl(card.bracelet_code));
+  const tag = main ? card.card_carriers.find(item => item.kind === "bracelet") : carrier;
+  const tagWorks = card.is_active && !!tag?.enabled && (tag.kind !== "bracelet" || bracelet === "ok");
   const tagLink = main ? braceletLink : nfcUrl(cardUrl(carrier.code));
 
   return (
@@ -93,7 +98,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       {message ? (
         <div className="no-print">
-          <Alert tone={done === "revoked" || done === "braceletLost" ? "info" : "success"}>{t(message)}</Alert>
+          <Alert tone={done === "revoked" || done === "braceletLost" || done === "stale" ? "info" : "success"}>{t(message)}</Alert>
         </div>
       ) : null}
 
@@ -190,7 +195,7 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
         <div className="print-area sticker-card bg-paper-2 p-4 sm:p-7">
           {sheet ? (
-            <div className="mx-auto grid w-max grid-cols-3 gap-[5mm]">
+            <div className="mx-auto grid w-max grid-cols-3 gap-[4mm]">
               {Array.from({ length: 12 }, (_, i) => (
                 <Sticker key={i} svg={svg} size="small" name={options.name} phone={options.phone} lang={lang} />
               ))}
@@ -230,7 +235,9 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           blockAt={braceletBlockTime}
           remainingMs={braceletLeftMs}
           teamAvailable={canNotifyTeam()}
+          ownerNotified={ownerNotified}
           teamNotified={card.bracelet_notify_team}
+          code={card.bracelet_code}
           link={braceletLink}
           qrActive={mainActive(card)}
           disabledReason={!card.is_active ? t("Карточка отключена для всех носителей.")
@@ -239,13 +246,14 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
           touches={braceletTouches}
         />
         </> : <p className="text-muted">{t("QR и NFC этой вещи используют один код. При отключении носителя обе ссылки перестанут работать.")}</p>}
-        <NfcWriter key={tagLink} url={tagLink} />
+        {tagWorks ? <NfcWriter key={tagLink} url={tagLink} />
+          : <Alert tone="info">{t("Сейчас эту ссылку нельзя записать на новую метку: носитель отключён или браслет отмечен потерянным. Включите носитель, снимите отметку или выпустите новый код.")}</Alert>}
       </section>
 
       {main && <section aria-labelledby="manage-title" className="no-print sticker-rule space-y-4 pt-7">
         <h2 id="manage-title" className="font-display text-xl text-ink">{t("Если наклейку потеряли или украли")}</h2>
         <ButtonLink href={ids} variant="secondary">Meder ID · {t("Отключить одну вещь")}</ButtonLink>
-        <QrControls cardId={card.id} isActive={card.is_active} />
+        <QrControls cardId={card.id} code={card.public_code} isActive={card.is_active} />
       </section>}
     </Stack>
   );
