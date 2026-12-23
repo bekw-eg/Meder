@@ -122,7 +122,8 @@ test("карточки владельца открываются по QR для 
   }
 });
 
-test("устаревшая вкладка не затирает карточку, а удаление аккаунта очищает фото", async ({ page, context }) => {
+test("устаревшая вкладка не затирает карточку, а замена и удаление очищают фото", async ({ page, context }) => {
+  test.setTimeout(120_000);
   const { url, serviceKey } = getLocalSupabase();
   assertLocal(url);
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -172,10 +173,17 @@ test("устаревшая вкладка не затирает карточку
     const staleTab = await context.newPage();
     await Promise.all([page.goto(editUrl), staleTab.goto(editUrl)]);
     await page.getByLabel("Имя человека", { exact: true }).fill("Сохранённая версия");
+    const blue = await sharp({ create: { width: 24, height: 24, channels: 3, background: "blue" } }).png().toBuffer();
+    await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: blue });
     await page.getByTestId("card-section-5").click();
     await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await expect(page).toHaveURL(/\?saved=updated$/);
+
+    const files = async () => (await storage.list(ownerId)).data!.filter((item) => item.id).map((item) => `${ownerId}/${item.name}`);
+    const { data: replaced } = await admin.from("cards").select("photo_path").eq("id", cardId).single();
+    expect(replaced!.photo_path).not.toBe(photoPath);
+    expect(await files()).toEqual([replaced!.photo_path]);
 
     await staleTab.getByLabel("Имя человека", { exact: true }).fill("Устаревшая версия");
     await staleTab.getByTestId("card-section-5").click();
@@ -184,6 +192,18 @@ test("устаревшая вкладка не затирает карточку
     await expect(staleTab.getByRole("alert").filter({ hasText: "Карточку уже изменили" })).toBeVisible();
     await staleTab.reload();
     await expect(staleTab.getByLabel("Имя человека", { exact: true })).toHaveValue("Сохранённая версия");
+
+    // Удаление карточки стирает только её файл.
+    const second = `${ownerId}/${randomUUID()}.png`;
+    expect((await storage.upload(second, png, { contentType: "image/png" })).error).toBeNull();
+    const { data: extra } = await admin.from("cards").insert({
+      owner_id: ownerId, person_name: "Вторая", public_code: randomUUID(), consent_at: new Date().toISOString(), photo_path: second,
+    }).select("id").single().throwOnError();
+    await page.goto(`/dashboard/cards/${extra!.id}/edit`);
+    await page.getByRole("button", { name: "Удалить карточку…" }).click();
+    await page.getByRole("button", { name: "Да, удалить", exact: true }).click();
+    await expect(page).toHaveURL(/deleted=1$/);
+    expect(await files()).toEqual([replaced!.photo_path]);
 
     await page.goto("/dashboard/account");
     await page.getByLabel("Введите слово УДАЛИТЬ").fill("УДАЛИТЬ");

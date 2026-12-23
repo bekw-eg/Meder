@@ -2,7 +2,7 @@
 -- Опираются на seed.sql (демо-владелец 1111... и карточка 2222...).
 begin;
 
-select plan(72);
+select plan(76);
 
 -- Тест не должен зависеть от ручных проверок на локальном стенде
 -- (всё внутри транзакции и откатывается в конце).
@@ -10,6 +10,9 @@ delete from public.pin_attempts where card_id = '22222222-2222-4222-8222-2222222
 update public.cards set last_notified_at = null where id = '22222222-2222-4222-8222-222222222222';
 insert into public.telegram_recipients (owner_id, chat_id, label)
 values ('11111111-1111-4111-8111-111111111111', 777, 'Папа');
+
+insert into storage.objects (bucket_id, name) values
+  ('card-photos', '11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444.jpg');
 
 -- ---------------------------------------------------------------- общие права
 select is_empty(
@@ -82,6 +85,20 @@ select is((select count(*)::int from public.contacts), 2, 'владелец ви
 select lives_ok(
   $$ update public.cards set photo_path = '11111111-1111-4111-8111-111111111111/44444444-4444-4444-8444-444444444444.jpg' $$,
   'владелец может привязать фото из своей папки'
+);
+select throws_ok(
+  $$ update public.cards set photo_path = '11111111-1111-4111-8111-111111111111/55555555-5555-4555-8555-555555555555.jpg' $$,
+  '23514', null, 'нельзя привязать фото, которого нет в хранилище'
+);
+select lives_ok($$ update public.cards set summary = summary $$, 'сохранение без смены фото его не проверяет');
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name) values ('card-photos', '11111111-1111-4111-8111-111111111111/a+b.jpg') $$,
+  '42501', null, 'владелец не пишет в хранилище напрямую'
+);
+select is(
+  (select count(*)::int from storage.objects where bucket_id = 'card-photos'
+    and split_part(name, '/', 1) = '11111111-1111-4111-8111-111111111111'),
+  1, 'владелец читает свои фото: по этому праву кабинет подписывает ссылки'
 );
 select throws_ok(
   $$ update public.cards set photo_path = '33333333-3333-4333-8333-333333333333/44444444-4444-4444-8444-444444444444.jpg' $$,

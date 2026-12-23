@@ -1,6 +1,11 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { createSignedCardPhotoUrl, normalizePhoto, PHOTO_MAX_SIDE } from "@/lib/card-photo";
+
+const { rpc, remove } = vi.hoisted(() => ({ rpc: vi.fn(), remove: vi.fn() }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ rpc, storage: { from: () => ({ remove }) } }),
+}));
+import { createSignedCardPhotoUrl, deleteCardPhoto, normalizePhoto, PHOTO_MAX_SIDE, sweepOrphanPhotos } from "@/lib/card-photo";
 
 function photo(width: number, height: number) {
   return sharp({ create: { width, height, channels: 3, background: "#c84" } });
@@ -53,4 +58,32 @@ it("подписывает только путь из папки владель�
   await expect(createSignedCardPhotoUrl(client, "owner/photo.jpg", "owner")).resolves.toBe("https://example.test/photo");
   expect(from).toHaveBeenCalledWith("card-photos");
   expect(createSignedUrl).toHaveBeenCalledWith("owner/photo.jpg", 900);
+});
+
+describe("удаление файлов сервером", () => {
+  it("не трогает файл из чужой папки: клиент сервера обходит RLS", async () => {
+    remove.mockResolvedValue({ data: [], error: null });
+    await deleteCardPhoto("owner", "other/photo.jpg");
+    await deleteCardPhoto("owner", null);
+    expect(remove).not.toHaveBeenCalled();
+    await deleteCardPhoto("owner", "owner/photo.jpg");
+    expect(remove).toHaveBeenCalledExactlyOnceWith(["owner/photo.jpg"]);
+  });
+
+  it("убирает только файлы из списка базы и сообщает о сбое", async () => {
+    remove.mockReset();
+    rpc.mockResolvedValueOnce({ data: [], error: null });
+    expect(await sweepOrphanPhotos()).toBe(0);
+    expect(remove).not.toHaveBeenCalled();
+
+    rpc.mockResolvedValue({ data: ["gone/a.jpg", "gone/b.jpg"], error: null });
+    remove.mockResolvedValueOnce({ data: [{}, {}], error: null });
+    expect(await sweepOrphanPhotos()).toBe(2);
+    expect(remove).toHaveBeenCalledWith(["gone/a.jpg", "gone/b.jpg"]);
+
+    remove.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    await expect(sweepOrphanPhotos()).rejects.toThrow();
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    await expect(sweepOrphanPhotos()).rejects.toThrow();
+  });
 });

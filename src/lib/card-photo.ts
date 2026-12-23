@@ -2,6 +2,7 @@ import "server-only";
 
 import sharp from "sharp";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "./supabase/admin";
 import type { Database } from "./supabase/database.types";
 
 export const CARD_PHOTOS_BUCKET = "card-photos";
@@ -88,8 +89,11 @@ export async function normalizePhoto(bytes: Uint8Array): Promise<Buffer | null> 
   }
 }
 
+/**
+ * Файлы пишет и удаляет только сервер: прямой доступ владельца к Storage закрыт
+ * (миграция 20261224000100). userId — из проверенной сессии, а не из формы.
+ */
 export async function uploadCardPhoto(
-  supabase: AppSupabaseClient,
   userId: string,
   file: File,
 ): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
@@ -100,7 +104,7 @@ export async function uploadCardPhoto(
   if (!photo) return { ok: false, error: "Не удалось прочитать фото. Выберите другой файл." };
 
   const path = `${userId}/${crypto.randomUUID()}.jpg`;
-  const { error } = await supabase.storage.from(CARD_PHOTOS_BUCKET).upload(path, photo, {
+  const { error } = await createAdminClient().storage.from(CARD_PHOTOS_BUCKET).upload(path, photo, {
     contentType: "image/jpeg",
     upsert: false,
     cacheControl: "3600",
@@ -114,17 +118,30 @@ export async function uploadCardPhoto(
   return { ok: true, path };
 }
 
-export async function deleteCardPhoto(
-  client: AppSupabaseClient,
-  path: string | null | undefined,
-): Promise<void> {
-  if (!path) return;
+/** Сбой не мешает владельцу: непривязанный файл через сутки удалит sweepOrphanPhotos(). */
+export async function deleteCardPhoto(ownerId: string, path: string | null | undefined): Promise<void> {
+  // Старая запись может ссылаться на чужую папку, а клиент сервера обходит RLS.
+  if (!isOwnedCardPhotoPath(path, ownerId)) return;
   try {
-    const { error } = await client.storage.from(CARD_PHOTOS_BUCKET).remove([path]);
+    const { error } = await createAdminClient().storage.from(CARD_PHOTOS_BUCKET).remove([path]);
     if (error) console.error("[card-photo] delete failed", error.message);
   } catch (err) {
     console.error("[card-photo] delete error", err instanceof Error ? err.message : err);
   }
+}
+
+/**
+ * Удаляет файлы, которые больше суток не привязаны ни к одной карточке: после
+ * сбоя удаления или сохранения. Возвращает, сколько удалено.
+ */
+export async function sweepOrphanPhotos(): Promise<number> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("orphaned_card_photos");
+  if (error) throw new Error("orphan list unavailable");
+  if (!data.length) return 0;
+  const { data: removed, error: removeError } = await admin.storage.from(CARD_PHOTOS_BUCKET).remove(data);
+  if (removeError) throw new Error("orphan cleanup failed");
+  return removed.length;
 }
 
 export async function createSignedCardPhotoUrl(

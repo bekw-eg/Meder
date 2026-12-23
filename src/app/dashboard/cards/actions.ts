@@ -84,7 +84,7 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
   const photoFile = extractPhotoFile(formData);
   let uploadedPath: string | null = null;
   if (photoFile) {
-    const upload = await uploadCardPhoto(supabase, user.id, photoFile);
+    const upload = await uploadCardPhoto(user.id, photoFile);
     if (!upload.ok) return { errors: { photo: upload.error } };
     uploadedPath = upload.path;
   }
@@ -101,12 +101,12 @@ export async function createCard(_prev: CardFormState, formData: FormData): Prom
     else if (error?.code !== "23505") {
       console.error("[cards] create failed", error?.code);
       // Сбой транспорта может скрывать закоммиченное сохранение: фото удаляем только после подтверждённого отката.
-      if (isPostgresError(error?.code)) await deleteCardPhoto(supabase, uploadedPath);
+      if (isPostgresError(error?.code)) await deleteCardPhoto(user.id, uploadedPath);
       return { errors: { form: GENERIC_ERROR } };
     }
   }
   if (!cardId) {
-    await deleteCardPhoto(supabase, uploadedPath);
+    await deleteCardPhoto(user.id, uploadedPath);
     return { errors: { form: GENERIC_ERROR } };
   }
 
@@ -149,7 +149,7 @@ export async function updateCard(
   let nextPhotoPath: string | null = oldPhotoPath;
 
   if (photoFile) {
-    const upload = await uploadCardPhoto(supabase, user.id, photoFile);
+    const upload = await uploadCardPhoto(user.id, photoFile);
     if (!upload.ok) return { errors: { photo: upload.error } };
     newlyUploadedPath = upload.path;
     nextPhotoPath = upload.path;
@@ -165,14 +165,14 @@ export async function updateCard(
     p_contacts: d.contacts,
   });
   if (error || !data) {
-    if (isPostgresError(error?.code)) await deleteCardPhoto(supabase, newlyUploadedPath);
+    if (isPostgresError(error?.code)) await deleteCardPhoto(user.id, newlyUploadedPath);
     if (error?.code === "40001") return { errors: { form: CARD_CHANGED } };
     console.error("[cards] update failed", error?.code);
     return { errors: { form: GENERIC_ERROR } };
   }
 
   if (oldPhotoPath && oldPhotoPath !== nextPhotoPath) {
-    await deleteCardPhoto(supabase, oldPhotoPath);
+    await deleteCardPhoto(user.id, oldPhotoPath);
   }
 
   revalidatePath("/dashboard");
@@ -328,13 +328,13 @@ export async function reissueBraceletCode(cardId: string): Promise<void> {
 }
 
 export async function deleteCard(cardId: string): Promise<void> {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const { data: deleted, error } = await supabase.from("cards").delete().eq("id", cardId).select("photo_path").maybeSingle();
   if (error) {
     console.error("[cards] delete failed", error.message);
     throw new Error("Не удалось удалить карточку");
   }
-  await deleteCardPhoto(supabase, deleted?.photo_path);
+  await deleteCardPhoto(user.id, deleted?.photo_path);
   revalidatePath("/dashboard");
   redirect("/dashboard?deleted=1");
 }
