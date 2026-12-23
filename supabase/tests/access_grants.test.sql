@@ -79,11 +79,8 @@ select is_empty(
 select set_eq(
   $$ select policyname::text || ' ' || cmd || ' ' || roles::text from pg_policies
      where schemaname = 'storage' and tablename = 'objects' $$,
-  array[
-    'card-photos: owner delete DELETE {authenticated}', 'card-photos: owner insert INSERT {authenticated}',
-    'card-photos: owner select SELECT {authenticated}', 'card-photos: owner update UPDATE {authenticated}'
-  ],
-  'Storage: только политики владельца'
+  array['card-photos: owner select SELECT {authenticated}'],
+  'Storage: владелец только читает свои фото, пишет сервер'
 );
 
 select * from finish();

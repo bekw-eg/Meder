@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { noStoreJson } from "@/lib/http";
+import { sweepOrphanPhotos } from "@/lib/card-photo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { queueFamilyReminders } from "@/lib/family-reminders";
 import { hitLimit, refundLimit } from "@/lib/rate-limit";
@@ -64,9 +65,15 @@ export async function GET(request: Request) {
       console.error("[telegram-outbox] team queue unhealthy", JSON.stringify(teamHealth));
       await alertTeamQueue(teamHealth);
     }
+    // Забытые файлы фото. Тревоги уже ушли, а сбой уборки не делает очередь
+    // нездоровой: следующий запуск повторит её.
+    const photosRemoved = await sweepOrphanPhotos().catch(() => {
+      console.error("[telegram-outbox] photo cleanup failed");
+      return null;
+    });
     const monitor = fallback && request.headers.get("x-meder-monitor") === "1";
     const schedulerOk = !monitor || (await createAdminClient().rpc("telegram_tick_healthy")).data === true;
-    return noStoreJson({ ...delivery, team, health, teamHealth, ...(monitor && { schedulerOk }),
+    return noStoreJson({ ...delivery, team, health, teamHealth, photosRemoved, ...(monitor && { schedulerOk }),
       healthy: parentsHealthy && teamHealthy && remindersOk && schedulerOk });
   } catch {
     console.error("[telegram-outbox] scheduled dispatch failed");

@@ -461,6 +461,9 @@ isOneToOne: false
 "move_telegram_jobs_to_undelivered":
 { Args: { "p_job_ids": (string)[],"p_reason": string }; Returns: number
                            },
+"orphaned_card_photos":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "queue_family_review":
 { Args: { "p_card": string,"p_chat": number,"p_due": string,"p_envelope": string,"p_id": string }; Returns: boolean
                            },

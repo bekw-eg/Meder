@@ -146,6 +146,9 @@ describe("Encrypted Storage backup", () => {
     const source = "https://example.supabase.co";
     expect(() => restoreOrigin(source + "/", source)).toThrow(/source/);
     expect(restoreOrigin("http://127.0.0.1:54321", source)).toBe("http://127.0.0.1:54321");
+    expect(() => restoreOrigin("http://localhost:54321", "http://127.0.0.1:54321")).toThrow(/source/);
+    expect(restoreOrigin("http://127.0.0.1:55321", "http://127.0.0.1:54321")).toBe("http://127.0.0.1:55321");
+    expect(() => restoreOrigin("https://example.com", source)).toThrow(/Supabase project/);
     const upload = vi.fn().mockResolvedValue({ error: "duplicate" });
     download.mockResolvedValueOnce({ data: blob() }).mockResolvedValueOnce({ data: new Blob(["different"], { type: mime }) });
     const storage = { from: () => ({ upload, download }) };

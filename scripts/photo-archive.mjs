@@ -4,12 +4,15 @@ import { createHash } from "node:crypto";
 const bucket = "card-photos";
 const digest = (bytes, algorithm = "sha256") => createHash(algorithm).update(bytes).digest("hex");
 
+const isLocal = ({ hostname }) => ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+// Local stacks share a host under several names and differ only by port.
+const project = url => isLocal(url) ? "local:" + url.port : url.hostname;
+
 export function restoreOrigin(url, source) {
   const target = new URL(url);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname);
-  ok(local || (target.protocol === "https:" && /^[a-z0-9]+\.supabase\.co$/.test(target.hostname)),
+  ok(isLocal(target) || (target.protocol === "https:" && /^[a-z0-9]+\.supabase\.co$/.test(target.hostname)),
     "Expected local or HTTPS Supabase project");
-  ok(target.hostname !== new URL(source).hostname, "Refusing to restore to the source project");
+  ok(project(target) !== project(new URL(source)), "Refusing to restore to the source project");
   return target.origin;
 }
 

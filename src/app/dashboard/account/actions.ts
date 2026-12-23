@@ -22,6 +22,12 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   const storage = admin.storage.from(CARD_PHOTOS_BUCKET);
   const batchSize = 100;
   try {
+    // Сначала отвязываем фото: если удаление прервётся на полпути, карточка не
+    // должна ссылаться на пропавший файл. Одна такая ссылка останавливает
+    // резервную копию фотографий всех аккаунтов.
+    const { error: unlinkError } = await admin.from("cards").update({ photo_path: null })
+      .eq("owner_id", user.id).not("photo_path", "is", null);
+    if (unlinkError) throw unlinkError;
     // Удаляем и файлы, которые уже не привязаны к карточкам после прошлых загрузок.
     // Обход в ширину с явной очередью: Storage отдаёт вложенные папки как записи
     // без id, они добавляются в конец очереди и обрабатываются следующими.
@@ -55,7 +61,8 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
   // пользователя первым, каскад сотрёт карточки, и фото останутся в Storage без
   // владельца. Обратная сторона: если deleteUser ниже не удастся, фото уже
   // удалены, а аккаунт и карточки остались — карточки будут без фото, владелец
-  // может загрузить их заново или повторить удаление аккаунта.
+  // может загрузить их заново или повторить удаление аккаунта. Файл, который
+  // успели загрузить в этот момент, через сутки удалит sweepOrphanPhotos().
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("[account] delete failed", error.message);

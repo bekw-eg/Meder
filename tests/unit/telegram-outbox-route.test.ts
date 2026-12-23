@@ -30,6 +30,9 @@ import { GET } from "@/app/api/internal/telegram-outbox/route";
 const URL = "http://localhost/api/internal/telegram-outbox";
 const SECRET = "test-cron-secret-value";
 
+const sweep = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/card-photo", () => ({ sweepOrphanPhotos: sweep }));
+
 function call(authorization?: string) {
   return GET(new Request(URL, { headers: authorization === undefined ? {} : { Authorization: authorization } }));
 }
@@ -43,6 +46,7 @@ describe("GET /api/internal/telegram-outbox", () => {
     health.mockResolvedValue(HEALTHY);
     hit.mockResolvedValue("allowed");
     send.mockResolvedValue(true);
+    sweep.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -55,6 +59,16 @@ describe("GET /api/internal/telegram-outbox", () => {
     expect((await call("Bearer ")).status).toBe(401);
     expect((await call()).status).toBe(401);
     expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it("сбой уборки фото не делает очередь нездоровой, а уборка идёт после тревог", async () => {
+    vi.stubEnv("CRON_SECRET", SECRET);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sweep.mockRejectedValueOnce(new Error("down"));
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ healthy: true, photosRemoved: null });
+    expect(sweep.mock.invocationCallOrder[0]).toBeGreaterThan(deliver.mock.invocationCallOrder[0]);
   });
 
   it("без заголовка Authorization отвечает 401", async () => {
@@ -110,6 +124,7 @@ describe("GET /api/internal/telegram-outbox", () => {
       attempted: 2,
       delivered: 1,
       team: { attempted: 1, delivered: 1 },
+      photosRemoved: 0,
       health: HEALTHY,
       teamHealth: HEALTHY,
       healthy: true,
