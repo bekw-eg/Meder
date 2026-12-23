@@ -112,6 +112,28 @@ describe("notifyScan — тихие и срочные уведомления", (
     expect(scheduleTelegramMock).not.toHaveBeenCalled();
   });
 
+  it.each(["emergency", "medic"] as const)("открытие медданных (%s) нельзя заглушить другими срочными событиями", async (level) => {
+    // Доля клиента и общий потолок уже израсходованы таймером и звонками.
+    rpcMock.mockImplementation(async (_name: string, args: { p_key: string }) =>
+      ({ data: args.p_key.startsWith("urgent") ? 99 : 1, error: null }));
+    await notifyScan({ cardId: "card-1", ownerId: "owner-1", personName: "Арман", level, client: "abc" });
+    expect(rpcMock).toHaveBeenCalledExactlyOnceWith("rate_limit_hit", { p_key: "medicalCard:card-1", p_max: 30, p_window_s: 3600 });
+    expect(scheduleTelegramMock).toHaveBeenCalledExactlyOnceWith(
+      "card-1", [111, 222], { text: expect.stringContaining(level === "medic" ? "ПИН-кодом медика" : "экстренный доступ"), silent: false },
+    );
+  });
+
+  it("поток открытий медданных: одно предупреждение, дальше тишина", async () => {
+    const open = { cardId: "card-1", ownerId: "owner-1", personName: "Арман", level: "emergency" as const };
+    rpcMock.mockResolvedValueOnce({ data: 31, error: null });
+    await notifyScan(open);
+    rpcMock.mockResolvedValueOnce({ data: 32, error: null });
+    await notifyScan(open);
+    expect(scheduleTelegramMock).toHaveBeenCalledExactlyOnceWith(
+      "card-1", [111, 222], { text: expect.stringContaining("слишком много срочных событий") },
+    );
+  });
+
   it("геопозицию нельзя заглушить общим потолком срочных уведомлений", async () => {
     rpcMock.mockResolvedValue({ data: 99, error: null });
     const prepared = await prepareLocationNotification({
