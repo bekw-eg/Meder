@@ -34,10 +34,15 @@ test("фото недоступно другому владельцу и пос�
   const path = `${owner.id}/${randomUUID()}.jpg`;
   const own = `${stranger.id}/${randomUUID()}.jpg`;
   const files = (api: typeof db) => api.storage.from("card-photos");
-  // Контроль: владельцы работают со своими папками.
-  expect((await files(owner.api).upload(path, image, type)).error).toBeNull();
-  expect((await files(stranger.api).upload(own, image, type)).error).toBeNull();
+  // Контроль: файлы кладёт сервер, владелец читает свои.
+  expect((await files(db).upload(path, image, type)).error).toBeNull();
+  expect((await files(db).upload(own, image, type)).error).toBeNull();
   expect((await files(owner.api).createSignedUrl(path, 60)).error).toBeNull();
+  // Напрямую не пишет и сам владелец: испорченный или пропавший файл остановил
+  // бы резервную копию фотографий всех аккаунтов.
+  expect((await files(owner.api).upload(`${owner.id}/a+b.jpg`, image, type)).error).not.toBeNull();
+  expect((await files(owner.api).upload(path, image, { ...type, upsert: true })).error).not.toBeNull();
+  expect((await files(owner.api).remove([path])).data ?? []).toEqual([]);
 
   for (const api of [stranger.api, createClient(url, anonKey, options)]) {
     expect((await files(api).list(owner.id)).data ?? []).toEqual([]);
