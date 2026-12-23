@@ -13,7 +13,8 @@ describe("QR", () => {
   it("генерирует SVG", async () => {
     const svg = await qrSvg("https://meder.example/c/abcdEFGH2345jkmn");
     expect(svg.startsWith("<svg")).toBe(true);
-    expect(svg).toContain("<path");
+    // Первый тёмный модуль — после белого поля в 4 модуля.
+    expect(svg).toContain('d="M4 4.5h7');
   });
 
   it("генерирует PNG", async () => {

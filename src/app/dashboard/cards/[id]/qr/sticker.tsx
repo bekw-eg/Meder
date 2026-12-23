@@ -51,8 +51,8 @@ export function Sticker({
   const copy = STICKER_COPY[lang];
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-[4mm] border-[0.6mm] border-black bg-white text-center text-black ${
-        large ? "w-[70mm] gap-[1.8mm] p-[3.5mm]" : "w-[45mm] gap-[1mm] p-[2.2mm]"
+      className={`flex flex-col items-center justify-center break-inside-avoid rounded-[4mm] border-[0.6mm] border-black bg-white text-center text-black ${
+        large ? "w-[70mm] gap-[1.8mm] p-[3.5mm]" : "w-[58mm] gap-[.5mm] px-[2.2mm] py-[1.8mm]"
       }`}
     >
       <div
@@ -77,7 +77,7 @@ export function Sticker({
       ) : null}
       <div
         aria-hidden="true"
-        className={large ? "w-[52mm]" : "w-[33mm]"}
+        className={large ? "w-[57mm]" : "w-[36mm]"}
         // SVG сгенерирован на сервере библиотекой qrcode из нашей же ссылки.
         dangerouslySetInnerHTML={{ __html: svg }}
       />

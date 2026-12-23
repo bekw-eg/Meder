@@ -131,6 +131,10 @@ html:has(.communicator-dialog[open]) {
     size: A4;
     margin: 10mm;
   }
+  html,
+  body {
+    background: #ffffff !important;
+  }
   .no-print {
     display: none !important;
   }
