@@ -10,6 +10,20 @@ test.beforeEach(async () => {
   await resetDemoState({ telegram: true });
 });
 
+test("при отключённых в браузере cookie кнопка геопозиции не отказывает заранее", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 43.2389, longitude: 76.8897 });
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "cookieEnabled", { get: () => false });
+  });
+  await page.goto(`/c/${DEMO.code}`);
+  await context.clearCookies();
+  const response = page.waitForResponse((r) => r.url().endsWith(`/c/${DEMO.code}/location`));
+  await page.getByRole("button", { name: /Отправить местоположение/ }).click();
+  expect((await response).status()).toBe(200);
+  await expect(page.getByText("Местоположение отправлено", { exact: true })).toBeVisible();
+});
+
 test("геопозиция уходит в Telegram без cookie открытия", async ({ page, context, request }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 43.2389, longitude: 76.8897 });
