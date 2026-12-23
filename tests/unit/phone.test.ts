@@ -19,6 +19,19 @@ describe("форматирование и валидация телефона", 
     expect(formatPhoneInput("+787071234567")).toBe("+7 (707) 123-45-67");
   });
 
+  it("не превращает номер с лишним кодом страны в чужой", () => {
+    // Поле подставило «+7», а человек набрал номер вместе с кодом страны.
+    const typed = formatPhoneInput("+777000000001");
+    expect(typed).toBe("+7 (770) 000-00-001");
+    expect(formatPhoneInput(typed)).toBe(typed);
+    expect(validatePhone(typed)).toBe("В номере +7 должно быть 11 цифр");
+    expect(formatPastedPhone("8 701 555-44-33 доб. 12")).toBe("+7 (701) 555-44-3312");
+    // Клавиатура подставила номер целиком после «+7».
+    expect(formatPhoneInput("+7+7 700 000 00 01")).toBe("+7 (700) 000-00-01");
+    expect(formatPhoneInput("+7+")).toBe("+");
+    expect(formatPhoneInput("+7+998901234567")).toBe("+998 901 234 567");
+  });
+
   it("при вставке (onPaste) понимает 10 цифр без +7/8, например 7777777217", () => {
     expect(formatPastedPhone("7777777217")).toBe("+7 (777) 777-72-17");
     expect(formatPastedPhone("8 (701) 555 44 33")).toBe("+7 (701) 555-44-33");
