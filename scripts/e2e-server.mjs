@@ -14,9 +14,19 @@ const supabase = getLocalSupabase();
 assertLocal(supabase.url);
 
 const deliveries = [];
+// Заготовленные ответы по чатам: POST /replies { chat_id, replies: [{ status, body?, delay? }] }.
+const replies = new Map();
 const bot = createServer(async (request, response) => {
   if (request.method === "GET" && request.url === "/requests") {
     response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(deliveries));
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  if (request.method === "POST" && request.url === "/replies") {
+    const script = JSON.parse(Buffer.concat(chunks));
+    replies.set(script.chat_id, script.replies);
+    response.writeHead(204).end();
     return;
   }
   const method = /^\/botmeder-e2e\/(sendMessage|sendLocation)$/.exec(request.url)?.[1];
@@ -25,11 +35,11 @@ const bot = createServer(async (request, response) => {
     return;
   }
   try {
-    const chunks = [];
-    for await (const chunk of request) chunks.push(chunk);
     const payload = JSON.parse(Buffer.concat(chunks));
-    deliveries.push({ method, payload });
-    response.writeHead(200, { "Content-Type": "application/json" }).end('{"ok":true}');
+    const { status = 200, body = { ok: true }, delay = 0 } = replies.get(payload.chat_id)?.shift() ?? {};
+    deliveries.push({ method, payload, status });
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
   } catch {
     response.writeHead(400).end();
   }

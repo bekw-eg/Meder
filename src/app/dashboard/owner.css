@@ -108,14 +108,14 @@ html:has(.card-editor) { --scroll-room: 7rem; }
   .editor-save { margin-inline: calc(-1 * var(--gutter)); flex-direction: column; gap: .6rem; padding-block: .6rem; }
   .form-progress { width: 100%; flex-direction: row; align-items: center; font-size: .8rem; white-space: nowrap; gap: .85rem; }
   .form-progress progress { min-width: 0; }
-  .qr-page .print-area .grid { zoom: .52; }
+  .qr-page .print-area .grid { zoom: .41; }
 }
-@media screen and (min-width: 40.01rem) and (max-width: 46rem) {
-  .qr-page .print-area .grid { zoom: .86; }
+@media screen and (min-width: 40.01rem) and (max-width: 50rem) {
+  .qr-page .print-area .grid { zoom: .68; }
 }
 @media screen and (max-width: 22rem) {
   .qr-page .print-area { padding-inline: .45rem; }
-  .qr-page .print-area .grid { zoom: .46; }
+  .qr-page .print-area .grid { zoom: .36; }
 }
 @media screen and (max-height: 30rem) and (max-width: 55rem) {
   :root { --nav-height: calc(3.5rem + var(--safe-bottom)); }

@@ -180,23 +180,39 @@ export async function updateCard(
   redirect(`/dashboard/cards/${cardId}/edit?saved=updated`);
 }
 
+/** Что владелец видел на странице, когда нажал кнопку. */
+export interface SeenBracelet {
+  code: string;
+  lostSince: string | null;
+}
+
+/** Страница устарела: ничего не меняем и показываем текущее состояние. */
+function staleCarrier(cardId: string): never {
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/cards/${cardId}/qr?done=stale`);
+}
+
 /**
  * Перевыпуск QR: новый случайный код. Старая наклейка сразу перестаёт
  * открывать карточку (по старому коду — «карточка не найдена»).
+ * seenCode — код на странице владельца: старая вкладка не должна отключить
+ * наклейки, которые уже напечатали с новым кодом.
  */
-export async function reissueCode(cardId: string): Promise<void> {
+export async function reissueCode(cardId: string, seenCode: string): Promise<void> {
   const { supabase } = await requireUser();
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase
       .from("cards")
       .update({ public_code: generatePublicCode() })
       .eq("id", cardId)
+      .eq("public_code", seenCode)
       .select("id")
       .maybeSingle();
     if (data) {
       revalidatePath("/dashboard");
       redirect(`/dashboard/cards/${cardId}/qr?done=reissued`);
     }
+    if (!error) staleCarrier(cardId);
     if (error?.code !== "23505") {
       console.error("[cards] reissue failed", error?.message);
       break;
@@ -243,8 +259,10 @@ export async function setCardMissing(cardId: string, missing: boolean): Promise<
  * работает, а по коду браслета через 30 минут (src/lib/bracelet.ts)
  * начинает открываться заглушка без данных, если владелец не отменит.
  * notifyTeam — владелец разрешил сообщить команде Meder, чтобы она связалась с ним.
+ * seen — состояние на странице: повтор из старой вкладки иначе начал бы
+ * 30 минут заново и снова открыл данные по заблокированному браслету.
  */
-export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam = false): Promise<void> {
+export async function setBraceletLost(cardId: string, seen: SeenBracelet, lost: boolean, notifyTeam = false): Promise<void> {
   const { supabase, user } = await requireUser();
   const { data: before } = await supabase
     .from("cards")
@@ -255,19 +273,23 @@ export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam 
 
   const teamWasNotified = before.bracelet_notify_team;
   const lostSince = new Date().toISOString();
-  const { data, error } = await supabase
+  const update = supabase
     .from("cards")
     .update({
       bracelet_lost_since: lost ? lostSince : null,
       bracelet_notify_team: lost && notifyTeam,
     })
     .eq("id", cardId)
-    .select("id")
-    .maybeSingle();
-  if (error || !data) {
-    console.error("[cards] set bracelet status failed", error?.message);
+    .eq("bracelet_code", seen.code);
+  const { data, error } = await (seen.lostSince === null
+    ? update.is("bracelet_lost_since", null)
+    : update.eq("bracelet_lost_since", seen.lostSince)
+  ).select("id").maybeSingle();
+  if (error) {
+    console.error("[cards] set bracelet status failed", error.message);
     throw new Error("Не удалось изменить статус браслета");
   }
+  if (!data) staleCarrier(cardId);
 
   // Команде пишем о потере, если разрешили, и о находке, если о потере ей писали.
   if (lost ? notifyTeam : teamWasNotified) {
@@ -289,7 +311,7 @@ export async function setBraceletLost(cardId: string, lost: boolean, notifyTeam 
  * новую записывается новая ссылка. Отметка о потере снимается — старый код
  * уже ничего не открывает.
  */
-export async function reissueBraceletCode(cardId: string): Promise<void> {
+export async function reissueBraceletCode(cardId: string, seenCode: string): Promise<void> {
   const { supabase, user } = await requireUser();
   const { data: before } = await supabase
     .from("cards")
@@ -302,6 +324,7 @@ export async function reissueBraceletCode(cardId: string): Promise<void> {
       .from("cards")
       .update({ bracelet_code: generatePublicCode(), bracelet_lost_since: null, bracelet_notify_team: false })
       .eq("id", cardId)
+      .eq("bracelet_code", seenCode)
       .select("id")
       .maybeSingle();
     if (data) {
@@ -318,6 +341,7 @@ export async function reissueBraceletCode(cardId: string): Promise<void> {
       revalidatePath("/dashboard");
       redirect(`/dashboard/cards/${cardId}/qr?done=braceletReissued`);
     }
+    if (!error) staleCarrier(cardId);
     // 23505 — код занят, 23514 — совпал с кодом QR: пробуем другой.
     if (error?.code !== "23505" && error?.code !== "23514") {
       console.error("[cards] bracelet reissue failed", error?.message);

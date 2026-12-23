@@ -67,6 +67,34 @@ it("заблокированный чат отвязывается сразу, �
   expect(acknowledge).not.toHaveBeenCalled();
 });
 
+it("429 откладывает чат на срок из ответа, задание остаётся в очереди", async () => {
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "isolated-test-key");
+  insert.mockResolvedValue({ error: null });
+  rpc.mockResolvedValue({ data: null, error: null });
+  send.mockResolvedValueOnce({ retryAfter: 40 });
+  await enqueueTelegram("card-test", [444], { text: "тест" });
+  const [job] = insert.mock.calls[0][0];
+  claim.mockResolvedValueOnce({ data: [{ ...job, attempts: 1 }], error: null });
+
+  expect(await deliverQueuedTelegram()).toEqual({ attempted: 1, delivered: 0 });
+  expect(rpc).toHaveBeenCalledWith("defer_telegram_chat", { p_chat_id: 444, p_seconds: 40 });
+  expect(acknowledge).not.toHaveBeenCalled();
+});
+
+it("если отметить доставку не удалось, пробует ещё раз, а сообщение повторно не шлёт", async () => {
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "isolated-test-key");
+  insert.mockResolvedValue({ error: null });
+  send.mockResolvedValueOnce("sent");
+  acknowledge.mockResolvedValueOnce({ error: { message: "db" } }).mockResolvedValueOnce({ error: null });
+  await enqueueTelegram("card-test", [111], { text: "тест" });
+  const [job] = insert.mock.calls[0][0];
+  claim.mockResolvedValueOnce({ data: [{ ...job, attempts: 1 }], error: null });
+
+  expect(await deliverQueuedTelegram()).toEqual({ attempted: 1, delivered: 1 });
+  expect(acknowledge).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
 it("ротация: задание, зашифрованное старым ключом, читается через TELEGRAM_OUTBOX_KEY_PREVIOUS", async () => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-key-before");
   insert.mockResolvedValue({ error: null });

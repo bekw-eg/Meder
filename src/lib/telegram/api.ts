@@ -14,8 +14,17 @@ export function botUsername(): string | null {
   return name || null;
 }
 
-/** sent — доставлено; blocked — чат недоступен навсегда; failed — можно повторить. */
-export type SendResult = "sent" | "blocked" | "failed";
+/**
+ * sent — доставлено; blocked — чат недоступен навсегда; failed — можно повторить;
+ * retryAfter — Telegram просит подождать столько секунд (429).
+ */
+export type SendResult = "sent" | "blocked" | "failed" | { retryAfter: number };
+
+function retryAfter(value: unknown): SendResult {
+  const seconds = Math.ceil(Number(value));
+  // Без срока повторяем по обычному расписанию. Сутки — срок самой долгой очереди.
+  return seconds > 0 ? { retryAfter: Math.min(seconds, 86_400) } : "failed";
+}
 
 /**
  * Ответы Telegram, после которых повтор бессмыслен: бот заблокирован, чат
@@ -44,9 +53,11 @@ async function call(method: string, payload: Record<string, unknown>): Promise<S
       cache: "no-store",
     });
     if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as { description?: unknown } | null;
+      const body = (await res.json().catch(() => null)) as
+        { description?: unknown; parameters?: { retry_after?: unknown } } | null;
       const description = typeof body?.description === "string" ? body.description : "";
       console.error(`[telegram] ${method} failed: ${res.status}`);
+      if (res.status === 429) return retryAfter(body?.parameters?.retry_after);
       return isPermanentChatError(res.status, description) ? "blocked" : "failed";
     }
     return "sent";

@@ -88,6 +88,18 @@ export async function lookupCardCode(code: string, via: ScanVia): Promise<CardLo
   const match = carrier.kind === "extra" ? "card" : matchCode(row, code, via);
   if (!match) return null;
 
+  // Метка старого образца несёт код QR с пометкой NFC. Отключённый в Meder ID
+  // браслет не должен открываться и по ней.
+  if (carrier.kind === "main" && via === "nfc") {
+    const { data: bracelet, error: braceletError } = await admin
+      .from("card_carriers").select("enabled").eq("card_id", row.id).eq("kind", "bracelet").maybeSingle();
+    if (braceletError) {
+      console.error("[public-card] bracelet check failed", braceletError.message);
+      throw new Error("Не удалось загрузить карточку");
+    }
+    if (!bracelet?.enabled) return null;
+  }
+
   const lostBracelet: LostBracelet | null = row.bracelet_lost_since
     ? {
         carrierRevision: carrier.revision,

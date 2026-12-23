@@ -169,7 +169,7 @@ function Revoke({ member, finish }: { member: Member; finish: (message: string) 
   const { send, pending, error } = useFamilyCommand();
   return <>
     <Button variant="dangerOutline" disabled={pending} onClick={() => {
-      if (window.confirm(t("Закрыть доступ для «{0}»? Для возврата понадобится новое приглашение.", member.label))) {
+      if (window.confirm(t("Закрыть доступ для «{0}»? Для возврата понадобится новое приглашение. Сохранённые копии и снимки экрана у человека останутся.", member.label))) {
         send({ action: "revoke", id: member.id, revision: member.revision }, () => finish("Доступ закрыт."));
       }
     }}>{t(member.accepted_at ? "Отозвать доступ" : "Отменить приглашение")}</Button>

@@ -423,6 +423,9 @@ isOneToOne: false
 "claim_telegram_tick":
 { Args: { "p_ticket": string }; Returns: boolean
                            },
+"defer_telegram_chat":
+{ Args: { "p_chat_id": number,"p_seconds": number }; Returns: undefined
+                           },
 "drop_blocked_telegram_chat":
 { Args: { "p_chat_id": number }; Returns: boolean
                            },

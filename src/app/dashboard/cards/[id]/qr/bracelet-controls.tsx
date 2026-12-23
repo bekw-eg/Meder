@@ -41,7 +41,9 @@ export function BraceletControls({
   blockAt,
   remainingMs,
   teamAvailable,
+  ownerNotified,
   teamNotified,
+  code,
   link,
   qrActive,
   disabledReason,
@@ -56,8 +58,12 @@ export function BraceletControls({
   remainingMs: number;
   /** Чат команды настроен: иначе галочку не показываем — сообщение не уйдёт. */
   teamAvailable: boolean;
+  /** У владельца подключён Telegram: иначе уведомлений о касаниях нет. */
+  ownerNotified: boolean;
   /** Владелец разрешил сообщить команде Meder о потере. */
   teamNotified: boolean;
+  /** Код браслета на этой странице: действия из старой вкладки сервер отклонит. */
+  code: string;
   /** Ссылка, записанная на NFC-метку браслета. */
   link: string;
   qrActive: boolean;
@@ -79,6 +85,7 @@ export function BraceletControls({
   const lead =
     disabledReason ? disabledReason :
     state === "ok" ? t("Браслет при владельце: по его ссылке открывается карточка.") :
+    !ownerNotified ? t(state === "pending" ? "Пока браслет открывает карточку — на случай, если он на человеке. Telegram не подключён, поэтому касания видны только в журнале. Наклейка с QR работает как раньше." : "По ссылке браслета открывается заглушка без данных. Telegram не подключён, поэтому касания видны только в журнале. Наклейка с QR работает как раньше.") :
     state === "pending" ? t("Пока браслет открывает карточку — на случай, если он на человеке. О каждом касании приходит срочное уведомление. Наклейка с QR работает как раньше.") :
     t("По ссылке браслета открывается заглушка без данных, а о каждом касании приходит уведомление. Наклейка с QR работает как раньше.");
 
@@ -94,9 +101,9 @@ export function BraceletControls({
 
   const reissue = confirm === "reissue" ? (
     <div role="group" aria-label={t("Подтверждение")} className="space-y-3">
-      <p className="text-sm font-semibold text-ink">{t("Если браслет пропал насовсем: старая метка сразу перестанет работать, новую ссылку запишите на новую метку. Метки, записанные до появления отдельной ссылки браслета, тоже стоит перезаписать.")}</p>
+      <p className="text-sm font-semibold text-ink">{t("Если браслет пропал насовсем: старая метка сразу перестанет работать, новую ссылку запишите на новую метку. Если метка старая и на ней код QR, выпустите и новый QR, иначе она снова откроет карточку.")}</p>
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button type="button" variant="danger" disabled={busy} onClick={() => startTransition(() => reissueBraceletCode(cardId))}>
+        <Button type="button" variant="danger" disabled={busy} onClick={() => startTransition(() => reissueBraceletCode(cardId, code))}>
           {busy ? t("Выпускаем…") : t("Да, новый код")}
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>{t("Отмена")}</Button>
@@ -141,7 +148,7 @@ export function BraceletControls({
         ) : null}
 
         {lost ? (
-          <Button type="button" disabled={busy} onClick={() => startTransition(() => setBraceletLost(cardId, false))}>
+          <Button type="button" disabled={busy} onClick={() => startTransition(() => setBraceletLost(cardId, { code, lostSince }, false))}>
             {busy ? t("Сохраняем…") : t("Браслет нашёлся")}
           </Button>
         ) : disabledReason ? null : confirm === "lost" ? (
@@ -163,7 +170,7 @@ export function BraceletControls({
                 type="button"
                 variant="danger"
                 disabled={busy}
-                onClick={() => startTransition(() => setBraceletLost(cardId, true, teamAvailable && notifyTeam))}
+                onClick={() => startTransition(() => setBraceletLost(cardId, { code, lostSince }, true, teamAvailable && notifyTeam))}
               >
                 {busy ? t("Сохраняем…") : t("Да, браслет потерян")}
               </Button>
@@ -214,7 +221,7 @@ export function BraceletControls({
               <div className="mt-3 border-t border-rule pt-4">
                 <h4 className="font-bold text-ink">{t("Новый код браслета")}</h4>
                 {confirm !== "reissue" ? (
-                  <p className="mb-3 mt-1 text-sm font-medium text-muted">{t("Если браслет пропал насовсем: старая метка сразу перестанет работать, новую ссылку запишите на новую метку. Метки, записанные до появления отдельной ссылки браслета, тоже стоит перезаписать.")}</p>
+                  <p className="mb-3 mt-1 text-sm font-medium text-muted">{t("Если браслет пропал насовсем: старая метка сразу перестанет работать, новую ссылку запишите на новую метку. Если метка старая и на ней код QR, выпустите и новый QR, иначе она снова откроет карточку.")}</p>
                 ) : <div className="mt-2" />}
                 {reissue}
               </div>

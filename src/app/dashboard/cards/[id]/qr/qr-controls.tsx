@@ -14,7 +14,7 @@ export function PrintButton() {
 
 type Pending = null | "reissue" | "revoke";
 
-export function QrControls({ cardId, isActive }: { cardId: string; isActive: boolean }) {
+export function QrControls({ cardId, code, isActive }: { cardId: string; code: string; isActive: boolean }) {
   const t = useOwnerTranslator();
   const [confirm, setConfirm] = useState<Pending>(null);
   const [busy, startTransition] = useTransition();
@@ -27,7 +27,7 @@ export function QrControls({ cardId, isActive }: { cardId: string; isActive: boo
         <div className="mt-4">
           {confirm === "reissue" ? (
             <div role="group" aria-label={t("Подтверждение")} className="flex flex-wrap items-center gap-2.5">
-              <Button type="button" variant="danger" disabled={busy} onClick={() => startTransition(() => reissueCode(cardId))}>
+              <Button type="button" variant="danger" disabled={busy} onClick={() => startTransition(() => reissueCode(cardId, code))}>
                 {busy ? t("Выпускаем…") : t("Да, новый код")}
               </Button>
               <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>{t("Отмена")}</Button>

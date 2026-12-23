@@ -8,6 +8,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { FLAG_TYPES, LIMITS, sanitizeWeightInput, type FieldErrors } from "@/lib/validation/card";
 
 export interface FlagDraft {
+  id?: string;
   type: MedicalFlagType;
   note: string;
   visible_level: "public" | "medic";
@@ -21,6 +22,7 @@ function autoGrow(el: HTMLTextAreaElement, minHeight: number) {
 export function FlagsClinicalSection({
   id,
   flags,
+  ownerFlags,
   weightKg,
   medications,
   rescueMeds,
@@ -32,6 +34,8 @@ export function FlagsClinicalSection({
 }: {
   id: (name: string) => string;
   flags: FlagDraft[];
+  /** Сохранённые метки, если правит «Второй родитель»: видимость он не меняет. */
+  ownerFlags?: FlagDraft[];
   weightKg: string;
   medications: string;
   rescueMeds: string;
@@ -52,6 +56,11 @@ export function FlagsClinicalSection({
       : undefined;
   const weightError = errors.weightKg ?? clientWeightError;
 
+  /** То же правило применяет база: метка без изменения типа сохраняет видимость, остальные видит только медик. */
+  const isPublic = (flag: FlagDraft) => ownerFlags
+    ? ownerFlags.some((f) => f.id === flag.id && f.type === flag.type && f.visible_level === "public")
+    : flag.visible_level === "public";
+
   function invalid(path: string, hasErr = Boolean(errors[path])) {
     return hasErr ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
   }
@@ -60,7 +69,9 @@ export function FlagsClinicalSection({
     <section aria-labelledby={id("flags")} className="space-y-4">
       <div className="border-b border-rule pb-4">
         <h2 id={id("flags")} className="sr-only">{t("Медицинские метки")}</h2>
-        <p className="mt-1 text-sm font-medium text-muted">{t("По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.")}</p>
+        <p className="mt-1 text-sm font-medium text-muted">{ownerFlags
+          ? t("Видимость меток меняет владелец. Новые метки и метки с другим типом видит только медик.")
+          : t("По умолчанию видны медику. Жизненно важное (аллергию, кардиостимулятор) можно открыть всем.")}</p>
       </div>
 
       {errors.flags ? <p className="font-bold text-danger-strong">{errors.flags}</p> : null}
@@ -85,7 +96,10 @@ export function FlagsClinicalSection({
                   ))}
                 </select>
               </Field>
-              <Field id={id(`flags.${i}.visible`)} label={t("Кто видит")}>
+              {ownerFlags ? <div>
+                <p className="text-sm font-bold">{t("Кто видит")}</p>
+                <p className="mt-2 font-semibold">{t(isPublic(flag) ? "Все сразу (жизненно важное)" : "Только медик")}</p>
+              </div> : <Field id={id(`flags.${i}.visible`)} label={t("Кто видит")}>
                 <select
                   id={id(`flags.${i}.visible`)}
                   value={flag.visible_level}
@@ -101,7 +115,7 @@ export function FlagsClinicalSection({
                   <option value="medic">{t("Только медик")}</option>
                   <option value="public">{t("Все сразу (жизненно важное)")}</option>
                 </select>
-              </Field>
+              </Field>}
             </div>
             <div className="mt-4">
               <Field id={id(`flags.${i}.note`)} label={t("Пояснение")} error={errors[`flags.${i}.note`]}>
