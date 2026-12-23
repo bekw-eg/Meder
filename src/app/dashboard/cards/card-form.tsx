@@ -45,7 +45,7 @@ export interface CardFormInitial {
   weightKg: string;
   medications: string;
   rescueMeds: string;
-  flags: { type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
+  flags: { id?: string; type: MedicalFlagType; note: string; visible_level: "public" | "medic" }[];
   contacts: { name: string; relation: string; phone: string }[];
 }
 
@@ -216,7 +216,10 @@ export function CardForm({
     setSummary(tpl.summary);
     setDoList(tpl.doList);
     setDontList(tpl.dontList);
-    setFlags(tpl.flags);
+    // Метки владельца остаются: «Второй родитель» не меняет, что видно всем.
+    setFlags(family
+      ? [...flags, ...tpl.flags.filter((f) => !flags.some(({ type }) => type === f.type))].slice(0, LIMITS.flags)
+      : tpl.flags);
     setSeizureTimer(tpl.seizureTimer === null ? "" : String(tpl.seizureTimer));
     setCommunicator(tpl.communicator);
     if (!medications.trim()) setMedications(tpl.medications);
@@ -435,6 +438,7 @@ export function CardForm({
         <FlagsClinicalSection
           id={id}
           flags={flags}
+          ownerFlags={family ? initial.flags : undefined}
           weightKg={weightKg}
           medications={medications}
           rescueMeds={rescueMeds}

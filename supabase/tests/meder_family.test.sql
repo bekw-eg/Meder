@@ -46,7 +46,7 @@ select ok(not has_function_privilege('authenticated','public.queue_family_review
 create function pg_temp.edit(expected timestamptz default now()) returns text language sql as $$
   select public.edit_family_card(pg_temp.member_id(),id,revision,expected,
     '{"person_name":"New","birth_year":2007,"summary":"Care","do_list":[],"dont_list":[],"medications":"","rescue_meds":"","communicator":[],"pin_hash":"injected","public_code":"injected","is_active":false}',
-    '[{"type":"other","visible_level":"medic"}]','[{"name":"Test","phone":"+77770000001"}]')
+    '[{"id":null,"type":"other","visible_level":"medic"}]','[{"name":"Test","phone":"+77770000001"}]')
     from public.family_members where card_id=pg_temp.card_id();
 $$;
 select is(pg_temp.edit(),'denied','sitter cannot write');
@@ -61,11 +61,46 @@ select is(pg_temp.edit(),'ok','editor can write');
 select ok((select pin_hash='owner-hash' and public_code='family-main-test' and is_active and person_name='New'
   from public.cards where id=pg_temp.card_id()),'owner fields unchanged');
 select is((select count(*)::int from public.family_events where card_id=pg_temp.card_id() and kind='edit'),1,'one audit entry');
+
+-- Only the owner decides which flags every passer-by can see.
+insert into public.cards(id,owner_id,person_name,public_code,bracelet_code) values
+  ('ffeeffee-0000-4000-8000-333333333333',pg_temp.owner_id(),'Other','family-other-test','family-other-band');
+delete from public.medical_flags where card_id=pg_temp.card_id();
+insert into public.medical_flags(id,card_id,type,note,visible_level,position) values
+  ('ffeeffee-0000-4000-8000-00000000000a',pg_temp.card_id(),'allergy','Nuts','public',0),
+  ('ffeeffee-0000-4000-8000-00000000000b',pg_temp.card_id(),'epilepsy','Secret','medic',1),
+  ('ffeeffee-0000-4000-8000-00000000000c',pg_temp.card_id(),'other','Shown','public',2),
+  ('ffeeffee-0000-4000-8000-00000000000d','ffeeffee-0000-4000-8000-333333333333','other','Foreign','public',0);
+create function pg_temp.edit_flags(flags jsonb) returns text language sql as $$
+  select public.edit_family_card(pg_temp.member_id(),f.id,f.revision,c.updated_at,
+    '{"person_name":"New","summary":"Care","do_list":[],"dont_list":[],"medications":"","rescue_meds":"","communicator":[]}',
+    flags,'[{"name":"Test","phone":"+77770000001"}]')
+    from public.family_members f join public.cards c on c.id=f.card_id where f.card_id=pg_temp.card_id();
+$$;
+select is(pg_temp.edit_flags('[
+  {"id":"ffeeffee-0000-4000-8000-00000000000b","type":"epilepsy","note":"Edited","visible_level":"public"},
+  {"id":"ffeeffee-0000-4000-8000-00000000000a","type":"allergy","note":"Nuts, milk","visible_level":"medic"},
+  {"id":"ffeeffee-0000-4000-8000-00000000000c","type":"diabetes","note":"Retyped","visible_level":"public"},
+  {"id":"ffeeffee-0000-4000-8000-00000000000d","type":"other","note":"Foreign id","visible_level":"public"},
+  {"id":null,"type":"autism","note":"Added","visible_level":"public"}]'),'ok','editor saves flags');
+select results_eq($$select note,visible_level::text from public.medical_flags where card_id=pg_temp.card_id() order by position$$,
+  $$values ('Edited','medic'),('Nuts, milk','public'),('Retyped','medic'),('Foreign id','medic'),('Added','medic')$$,
+  'editor changes text but never visibility');
+select is(pg_temp.edit_flags('[{"type":"allergy","note":"","visible_level":"public"}]'),'denied','request without flag ids is refused');
+select is((select count(*)::int from public.medical_flags where card_id=pg_temp.card_id()),5,'and changes nothing');
 select is(pg_temp.manage(pg_temp.member_id(),'leave'),'ok','member can leave');
 select public.invite_family(pg_temp.owner_id(),pg_temp.card_id(),'family@meder.test','Test','editor',0);
 select is(pg_temp.manage(pg_temp.member_id(),'decline'),'ok','member can decline');
 select public.invite_family(pg_temp.owner_id(),pg_temp.card_id(),'family@meder.test','Test','editor',0);
 select is(pg_temp.manage(pg_temp.owner_id(),'revoke'),'ok','owner cancels pending invite');
+
+-- Limit and deadline.
+create temp table invited as select public.invite_family(pg_temp.owner_id(),pg_temp.card_id(),'m'||n||'@meder.test','M','viewer',0) as result
+  from generate_series(1,13) n;
+select results_eq($$select count(*)::int, count(*) filter (where result='full')::int from invited$$,$$values (13,1)$$,'at most 12 members and invitations');
+select ok((select bool_and(deadline=created_at+interval '48 hours') from public.family_members where card_id=pg_temp.card_id()),'invitation lasts 48 hours');
+update public.family_members set deadline=now()-interval '1 second' where card_id=pg_temp.card_id() and email='m1@meder.test';
+select isnt(public.invite_family(pg_temp.owner_id(),pg_temp.card_id(),'m13@meder.test','M','viewer',0),'full','expired invitation frees a place');
 
 select is(public.set_family_review(pg_temp.member_id(),pg_temp.card_id(),30,false),'denied','review is owner only');
 update public.profiles set telegram_chat_id=7400033 where id=pg_temp.owner_id();

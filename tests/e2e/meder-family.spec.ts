@@ -106,16 +106,54 @@ test("Meder Family: приглашение, смена, совместное р�
     await page.getByRole("radio", { name: "Второй родитель" }).check();
     await button(page, "Сохранить права").click();
     await expect(page.getByText("Права изменены.")).toBeVisible();
+    const { data: savedFlags } = await db.from("medical_flags").select("note,visible_level").eq("card_id", id).order("position").throwOnError();
+    expect(new Set(savedFlags!.map(f => f.visible_level))).toEqual(new Set(["public", "medic"]));
     await guest.goto(href);
     await guest.getByRole("link", { name: "Изменить карточку" }).click();
     await expect(guest.locator("input[name=pin]")).toHaveCount(0);
     await expect(guest.locator("input[type=file]")).toHaveCount(0);
     await expect(guest.locator("[name=medications]")).toHaveValue("Private-Medicine");
     await guest.locator("textarea[name=summary]").fill("Говорите со мной по очереди.");
+
+    // Обрыв сети не стирает правки: данные скрыты, пока доступ не подтверждён, затем возвращаются.
+    const summary = guest.locator("textarea[name=summary]");
+    await guest.context().setOffline(true);
+    await guest.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await guest.waitForTimeout(1500);
+    await expect(summary).toHaveValue("Говорите со мной по очереди.");
+    await guest.evaluate(() => {
+      const now = performance.now.bind(performance);
+      performance.now = () => now() + 40_000;
+    });
+    await expect(summary).toBeHidden();
+    await expect(guest.getByText("Нет связи. Данные появятся, когда мы снова подтвердим доступ.")).toBeVisible();
+    await guest.context().setOffline(false);
+    await guest.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveValue("Говорите со мной по очереди.");
+
+    // Кому видны метки, решает только владелец — и в форме, и при подмене запроса.
+    await guest.getByTestId("card-section-4").click();
+    await expect(guest.getByText("Видимость меток меняет владелец.", { exact: false })).toBeVisible();
+    await expect(guest.getByLabel("Кто видит")).toHaveCount(0);
+    await fits(guest);
+    await guest.getByText("Кто видит", { exact: true }).first().evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await guest.screenshot({ path: info.outputPath("editor-flags.png"), animations: "disabled" });
+    let forged = 0;
+    await guest.route("**/dashboard/family/**", async route => {
+      const body = route.request().postDataBuffer()?.toString("latin1");
+      if (!body?.includes('"visible_level":"medic"')) return route.continue();
+      forged++;
+      await route.continue({ postData: Buffer.from(body.replaceAll('"visible_level":"medic"', '"visible_level":"public"'), "latin1") });
+    });
     await guest.getByTestId("card-section-5").click();
     await guest.locator("input[name=consent]").check();
     await button(guest, "Сохранить изменения").click();
     await expect(guest.getByText("Изменения сохранены.")).toBeVisible();
+    await guest.unroute("**/dashboard/family/**");
+    expect(forged).toBe(1);
+    const { data: flags } = await db.from("medical_flags").select("note,visible_level").eq("card_id", id).order("position").throwOnError();
+    expect(flags).toEqual(savedFlags);
     await expect(guest.getByText("Говорите со мной по очереди.").filter({ visible: true })).toBeVisible();
     await page.reload();
     await page.getByText("История доступа и правок").click();

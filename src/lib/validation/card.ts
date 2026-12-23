@@ -46,6 +46,8 @@ export const LIMITS = {
 } as const;
 
 const flagSchema = z.object({
+  /** Только для правок «Второго родителя»: по id сервер находит видимость, заданную владельцем. */
+  id: z.uuid().optional().catch(undefined),
   type: z.enum(FLAG_TYPES, "Выберите тип метки"),
   note: z.string().trim().max(LIMITS.flagNote, `Не больше ${LIMITS.flagNote} символов`).default(""),
   visible_level: z.enum(["public", "medic"]),
