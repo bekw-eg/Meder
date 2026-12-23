@@ -16,6 +16,7 @@ export function LiveAccess({ id, revision, version, remaining, editing, children
   const t = useOwnerTranslator();
   const [left, setLeft] = useState(remaining);
   const [closed, setClosed] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [changed, setChanged] = useState(false);
   const { pending, send, error } = useFamilyCommand();
 
@@ -43,13 +44,14 @@ export function LiveAccess({ id, revision, version, remaining, editing, children
           return;
         }
         lastOk = started;
+        setOffline(false);
         if (access.remaining !== null) until = started + access.remaining;
         if (access.version !== version) {
           if (editing) setChanged(true);
           else router.refresh();
         }
       } catch {
-        if (!disposed) close();
+        // One failed request is not a revocation. tick() hides the data if this continues.
       } finally {
         checking = false;
       }
@@ -57,9 +59,10 @@ export function LiveAccess({ id, revision, version, remaining, editing, children
     function tick() {
       if (disposed) return;
       const now = performance.now();
-      const offline = checking ? now - checkStarted > 20000 : now - lastOk > 35000;
-      if (now >= until || (!document.hidden && offline)) close();
-      else if (Number.isFinite(until)) setLeft(until - now);
+      if (now >= until) return close();
+      // Hide rather than unmount, so unsaved edits return with the connection.
+      if (!document.hidden && (checking ? now - checkStarted > 20000 : now - lastOk > 35000)) setOffline(true);
+      if (Number.isFinite(until)) setLeft(until - now);
     }
     const seconds = setInterval(tick, 1000);
     const poll = setInterval(check, 12000);
@@ -86,6 +89,8 @@ export function LiveAccess({ id, revision, version, remaining, editing, children
       <span className="flex items-center gap-2"><Icon name="clock" />{t("До конца смены")}</span>
       <span role="timer" className="text-xl tabular-nums">{timeLeft(left)}</span>
     </div>}
+    {offline && <Alert>{t("Нет связи. Данные появятся, когда мы снова подтвердим доступ.")}</Alert>}
+    <div hidden={offline} className="space-y-5">
     {changed && <Alert>{t("Карточку уже изменили. Обновите страницу, чтобы увидеть актуальные данные, и внесите правки ещё раз.")}</Alert>}
     {children}
     {!editing && <div className="border-t border-rule pt-3">
@@ -94,5 +99,6 @@ export function LiveAccess({ id, revision, version, remaining, editing, children
       }}>{t("Выйти из семьи")}</Button>
       {error && <Alert>{t(error)}</Alert>}
     </div>}
+    </div>
   </>;
 }
