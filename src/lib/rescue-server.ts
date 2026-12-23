@@ -5,14 +5,14 @@ import { noStoreJson } from "@/lib/http";
 import { siteUrl } from "@/lib/env";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { loadActiveCard } from "@/lib/public-card";
-import { clientKey, hitLimitStrict } from "@/lib/rate-limit";
+import { clientKey, hitLimit, hitLimitStrict, refundLimit, type LimitName } from "@/lib/rate-limit";
 import { readLocationScanToken } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { isTelegramConfigured } from "@/lib/telegram/api";
 import { escapeHtml } from "@/lib/telegram/messages";
-import { buildTelegramBatch, deliverQueuedTelegram } from "@/lib/telegram/outbox";
+import { buildTelegramBatch, deliverQueuedTelegram, scheduleTelegram } from "@/lib/telegram/outbox";
 import { uniqueChats } from "@/lib/telegram/recipients";
 import { formatAstana } from "@/lib/time";
 import { rescueMap, type RescueGeo, type RescueIncident } from "@/lib/rescue";
@@ -77,6 +77,21 @@ export function rescueNotification(locale: Locale, name: string, text: string, p
   ].filter(Boolean).join("\n");
 }
 
+/** Одно предупреждение, когда потолок уведомлений о чатах исчерпан. */
+export function rescueFloodNotice(locale: Locale, name: string) {
+  const words = {
+    ru: ["слишком много обращений за полчаса. Новые обращения видны в кабинете, но уведомления о них приостановлены примерно на 30 минут",
+      "Проверьте обращения в кабинете"],
+    kk: ["жарты сағат ішінде өтініш тым көп. Жаңа өтініштер кабинетте көрінеді, бірақ олар туралы хабарландырулар шамамен 30 минутқа тоқтатылды",
+      "Өтініштерді кабинетте тексеріңіз"],
+    en: ["too many requests in half an hour. New requests appear in the dashboard, but alerts about them are paused for about 30 minutes",
+      "Check the requests in the dashboard"],
+  }[locale];
+  const link = new URL("/dashboard", siteUrl());
+  link.hash = "rescue";
+  return `⚠️ <b>Meder Rescue · ${escapeHtml(name)}</b>: ${words[0]}.\n<a href="${link.href}">${words[1]}</a>`;
+}
+
 async function startBatch(code: string, text: string, point?: RescueGeo) {
   const loaded = await loadActiveCard(code);
   if (!loaded) return null;
@@ -91,7 +106,7 @@ async function startBatch(code: string, text: string, point?: RescueGeo) {
   const id = crypto.randomUUID();
   const body = rescueNotification(language, loaded.card.person_name, text, point, id);
   const { jobs } = buildTelegramBatch(loaded.card.id, recipients, { text: body });
-  return { id, jobs, cardId: loaded.card.id };
+  return { id, jobs, cardId: loaded.card.id, recipients, flood: rescueFloodNotice(language, loaded.card.person_name) };
 }
 
 export function rescueError(error: string) {
@@ -101,11 +116,16 @@ export function rescueError(error: string) {
   return noStoreJson({ error }, status);
 }
 
-async function command(actor: Json, input: Json, jobs: Json = []) {
+type Outcome = { error?: string; incident?: Stored };
+
+async function execute(actor: Json, input: Json, jobs: Json = []) {
   const { data } = await createAdminClient().rpc("rescue_command", {
     p_actor: actor, p_input: input, p_jobs: jobs,
   }).throwOnError();
-  const result = data as { error?: string; incident?: Stored };
+  return data as Outcome;
+}
+
+function respond(result: Outcome) {
   if (result.error) return rescueError(result.error);
   const incident = result.incident ? present(result.incident) : null;
   if (incident?.queued && !incident.acknowledged_at && !incident.closed_at) {
@@ -119,6 +139,56 @@ async function command(actor: Json, input: Json, jobs: Json = []) {
   return noStoreJson({ incident });
 }
 
+async function command(actor: Json, input: Json) {
+  return respond(await execute(actor, input));
+}
+
+/**
+ * Новый чат. Попытка остаётся списанной, только если чат действительно создан:
+ * повтор после обрыва связи, сбой базы и отказ её возвращают.
+ * Чужие обращения не закрывают чат для следующего человека. Сверх потолка
+ * уведомлений он открывается без Telegram, а семья получает одно предупреждение.
+ */
+async function startRescue(actor: Json, code: string, input: { text: string; geo?: RescueGeo; key: string; action: "start" }, client: string) {
+  // Чат уже есть: это повтор (база узнаёт его по ключу) или вторая вкладка.
+  const existing = await execute(actor, { action: "read" });
+  if (existing.error) return rescueError(existing.error);
+  if (existing.incident) return command(actor, input);
+
+  const batch = await startBatch(code, input.text, input.geo);
+  if (!batch) return rescueError("scan");
+  const charged: Array<[LimitName, ...string[]]> = [];
+  const refund = () => Promise.all(charged.map(([name, ...parts]) => refundLimit(name, ...parts)));
+
+  const limits: typeof charged = [["rescue", batch.cardId, client], ["rescueCard", batch.cardId]];
+  for (const [name, ...parts] of limits) {
+    const limit = await hitLimitStrict(name, ...parts);
+    if (limit !== "allowed") {
+      await refund();
+      return rescueError(limit === "error" ? "unavailable" : "limit");
+    }
+    charged.push([name, ...parts]);
+  }
+  const alerts = batch.jobs.length ? await hitLimit("rescueAlerts", batch.cardId) : "allowed";
+  // Попытки дальше первой сверх потолка счётчик не записывает: возвращать нечего.
+  if (batch.jobs.length && alerts !== "limited") charged.push(["rescueAlerts", batch.cardId]);
+
+  let result: Outcome;
+  try {
+    result = await execute(actor, { ...input, id: batch.id }, alerts === "allowed" ? batch.jobs : []);
+  } catch (error) {
+    await refund();
+    throw error;
+  }
+  // Другой id — параллельный запрос с тем же ключом успел раньше.
+  if (result.incident?.id !== batch.id) await refund();
+  else if (alerts === "first_over") {
+    await scheduleTelegram(batch.cardId, batch.recipients, { text: batch.flood })
+      .catch(() => console.error("[rescue] could not queue flood notice"));
+  }
+  return respond(result);
+}
+
 export async function visitorRescue(request: Request, code: string) {
   const parsed = visitor.safeParse(await rescueBody(request));
   if (!parsed.success) return rescueError("invalid");
@@ -127,13 +197,7 @@ export async function visitorRescue(request: Request, code: string) {
   if (!session) return rescueError("scan");
   const actor = { session, code, scan };
   if (input.action !== "start") return command(actor, input);
-  const batch = await startBatch(code, input.text, input.geo);
-  if (!batch) return rescueError("scan");
-  const limit = await hitLimitStrict("rescue", batch.cardId, clientKey(request.headers));
-  if (limit !== "allowed") return rescueError(limit === "error" ? "unavailable" : "limit");
-  const cardLimit = await hitLimitStrict("rescueCard", batch.cardId);
-  if (cardLimit !== "allowed") return rescueError(cardLimit === "error" ? "unavailable" : "limit");
-  return command(actor, { ...input, id: batch.id }, batch.jobs);
+  return startRescue(actor, code, input, clientKey(request.headers));
 }
 
 export async function familyRescue(request: Request) {

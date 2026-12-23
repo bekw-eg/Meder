@@ -131,6 +131,62 @@ test("Rescue: два телефона, приватность, очередь и
   }
 });
 
+test("Rescue: повтор не тратит попытку, чужие обращения не закрывают чат", async ({ browser, request }, info) => {
+  const { url, serviceKey } = getLocalSupabase();
+  assertLocal(url);
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: owner } = await admin.auth.admin.createUser({
+    email: randomUUID() + "@meder.test", password: randomUUID(), email_confirm: true });
+  const ownerId = owner.user!.id;
+  const { viewport, userAgent, locale } = info.project.use;
+  const guest = await browser.newPage({ viewport, userAgent, locale });
+  const code = randomUUID();
+  const api = "/c/" + code + "/rescue";
+  const chat = 910000021;
+  let cardId = "";
+  try {
+    const { data: card } = await admin.from("cards").insert({
+      owner_id: ownerId, public_code: code, person_name: "Алихан", summary: "Говорите спокойно.",
+      consent_at: new Date().toISOString(),
+    }).select("id").single().throwOnError();
+    cardId = card!.id;
+    await admin.from("profiles").update({ telegram_chat_id: chat }).eq("id", ownerId).throwOnError();
+    // Потолок уведомлений уже исчерпан обращениями с других адресов.
+    await admin.from("rate_limit_hits").insert(Array.from({ length: 12 }, () => ({ key: "rescueAlerts:" + cardId }))).throwOnError();
+    const offset = (await telegramRequests(request)).length;
+    const messages = async () => (await telegramRequests(request)).slice(offset)
+      .filter(entry => entry.payload.chat_id === chat && String(entry.payload.text).includes("Meder Rescue"));
+
+    await guest.goto("/c/" + code);
+    await open(guest);
+    await guest.getByLabel("Где вы сейчас?").fill("У входа");
+    const response = guest.waitForResponse(r => r.url().endsWith(api) && r.request().postDataJSON().command.action === "start");
+    await button(guest, "Отправить семье").click();
+    const res = await response;
+    expect(res.status(), await res.text()).toBe(200);
+    const { incident } = await res.json();
+    expect(incident.queued).toBe(false);
+    await expect(guest.getByText(/Уведомления Telegram недоступны/)).toBeVisible();
+    await expect.poll(async () => (await messages()).length).toBe(1);
+    expect((await messages())[0].payload.text).toContain("слишком много обращений");
+
+    // Больше повторов, чем разрешено новых чатов с одного адреса.
+    for (let i = 0; i < 4; i++) {
+      const retry = await guest.request.post(api, { data: res.request().postDataJSON() });
+      expect(retry.status()).toBe(200);
+      expect((await retry.json()).incident.id).toBe(incident.id);
+    }
+    const { data: spent } = await admin.from("rate_limit_hits").select("key")
+      .like("key", "rescue:" + cardId + ":%").throwOnError();
+    expect(spent).toHaveLength(1);
+    expect(await messages()).toHaveLength(1);
+  } finally {
+    await guest.close();
+    if (cardId) await admin.from("rate_limit_hits").delete().like("key", "%" + cardId + "%");
+    await admin.auth.admin.deleteUser(ownerId);
+  }
+});
+
 test("демо Rescue не отправляет настоящих запросов", async ({ page }) => {
   const calls: string[] = [];
   page.on("request", r => { if (r.url().endsWith("/rescue")) calls.push(r.url()); });
