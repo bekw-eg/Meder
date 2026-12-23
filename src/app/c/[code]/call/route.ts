@@ -3,19 +3,20 @@ import { noStoreJson as json } from "@/lib/http";
 import { notifyCall } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit } from "@/lib/rate-limit";
-import { SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
+import { requestScanSession, SCAN_TTL_MS } from "@/lib/scan-session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 /**
- * POST /c/[code]/call { scanId, target } — сканирующий нажал «Позвонить»
+ * POST /c/[code]/call { scanId, token?, target } — сканирующий нажал «Позвонить»
  * (target: contact) или 103 / 112. Приходит через navigator.sendBeacon, звонок
  * не ждёт ответа. Отметка ставится в его открытии карточки один раз на каждый
  * вид звонка, только тогда владельцу уходит срочное уведомление.
  */
 const bodySchema = z.object({
   scanId: z.uuid(),
+  token: z.string().max(128).nullish(),
   target: z.enum(["contact", "103", "112"]),
 });
 
@@ -25,8 +26,8 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/call">
   const { code } = await ctx.params;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
-  const { scanId, target } = parsed.data;
-  const sessionHash = scanSessionHash(request.headers);
+  const { scanId, token, target } = parsed.data;
+  const sessionHash = requestScanSession(request.headers, code, scanId, token);
   if (!sessionHash) return json({ error: "scan_required" }, 403);
 
   const loaded = await loadActiveCard(code);

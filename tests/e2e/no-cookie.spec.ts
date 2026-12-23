@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { assertLocal, getLocalSupabase } from "../../scripts/local-supabase.mjs";
 import { DEMO, resetDemoState, telegramRequests } from "./helpers";
 
 /**
@@ -48,4 +49,35 @@ test("геопозиция уходит в Telegram без cookie открыти
     method: "sendLocation",
     payload: { chat_id: DEMO.fakeChatId, latitude: 43.2389, longitude: 76.8897 },
   });
+});
+
+test("отметки о звонке и таймере приступа доходят до владельца без cookie", async ({ page, context, request }) => {
+  const { url, serviceKey } = getLocalSupabase() as { url: string; serviceKey: string };
+  assertLocal(url);
+  const enabled = await fetch(`${url}/rest/v1/cards?id=eq.${DEMO.cardId}`, {
+    method: "PATCH",
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ seizure_timer_minutes: 5 }),
+  });
+  expect(enabled.ok).toBe(true);
+  const offset = (await telegramRequests(request)).length;
+  // Иначе настольный Chrome показывает окно выбора программы для звонка и перехватывает клики.
+  await page.addInitScript(() => window.addEventListener("click", (event) => {
+    if ((event.target as Element).closest?.("a[href^='tel:']")) event.preventDefault();
+  }, true));
+  const texts = async () => (await telegramRequests(request)).slice(offset).map(({ payload }) => String(payload.text)).join("\n");
+
+  await page.goto(`/c/${DEMO.code}`);
+  await context.clearCookies();
+  await page.getByRole("link", { name: /^Позвонить/ }).first().click();
+  await expect.poll(texts).toContain("звонит");
+  await page.getByRole("button", { name: "Начался приступ — засечь время" }).click();
+  await expect.poll(texts).toContain("отметил начало приступа");
+
+  // После перезагрузки открытие уже другое: конец приступа подтверждает токен того, где он начался.
+  await context.clearCookies();
+  await page.reload();
+  await context.clearCookies();
+  await page.getByRole("button", { name: /закончился/ }).click();
+  await expect.poll(texts).toMatch(/Приступ у .* закончился/);
 });

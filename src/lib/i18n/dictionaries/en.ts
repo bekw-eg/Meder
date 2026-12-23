@@ -358,7 +358,7 @@ export const en: Dictionary = {
           "When a card is opened via QR or NFC, the site sets a cookie called meder_scan. It is a random browser identifier and contains no name, phone number or other personal details.",
           "Why it is needed: so that repeat visits and reloads in the same browser count as one visit and the parent does not get extra alerts, and so that location, call marks and the seizure timer can only be sent from the browser where the card was actually opened.",
           "The cookie lasts 1 hour, cannot be read by scripts on the page (httpOnly) and is sent only to this card's address. We do not store the cookie itself: the visit log keeps only its SHA-256 hash.",
-          "We do not use it for advertising, analytics or tracking and do not share it with third parties. If the browser does not accept cookies (for example, a messenger's built-in browser), the card, call buttons, location sharing and Meder Rescue chat still work: a temporary key on the page itself confirms them, valid for 1 hour and only for this visit. Without cookies the owner does not receive call marks or seizure timer events.",
+          "We do not use it for advertising, analytics or tracking and do not share it with third parties. If the browser does not accept cookies (for example, a messenger's built-in browser), the card, call buttons, location sharing, Meder Rescue chat, call marks and seizure timer events still work: a temporary key on the page itself confirms them, valid for 1 hour and only for this visit.",
           "Apart from it, the site sets a meder_lang cookie with the chosen language (for 1 year) and Supabase sign-in cookies, only when you sign in to the dashboard.",
         ],
       },

@@ -3,7 +3,7 @@ import { noStoreJson as json } from "@/lib/http";
 import { notifySeizure } from "@/lib/notify";
 import { loadActiveCard } from "@/lib/public-card";
 import { clientKey, hitLimit } from "@/lib/rate-limit";
-import { SCAN_TTL_MS, scanSessionHash } from "@/lib/scan-session";
+import { requestScanSession, SCAN_TTL_MS } from "@/lib/scan-session";
 import { MAX_SEIZURE_SECONDS } from "@/lib/seizure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -11,7 +11,7 @@ import type { TablesUpdate } from "@/lib/supabase/database.types";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /c/[code]/seizure { scanId, event, seconds? } — таймер приступа на
+ * POST /c/[code]/seizure { scanId, token?, event, seconds? } — таймер приступа на
  * карточке (через navigator.sendBeacon). Каждое событие отмечается в открытии
  * карточки один раз; только тогда владельцу уходит уведомление.
  * overdue и end принимаются только после start.
@@ -22,6 +22,7 @@ export const dynamic = "force-dynamic";
  */
 const bodySchema = z.object({
   scanId: z.uuid(),
+  token: z.string().max(128).nullish(),
   event: z.enum(["start", "overdue", "end"]),
   seconds: z.number().int().min(0).max(MAX_SEIZURE_SECONDS).optional(),
 });
@@ -34,9 +35,9 @@ export async function POST(request: Request, ctx: RouteContext<"/c/[code]/seizur
   const { code } = await ctx.params;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
-  const { scanId, event, seconds } = parsed.data;
+  const { scanId, token, event, seconds } = parsed.data;
   if (event === "end" && seconds === undefined) return json({ error: "bad_request" }, 400);
-  const sessionHash = scanSessionHash(request.headers);
+  const sessionHash = requestScanSession(request.headers, code, scanId, token);
   if (!sessionHash) return json({ error: "scan_required" }, 403);
 
   const loaded = await loadActiveCard(code);
