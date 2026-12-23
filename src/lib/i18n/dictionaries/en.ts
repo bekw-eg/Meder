@@ -253,7 +253,7 @@ export const en: Dictionary = {
       unavailable: "Your phone could not determine the location. Please call the parent using the button above.",
       already_sent: "This visit already has a location on record. Call the contact to confirm they received it.",
       scan_required:
-        "Could not confirm that the card was opened in this browser. Reload the page or open the link in a regular browser (not inside a messenger). You can still call using the button above.",
+        "Could not confirm this card visit. More than an hour may have passed. Reload the page and try again. You can still call now using the button above.",
     },
   },
   emergency: { title: "Emergency services", ambulance: "Ambulance", unified: "Unified emergency line" },
@@ -358,7 +358,7 @@ export const en: Dictionary = {
           "When a card is opened via QR or NFC, the site sets a cookie called meder_scan. It is a random browser identifier and contains no name, phone number or other personal details.",
           "Why it is needed: so that repeat visits and reloads in the same browser count as one visit and the parent does not get extra alerts, and so that location, call marks and the seizure timer can only be sent from the browser where the card was actually opened.",
           "The cookie lasts 1 hour, cannot be read by scripts on the page (httpOnly) and is sent only to this card's address. We do not store the cookie itself: the visit log keeps only its SHA-256 hash.",
-          "We do not use it for advertising, analytics or tracking and do not share it with third parties. If the browser does not accept cookies (for example, a messenger's built-in browser), the card and call buttons still work, but location cannot be sent — open the link in a regular browser.",
+          "We do not use it for advertising, analytics or tracking and do not share it with third parties. If the browser does not accept cookies (for example, a messenger's built-in browser), the card, call buttons, location sharing and Meder Rescue chat still work: a temporary key on the page itself confirms them, valid for 1 hour and only for this visit. Without cookies the owner does not receive call marks or seizure timer events.",
           "Apart from it, the site sets a meder_lang cookie with the chosen language (for 1 year) and Supabase sign-in cookies, only when you sign in to the dashboard.",
         ],
       },

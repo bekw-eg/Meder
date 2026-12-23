@@ -76,9 +76,10 @@ export function LocationButton({
       setStatus("unavailable");
       return;
     }
-    // Без cookie meder_scan сервер не примет координаты (403 scan_required):
-    // не спрашиваем разрешение на геолокацию впустую.
-    if (navigator.cookieEnabled === false) {
+    // Токен открытия заменяет cookie meder_scan. Если нет ни того, ни другого,
+    // сервер не примет координаты (403 scan_required): не спрашиваем
+    // разрешение на геолокацию впустую.
+    if (!token && navigator.cookieEnabled === false) {
       setStatus("scan_required");
       return;
     }
@@ -101,8 +102,7 @@ export function LocationButton({
           const body = (await res.json().catch(() => ({}))) as { delivery?: Status; error?: string };
           if (res.ok && body.delivery) setStatus(body.delivery);
           else if (body.error === "already_sent") setStatus("already_sent");
-          // Браузер не сохранил cookie открытия (встроенный браузер мессенджера,
-          // приватный режим) или открытие старше часа.
+          // Открытие старше часа или код карточки с тех пор изменился.
           else if (body.error === "scan_required") setStatus("scan_required");
           else setStatus("failed");
         } catch {
