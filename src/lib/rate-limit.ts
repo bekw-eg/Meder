@@ -10,8 +10,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 export const LIMITS = {
   familyInvite: { max: 20, windowS: 3600 },
+  /** Новые чаты Rescue с одного клиента. */
   rescue: { max: 3, windowS: 30 * 60 },
-  rescueCard: { max: 12, windowS: 30 * 60 },
+  /** Чаты Rescue по карточке с уведомлением в Telegram: дальше — одно предупреждение, чат открывается без него. */
+  rescueAlerts: { max: 12, windowS: 30 * 60 },
+  /** Предельное число новых чатов Rescue на карточку: защита базы и кабинета от переполнения. */
+  rescueCard: { max: 60, windowS: 30 * 60 },
   /** «Я медик» в экстренном режиме с одного клиента. */
   emergency: { max: 6, windowS: 10 * 60 },
   /** Отметки звонков с одного клиента. */
