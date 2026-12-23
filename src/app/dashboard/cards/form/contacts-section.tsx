@@ -13,6 +13,11 @@ export interface ContactDraft {
   phone: string;
 }
 
+/** Текст ошибки номера на языке кабинета. */
+export function phoneErrorText(message: string, t: ReturnType<typeof useOwnerTranslator>) {
+  return message.startsWith("Не хватает номера:") ? t("Введите полный номер в формате +7 (777) 000-00-00") : t(message);
+}
+
 export function ContactsSection({
   id,
   contacts,
@@ -51,8 +56,9 @@ export function ContactsSection({
           const formattedPhone = contact.phone ? formatPhoneInput(contact.phone) : "";
           const clientPhoneError =
             touchedPhones[i] && formattedPhone.trim() !== "" ? validatePhone(formattedPhone) : null;
-          const phoneError = errors[phonePath] ?? clientPhoneError ?? undefined;
           const phoneValid = formattedPhone.trim() !== "" && validatePhone(formattedPhone) === null;
+          // Ответ сервера относится к прошлой попытке: после правки важнее то, что в поле сейчас.
+          const phoneError = clientPhoneError ? phoneErrorText(clientPhoneError, t) : phoneValid ? undefined : errors[phonePath];
 
           return (
             <li key={i} className="rounded-2xl border border-rule bg-paper p-4 sm:p-5">

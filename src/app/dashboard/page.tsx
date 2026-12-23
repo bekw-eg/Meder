@@ -16,15 +16,27 @@ import { braceletRemainingMs, braceletState } from "@/lib/bracelet";
 import { BraceletCountdown } from "./bracelet-countdown";
 import Link from "next/link";
 import { FamilyInbox } from "./family/inbox";
+import { CardRow } from "./card-row";
+import { FirstSteps } from "./first-steps";
+import { LoadError } from "./load-error";
 
 export const dynamic = "force-dynamic";
+
+/** Сколько кодов сейчас открывают карточку. */
+function workingCarriers(card: {
+  is_active: boolean; bracelet_lost_since: string | null; card_carriers: { kind: string; enabled: boolean }[];
+}) {
+  if (!card.is_active) return 0;
+  const blocked = braceletState(card.bracelet_lost_since) === "blocked";
+  return card.card_carriers.filter(c => c.enabled && !(c.kind === "bracelet" && blocked)).length;
+}
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const t = await getOwnerTranslator();
   const { supabase, user } = await requireUser();
   const params = await searchParams;
 
-  const [{ data: cards, error }, { data: scans }, chats, { data: reviews }, { data: family }] = await Promise.all([
+  const [{ data: cards, error }, { data: scans, error: logError }, chats, { data: reviews }, { data: family }] = await Promise.all([
     supabase
       .from("cards")
       .select(checkFields)
@@ -34,7 +46,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       .select("id, scanned_at, access_level, lat, lng, accuracy_m, contact_called_at, emergency_called_at, seizure_started_at, seizure_overdue_at, seizure_duration_s, via, carrier_kind, carrier_label, user_agent_short, cards (person_name)")
       .order("scanned_at", { ascending: false })
       .limit(20),
-    checkRecipients(user.id).catch(() => []),
+    // null — сбой: это не то же самое, что «Telegram не подключён».
+    checkRecipients(user.id).catch(() => null),
     supabase.from("family_reviews").select("card_id").lte("due_at", "now"),
     supabase.from("family_members").select("card_id,accepted_at").or("deadline.is.null,deadline.gt.now"),
   ]);
@@ -61,7 +74,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <section aria-labelledby="cards-title">
         <Stack>
           <PageHeader id="cards-title" title={t("Мои карточки")} actions={hasCards && (
-            <ButtonLink href="/dashboard/cards/new" className="dashboard-create">
+            <ButtonLink href="/dashboard/cards/new" variant="secondary">
               <Icon name="plus" />{t("Создать карточку")}
             </ButtonLink>
           )} />
@@ -91,28 +104,27 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                     <p className="text-sm text-muted">{card.medic_access === "break_glass"
                       ? t("Экстренный доступ для медика")
                       : card.pin_hash ? t("Доступ медика по ПИН-коду") : t("ПИН для медика не задан")}</p>
-                    <CardReadiness id={card.id} view={reviewCard(card, chats).view} t={t} />
+                    <CardReadiness id={card.id} view={chats && reviewCard(card, chats).view} t={t} />
                     {reviews?.some(r => r.card_id === card.id) && (
                       <Link href={`/dashboard/cards/${card.id}/check`} className="flex items-center gap-2 rounded-control bg-peach p-3 text-sm font-bold">
                         <Icon name="clock" />{t("Пора повторить проверку")}<Icon name="right" className="ml-auto size-4" />
                       </Link>
                     )}
-                    <Link href={`/dashboard/cards/${card.id}/family`} className="flex flex-wrap items-center gap-2 rounded-control bg-lilac p-3 text-sm hover:underline">
-                      <Icon name="heart" /><strong>Meder Family</strong>
-                      <span>{family?.some(m => m.card_id === card.id)
+                    <CardRow href={`/dashboard/cards/${card.id}/ids`} icon="tag" title={t("Наклейки и браслет")} module="Meder ID">
+                      {t("Работают: {0} из {1}", workingCarriers(card), card.card_carriers.length)}
+                    </CardRow>
+                    <CardRow href={`/dashboard/cards/${card.id}/family`} icon="heart" title={t("Доступ близких")} module="Meder Family"
+                      tone="bg-lilac">
+                      {!family ? t("Не удалось загрузить") : family.some(m => m.card_id === card.id)
                         ? t("С доступом · {0}", family.filter(m => m.card_id === card.id && m.accepted_at).length)
-                        : t("Пригласить близких")}</span>
-                      <Icon name="right" className="ml-auto size-4" />
-                    </Link>
+                        : t("Пригласить близких")}
+                    </CardRow>
                     <div className="card-links">
                       <ButtonLink href={`/dashboard/cards/${card.id}/edit`} variant="secondary">
                         <Icon name="pencil" />{t("Изменить")}
                       </ButtonLink>
                       <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary">
                         <Icon name="qr" />{t("QR и печать")}
-                      </ButtonLink>
-                      <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">
-                        <Icon name="tag" />Meder ID · {card.card_carriers.length}
                       </ButtonLink>
                       {mainActive(card) && (
                         <ButtonLink href={`/c/${card.public_code}`} target="_blank" variant="ghost">
@@ -125,10 +137,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                 ))}
               </Grid>
             ) : (
-              <EmptyState illustration={<Illustration kind="card" />} title={t("Карточек пока нет.")}
-                action={<ButtonLink href="/dashboard/cards/new">{t("Создать первую карточку")}</ButtonLink>} />
+              <FirstSteps t={t} />
             )}
-            {hasCards && !chats.length && (
+            {!chats && <LoadError>{t("Не удалось проверить подключение Telegram.")}</LoadError>}
+            {hasCards && chats?.length === 0 && (
               <EmptyState title={t("Подключите уведомления в Telegram")} illustration={<Illustration kind="send" />}
                 action={<ButtonLink href="/dashboard/telegram" variant="secondary">{t("Подключить Telegram")}</ButtonLink>}>
                 {t("Чтобы сразу узнавать об открытиях, звонках и геопозиции.")}
@@ -142,7 +154,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <section aria-labelledby="log-title">
           <Stack>
             <h2 id="log-title" className="font-display text-2xl">{t("Последние открытия")}</h2>
-            <ScanLog rows={scanRows} showCard qrHref={firstQr} />
+            {logError ? <LoadError>{t("Не удалось загрузить журнал открытий.")}</LoadError>
+              : <ScanLog rows={scanRows} showCard qrHref={firstQr} />}
           </Stack>
         </section>
       )}

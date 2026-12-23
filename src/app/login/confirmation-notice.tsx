@@ -21,9 +21,11 @@ export function ConfirmationNotice({ initial }: { initial: AuthState }) {
 
   return (
     <div className="space-y-4">
-      <Alert tone={state.error ? "error" : "success"}>{t(state.error ?? state.message ?? "")}</Alert>
-      <p className="break-words text-sm text-muted">{state.email}</p>
-      <p className="text-sm text-muted">{t("Проверьте и папку «Спам».")}</p>
+      {state.error || state.message ? <>
+        <Alert tone={state.error ? "error" : "success"}>{t(state.error ?? state.message ?? "")}</Alert>
+        <p className="break-words text-sm text-muted">{state.email}</p>
+        <p className="text-sm text-muted">{t("Проверьте и папку «Спам».")}</p>
+      </> : null}
       <form action={action}>
         <input type="hidden" name="email" value={initial.email ?? ""} />
         <Button type="submit" variant="secondary" className="w-full" disabled={pending || seconds > 0}>

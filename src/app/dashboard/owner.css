@@ -22,7 +22,7 @@
   .owner-cards:has(.owner-card:only-child) { grid-template-columns: minmax(0,1fr); }
   .owner-overview:has(.owner-card:only-child) .empty-state { flex-direction: column; justify-content: center; text-align: center; gap: 1rem; }
   .owner-overview:has(.owner-card:only-child) .empty-state > div { flex: none; }
-  .owner-cards:only-child .owner-card:only-child .card-links { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .owner-cards:only-child .owner-card:only-child .card-links { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .owner-cards:only-child .owner-card:only-child .card-links .sticker-btn-ghost { grid-column: auto; }
 }
 .owner-card { display: flex; flex-direction: column; gap: .9rem; padding: 1.25rem; }
@@ -52,11 +52,11 @@
   gap: .85rem; font-size: clamp(1rem, 2vw, 1.23rem); border-radius: var(--radius-card);
 }
 .form-part summary:hover { background: var(--color-paper); }
-.form-part summary span {
+.form-part summary > span {
   display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0;
   background: var(--color-brand-soft); color: var(--color-accent-deep); font-size: .95rem; border-radius: 50%; font-weight: 700;
 }
-.form-part[open] summary span { background: var(--color-accent); color: white; }
+.form-part[open] summary > span { background: var(--color-accent); color: white; }
 .form-part summary svg { margin-left: auto; transition: rotate .2s; }
 .form-part[open] summary svg { rotate: 180deg; }
 .form-part > section { padding: .5rem clamp(1rem,3vw,1.6rem) 1.5rem; }
@@ -76,7 +76,7 @@ html:has(.card-editor) { --scroll-room: 7rem; }
     position: fixed; z-index: 30; inset: auto 0 0; height: var(--nav-height); padding: .4rem .6rem var(--safe-bottom);
     border-top: 1px solid var(--color-rule); background: white; box-shadow: 0 -3px 14px #11292409;
   }
-  .section-nav li { flex: 1; min-width: 0; }
+  .section-nav li { flex: 1 1 auto; white-space: nowrap; }
   .section-nav a { flex-direction: column; gap: .2rem; font-size: .8rem; padding: .4rem .15rem; min-height: 3.6rem; }
   .section-nav svg { width: 1.4rem; height: 1.4rem; }
   .scan-list { background: transparent; border: none; }
@@ -91,14 +91,7 @@ html:has(.card-editor) { --scroll-room: 7rem; }
 @media screen and (max-width: 40rem) {
   .owner-main .page-heading > .sticker-btn, .empty-state > .sticker-btn,
   .owner-settings form > .sticker-btn,
-  .owner-settings .sticker-btn-primary, .qr-page .sticker-btn, .qr-page nav { width: 100%; }
-  .owner-main:has(.dashboard-create) { padding-bottom: calc(var(--nav-height) + 6rem); }
-  .owner-main:not(:has(#rescue details, .family-inbox)) .page-heading .dashboard-create {
-    position: fixed; bottom: calc(var(--nav-height) + .65rem); left: var(--gutter);
-    width: calc(100% - 2 * var(--gutter)); z-index: 22;
-    box-shadow: 0 5px 22px #143d3236, 0 0 0 .4rem var(--color-paper);
-  }
-  html:has(.dashboard-create) { --scroll-room: calc(var(--nav-height) + 5rem); }
+  .owner-settings .sticker-btn-primary, .qr-page .sticker-btn:not(.sticker-btn-ghost), .qr-page nav { width: 100%; }
   .empty-state { flex-direction: column; gap: .7rem; text-align: center; }
   .empty-state > div { flex: none; }
   .empty-state .illustration { width: 5rem; }

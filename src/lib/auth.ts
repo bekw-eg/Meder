@@ -1,17 +1,28 @@
 import "server-only";
 
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-/** Текущий пользователь, проверенный на сервере Supabase Auth. Иначе — на /login. */
-export const requireUser = cache(async () => {
+/**
+ * Текущий пользователь, проверенный на сервере Supabase Auth, или null без входа.
+ * Недоступный сервер входа — это ошибка, а не выход: иначе кабинет отправлял бы
+ * на /login, а /login обратно в кабинет.
+ */
+export const optionalUser = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) redirect("/login");
+  if (isAuthRetryableFetchError(error)) throw error;
+  if (error || !data.user) return null;
   return { supabase, user: data.user };
 });
+
+/** То же, но без входа отправляет на /login. */
+export async function requireUser() {
+  return (await optionalUser()) ?? redirect("/login");
+}
 
 /**
  * id вошедшего пользователя или null. Для страницы карточки: владелец,

@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { StickyActionBar } from "@/components/layout";
 import { FormPart } from "./form/form-part";
 import { Alert, Button, Field, inputStyles } from "@/components/ui";
@@ -19,7 +20,7 @@ import type { CardTemplate } from "@/lib/card-templates";
 import type { CommunicatorItem } from "@/lib/communicator";
 import { LIMITS } from "@/lib/validation/card";
 import type { CardFormState } from "./actions";
-import { ContactsSection, type ContactDraft } from "./form/contacts-section";
+import { ContactsSection, phoneErrorText, type ContactDraft } from "./form/contacts-section";
 import { FlagsClinicalSection, type FlagDraft } from "./form/flags-clinical-section";
 import { MedicOptionsSection } from "./form/medic-options-section";
 import { PhotoField } from "./form/photo-field";
@@ -74,6 +75,20 @@ type Action = (state: CardFormState, formData: FormData) => Promise<CardFormStat
 
 const GUIDANCE_MIN_HEIGHT = 132;
 
+/** Обрыв связи не должен стирать форму: без этого вместо неё открывается экран ошибки. */
+function keepDraft(action: Action): Action {
+  return async (state, formData) => {
+    try {
+      return await action(state, formData);
+    } catch (error) {
+      unstable_rethrow(error);
+      return { errors: { form: CONNECTION_LOST } };
+    }
+  };
+}
+
+const CONNECTION_LOST = "Не удалось связаться с сервером. Всё, что вы ввели, осталось в форме. Проверьте интернет и сохраните ещё раз.";
+
 function autoGrowElement(el: HTMLTextAreaElement | null, minHeight: number) {
   if (!el) return;
   el.style.height = "auto";
@@ -95,7 +110,7 @@ export function CardForm({
   family?: boolean;
 }) {
   const t = useOwnerTranslator();
-  const [state, formAction, pending] = useActionState<CardFormState, FormData>(action, {});
+  const [state, formAction, pending] = useActionState<CardFormState, FormData>(keepDraft(action), {});
   const [currentPart, setCurrentPart] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);
   const [flags, setFlags] = useState<FlagDraft[]>(initial.flags);
@@ -130,8 +145,7 @@ export function CardForm({
       const key = list[2] === "пункт длиннее" ? "Пункт длиннее {0} символов" : "Не больше {0} пунктов";
       return [field, `${t(list[1])}: ${t(key, list[3])}`];
     }
-    if (message.startsWith("Не хватает номера:")) return [field, t("Введите полный номер в формате +7 (777) 000-00-00")];
-    return [field, t(message)];
+    return [field, phoneErrorText(message, t)];
   }));
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
@@ -233,14 +247,14 @@ export function CardForm({
 
   useEffect(() => {
     const form = formRef.current;
-    if (!state.errors || !form) return;
+    if (!(state.errors || state.signedOut) || !form) return;
     for (const part of form.querySelectorAll("details")) {
       if (part.querySelector("[aria-invalid=true], p.text-danger-strong, [role=alert]")) part.open = true;
     }
     const target = form.querySelector<HTMLElement>("[aria-invalid=true]") ?? form.querySelector<HTMLElement>("[role=alert]");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
-  }, [state.errors]);
+  }, [state]);
 
   function invalid(name: string) {
     return errors[name] ? { "aria-invalid": true as const, "aria-describedby": `${id(name)}-error` } : {};
@@ -266,11 +280,17 @@ export function CardForm({
       <input type="hidden" name="contacts" value={JSON.stringify(contacts)} />
       <input type="hidden" name="removePhoto" value={removePhoto ? "1" : "0"} />
 
+      {state.signedOut ? (
+        <Alert>
+          {t("Сеанс закончился, но всё, что вы ввели, осталось в форме. Войдите в новой вкладке, вернитесь сюда и сохраните ещё раз.")}{" "}
+          <a href="/login" target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-4">{t("Войти")}</a>
+        </Alert>
+      ) : null}
       {errorCount > 0 ? <Alert>{errors.form ?? t("Проверьте поля, отмеченные ниже.")}</Alert> : null}
 
       <TemplatesPicker headingId={id("templates")} appliedTemplate={appliedTemplate} onApply={applyTemplate} />
 
-      <FormPart number={1} title={t("Основное — видят все")}>
+      <FormPart number={1} title={t("Основное — видят все")} note={t("Нужно заполнить")}>
         <section aria-labelledby={id("main")} className="space-y-5">
           <h2 id={id("main")} className="sr-only">{t("Основное — видят все")}</h2>
 
@@ -364,7 +384,7 @@ export function CardForm({
         </section>
       </FormPart>
 
-      <FormPart number={2} title={t("Памятка")}>
+      <FormPart number={2} title={t("Памятка")} note={t("По желанию")}>
         {/* 2. Рекомендовано / Запрещено (синхронный auto-grow) */}
         <section
           ref={guidanceSectionRef}
@@ -430,11 +450,11 @@ export function CardForm({
         </section>
       </FormPart>
 
-      <FormPart number={3} title={t("Кому звонить")}>
+      <FormPart number={3} title={t("Кому звонить")} note={t("Нужно заполнить")}>
         <ContactsSection id={id} contacts={contacts} errors={errors} onChange={setContacts} />
       </FormPart>
 
-      <FormPart number={4} title={t("Медицинские метки")}>
+      <FormPart number={4} title={t("Медицинские метки")} note={t("По желанию")}>
         <FlagsClinicalSection
           id={id}
           flags={flags}
@@ -450,7 +470,8 @@ export function CardForm({
         />
       </FormPart>
 
-      <FormPart number={5} title={t(family ? "Инструменты и согласие" : "Доступ медика и инструменты")}>
+      <FormPart number={5} title={t(family ? "Инструменты и согласие" : "Доступ медика и инструменты")}
+        note={t(family || initial.hasPin ? "Нужно согласие" : "Нужны ПИН-код и согласие")}>
         <MedicOptionsSection
           family={family}
           id={id}

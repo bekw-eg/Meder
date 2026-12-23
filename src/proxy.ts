@@ -84,7 +84,10 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const isSignedIn = Boolean(data?.claims?.sub);
 
-  if (!isSignedIn && pathname.startsWith("/dashboard")) {
+  // Действия (POST с next-action) проверяют вход сами: перенаправление здесь
+  // стёрло бы заполненную форму, если сеанс закончился, пока её заполняли.
+  const isAction = request.method === "POST" && request.headers.has("next-action");
+  if (!isSignedIn && !isAction && pathname.startsWith("/dashboard")) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
