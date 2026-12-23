@@ -14,7 +14,7 @@ type NdefWindow = Window & { NDEFReader?: new () => NdefWriter };
 type Step =
   | { kind: "idle" }
   | { kind: "waiting"; action: "write" | "lock" }
-  | { kind: "written" }
+  | { kind: "written"; lockError?: string }
   | { kind: "confirmLock" }
   | { kind: "locked" }
   | { kind: "error"; message: string };
@@ -60,7 +60,12 @@ export function NfcWriter({ url }: { url: string }) {
       }
     } catch (err) {
       const message = errorMessage(err, t);
-      setStep(message ? { kind: "error", message } : action === "lock" ? { kind: "written" } : { kind: "idle" });
+      // Ссылка уже на метке: сорванная защита не должна выглядеть как ошибка записи.
+      if (action === "lock") {
+        setStep({ kind: "written", lockError: message ? t("Метка не защищена. Поднесите её ещё раз и держите 2–3 секунды. Если не получается, метка может не поддерживать защиту.") : undefined });
+      } else {
+        setStep(message ? { kind: "error", message } : { kind: "idle" });
+      }
     } finally {
       abortRef.current = null;
     }
@@ -83,7 +88,9 @@ export function NfcWriter({ url }: { url: string }) {
         <div className="space-y-3">
           {step.kind === "waiting" ? (
             <div role="status" className="space-y-3">
-              <Alert tone="info">{t("Поднесите метку к задней стороне телефона и держите 2–3 секунды.")}</Alert>
+              <Alert tone="info">{step.action === "lock"
+                ? t("Поднесите ту же метку и держите 2–3 секунды. Будет защищена та метка, которую вы поднесёте.")
+                : t("Поднесите метку к задней стороне телефона и держите 2–3 секунды.")}</Alert>
               <Button type="button" variant="ghost" onClick={() => abortRef.current?.abort()}>{t("Отмена")}</Button>
             </div>
           ) : null}
@@ -97,7 +104,7 @@ export function NfcWriter({ url }: { url: string }) {
 
           {step.kind === "written" ? (
             <div role="status" className="space-y-3">
-              <Alert tone="success">{t("Готово: ссылка записана. Проверьте — поднесите метку к другому телефону, должна открыться карточка.")}</Alert>
+              {step.lockError ? <Alert>{step.lockError}</Alert> : <Alert tone="success">{t("Готово: ссылка записана. Проверьте — поднесите метку к другому телефону, должна открыться карточка.")}</Alert>}
               <div className="flex flex-wrap gap-2.5">
                 <Button type="button" variant="secondary" onClick={() => void run("write")}>{t("Записать ещё одну")}</Button>
                 <Button type="button" variant="dangerOutline" onClick={() => setStep({ kind: "confirmLock" })}>{t("Защитить от перезаписи…")}</Button>
