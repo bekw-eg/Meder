@@ -144,7 +144,8 @@ export async function CardScreen({
         {!primary && <p className="missing-note font-bold">{t.noContact}</p>}
         {timerMinutes ? (
           <div className="timer-box">
-            <SeizureTimer code={code} scanId={scanId} minutes={timerMinutes} labels={dict.seizure} demo={Boolean(demo)} />
+            <SeizureTimer code={code} scanId={scanId} token={locationToken} minutes={timerMinutes} labels={dict.seizure}
+              demo={Boolean(demo)} />
           </div>
         ) : null}
         <RescueVisitor key={code} code={code} scan={scanId} token={locationToken ?? null} locale={locale}
@@ -212,7 +213,7 @@ export async function CardScreen({
             />
           )}
         </div>
-        <EmergencyNumbers code={code} scanId={scanId} />
+        <EmergencyNumbers code={code} scanId={scanId} token={locationToken} />
         <div className="help-notes"><p>{t.footerNote}</p><p>{t.disclaimer}</p></div>
       </Stack>
       {(primary || showLocation) && (
@@ -220,7 +221,7 @@ export async function CardScreen({
           {primary && (demo ? (
             <DemoCallButton label={callLabel} demoMessage={demo.callDemoMessage} />
           ) : (
-            <TrackedCallLink href={telHref(primary.phone)} code={code} scanId={scanId} target="contact"
+            <TrackedCallLink href={telHref(primary.phone)} code={code} scanId={scanId} token={locationToken} target="contact"
               className="sticker-btn sticker-btn-danger help-call">
               <PhoneIcon className="size-6 shrink-0" />
               <span>{callLabel}</span>

@@ -37,6 +37,15 @@ describe("ПИН медика", () => {
     expect(await verifyPin("2468", "scrypt$1$1$1$$")).toBe(false);
   });
 
+  it("не считает хэш с завышенной стоимостью", async () => {
+    const [, , , , salt, key] = (await hashPin("246810")).split("$");
+    for (const cost of ["131072$8$1", "16384$8$16", "16384$32$4", "-16384$-8$1"]) {
+      const started = performance.now();
+      expect(await verifyPin("246810", `scrypt$${cost}$${salt}$${key}`)).toBe(false);
+      expect(performance.now() - started).toBeLessThan(20);
+    }
+  });
+
   it("отказывается хэшировать недопустимый ПИН", async () => {
     await expect(hashPin("12")).rejects.toThrow();
   });

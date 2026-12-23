@@ -24,6 +24,15 @@ function locationSignature(value: string, key: string) {
   return createHmac("sha256", key).update("meder:location-scan:v1:").update(value).digest();
 }
 
+/**
+ * Сессия открытия для отметок со страницы карточки: подписанный токен страницы
+ * заменяет cookie, если браузер её не сохранил. Токен действует только для
+ * своего кода и scanId.
+ */
+export function requestScanSession(headers: Headers, code: string, scanId: string, token?: string | null): string | null {
+  return token ? readLocationScanToken(code, scanId, token) : scanSessionHash(headers);
+}
+
 export function createLocationScanToken(code: string, scanId: string, sessionHash: string): string | null {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) return null;

@@ -78,6 +78,7 @@ async function urgentAllowed(
   chats: number[],
   locale: Locale,
   client?: string,
+  limit: "urgentCard" | "medicalCard" = "urgentCard",
 ): Promise<boolean> {
   // Сначала доля клиента: сверх неё его события в общий потолок не попадают,
   // поэтому один человек не может израсходовать потолок за всех.
@@ -85,7 +86,7 @@ async function urgentAllowed(
     console.warn("[notify] urgent client share reached for card", cardId);
     return false;
   }
-  const result = await hitLimit("urgentCard", cardId);
+  const result = await hitLimit(limit, cardId);
   if (result === "allowed") return true;
   if (result === "first_over") {
     const text = floodMessage(personName, new Date(), locale);
@@ -97,7 +98,9 @@ async function urgentAllowed(
 
 /**
  * Открытие карточки. Обычные открытия — не чаще раза в 60 секунд на карточку.
- * Экстренный доступ, вход по ПИН и режим «Пропал» — срочные, под общим потолком.
+ * Режим «Пропал» — срочный, под общим потолком. Экстренный доступ и вход по ПИН —
+ * под своим: владелец должен узнать об открытии медданных, даже если тот же
+ * человек уже израсходовал срочные уведомления звонками или таймером.
  */
 export async function notifyScan(params: {
   cardId: string;
@@ -116,6 +119,7 @@ export async function notifyScan(params: {
 
     const isMissing = Boolean(params.missing);
     const regularScan = params.level === "public" && !isMissing;
+    const medical = params.level !== "public";
 
     if (regularScan) {
       const admin = createAdminClient();
@@ -125,7 +129,8 @@ export async function notifyScan(params: {
       });
       if (error) throw error;
       if (!claimed) return; // антидребезг
-    } else if (!(await urgentAllowed(params.cardId, params.personName, chats, locale, params.client))) {
+    } else if (!(await urgentAllowed(params.cardId, params.personName, chats, locale,
+      medical ? undefined : params.client, medical ? "medicalCard" : "urgentCard"))) {
       return;
     }
 

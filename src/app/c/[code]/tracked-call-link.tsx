@@ -12,6 +12,7 @@ export function TrackedCallLink({
   href,
   code,
   scanId,
+  token,
   target,
   className,
   children,
@@ -19,6 +20,8 @@ export function TrackedCallLink({
   href: string;
   code: string;
   scanId: string | null;
+  /** Подписанный токен открытия: заменяет cookie, если браузер её не хранит. */
+  token?: string | null;
   target: CallTarget;
   className?: string;
   children: ReactNode;
@@ -26,7 +29,7 @@ export function TrackedCallLink({
   function track() {
     if (!scanId || typeof navigator.sendBeacon !== "function") return;
     try {
-      const body = new Blob([JSON.stringify({ scanId, target })], { type: "application/json" });
+      const body = new Blob([JSON.stringify({ scanId, token, target })], { type: "application/json" });
       navigator.sendBeacon(`/c/${encodeURIComponent(code)}/call`, body);
     } catch {
       // Отметка — не критична: звонок важнее.

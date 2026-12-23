@@ -49,6 +49,12 @@ export async function hashPin(pin: string): Promise<string> {
   return ["scrypt", N, R, P, salt.toString("base64url"), key.toString("base64url")].join("$");
 }
 
+/**
+ * Предельная стоимость проверки. Владелец может записать pin_hash напрямую через
+ * API, и без предела чужой хэш с завышенными параметрами занимал бы сервер.
+ */
+const MAX_COST = 4 * N * R * P;
+
 /** Пустышка, чтобы проверка без сохранённого ПИН занимала столько же времени. */
 const DUMMY_HASH =
   "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -68,7 +74,7 @@ export async function verifyPin(pin: string, stored: string | null | undefined):
   const n = Number(nStr);
   const r = Number(rStr);
   const p = Number(pStr);
-  if (![n, r, p].every(Number.isInteger) || n > 1 << 20 || r > 32 || p > 16) {
+  if (![n, r, p].every(Number.isInteger) || Math.min(n, r, p) < 1 || n * r * p > MAX_COST) {
     return false;
   }
   const salt = Buffer.from(saltB64, "base64url");
