@@ -1,4 +1,4 @@
-html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: calc(13rem + var(--safe-bottom)); }
+html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: calc(17rem + var(--safe-bottom)); }
 .help-screen { flex: 1; padding-top: .75rem; }
 .help-screen .rescue-open { gap: .85rem; padding: .9rem 1rem; background: var(--color-accent-deep); }
 .rescue-dialog {
@@ -7,7 +7,7 @@ html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: c
   overscroll-behavior: contain; scroll-padding-top: 5rem;
 }
 .rescue-dialog::backdrop { background: #102f2c88; }
-html:has(.rescue-dialog[open]) { overflow: hidden; }
+html:has(:is(.rescue-dialog, .seizure-dialog)[open]) { overflow: hidden; }
 .help-top, .help-top a, .help-tools, .help-tools a, .demo-note {
   display: flex; align-items: center; gap: .6rem;
 }
@@ -59,15 +59,15 @@ html:has(.rescue-dialog[open]) { overflow: hidden; }
   width: 100%; justify-content: flex-start; padding: .65rem 1.125rem;
   gap: .9rem; text-align: left; font-size: 1.125rem; min-height: 3.75rem;
 }
-.help-call span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.help-call span { min-width: 0; }
 .help-actions .location-action { background: var(--color-brand-soft); color: var(--color-accent-deep); min-height: 3.125rem; font-size: 1rem; }
 .help-call:active { background: var(--color-danger-strong); }
-.help-actions .location-action:active:enabled { background: var(--color-accent-2); }
+.help-actions .location-action:active:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-2); }
 @media (hover: hover) and (pointer: fine) {
   .help-tools :is(a, button):hover:not(:disabled) { background: var(--color-paper-2); }
-  .help-actions .location-action:hover:enabled { background: var(--color-accent-2); }
+  .help-actions .location-action:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-2); }
 }
-.help-actions .location-action:disabled { color: var(--color-muted); background: var(--color-paper-2); }
+.help-actions .location-action:is(:disabled, [aria-disabled="true"]) { color: var(--color-muted); background: var(--color-paper-2); }
 .location-hint { font-size: .8125rem; line-height: 1.35; color: var(--color-muted); padding: .4rem .25rem 0; }
 .help-actions p { max-height: 22dvh; overflow: auto; }
 @media (min-width: 42rem) {
@@ -79,4 +79,27 @@ html:has(.rescue-dialog[open]) { overflow: hidden; }
   .help-actions .sticker-btn { font-size: .925rem; padding: .5rem; min-height: 3.5rem; }
   .help-actions .location-hint { font-size: .75rem; }
   html:has(.help-actions) { --scroll-room: 8rem; }
+}
+/* Текст увеличен вдвое (или страница увеличена до 200%): rem здесь — размер из настроек браузера.
+   Внизу остаётся только звонок, иначе панель закрывает саму карточку. */
+@media (max-width: 17rem) {
+  html:has(.help-actions):not(:has(.communicator-dialog[open])) { --scroll-room: 8rem; }
+  .help-screen, .seizure-dialog, .rescue-dialog { hyphens: auto; }
+  :is(.help-screen, .seizure-dialog, .rescue-dialog) .sticker-btn { padding-inline: .5rem; gap: .4rem; }
+  :is(.help-call, .location-action, .seizure-dialog .sticker-btn) > svg { display: none; }
+  .help-top, .identity > div, .rescue-dialog .sticky { flex-wrap: wrap; }
+  .help-top > a { order: 1; margin-left: 0; }
+  .help-top > .language { margin-left: auto; }
+  .rescue-open > svg:last-child { display: none; }
+  .guidance h2, .numbers h2 { font-size: 1.1rem; }
+  .help-screen .help-actions { display: contents; }
+  .help-screen .help-call { position: sticky; bottom: calc(.5rem + var(--safe-bottom)); z-index: 20; min-height: 3rem; margin-top: .75rem; font-size: .9375rem; }
+  .help-actions .location-action { margin-top: .75rem; font-size: .9rem; }
+  .help-actions p { max-height: none; }
+  .numbers > div { grid-template-columns: minmax(0, 1fr); }
+  .communicator-dialog { hyphens: auto; scroll-padding-block: 1rem 8rem; }
+  .communicator-dialog .sticky, .sticky-actions.communication-actions { position: static; flex-wrap: wrap; }
+  .communication-grid { grid-template-columns: minmax(0, 1fr); }
+  .communication-controls { display: flex; flex-wrap: wrap; }
+  .communication-controls > * { flex: 1 1 7rem; }
 }

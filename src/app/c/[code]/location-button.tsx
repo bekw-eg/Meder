@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LocationLabels } from "@/lib/i18n/dictionaries";
+import { postJson } from "@/lib/post-json";
 import { PinIcon } from "./icons";
 
 type Status =
@@ -44,6 +45,15 @@ export function LocationButton({
   unavailable?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("idle");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  const done = status === "delivered";
+  const recorded = status === "queued" || status === "already_sent" || status === "recorded" || status === "not_linked";
+  const finished = done || recorded;
+
+  // Кнопка больше не нужна: фокус переходит на итог, а не в начало страницы.
+  useEffect(() => {
+    if (finished) messageRef.current?.focus({ preventScroll: true });
+  }, [finished]);
 
   if (preview || unavailable) {
     return (
@@ -66,7 +76,10 @@ export function LocationButton({
 
   if (!scanId && !demoMessage) return null;
 
+  const busy = status === "locating" || status === "sending";
+
   function send() {
+    if (busy) return;
     if (demoMessage) {
       setStatus("sending");
       window.setTimeout(() => setStatus("delivered"), 250);
@@ -88,19 +101,17 @@ export function LocationButton({
       async (pos) => {
         setStatus("sending");
         try {
-          const res = await fetch(`/c/${encodeURIComponent(code)}/location`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+          const { ok, data: body } = await postJson<{ delivery: Status; error: string }>(
+            `/c/${encodeURIComponent(code)}/location`,
+            {
               scanId,
               token: token ?? undefined,
               lat: pos.coords.latitude,
               lng: pos.coords.longitude,
               accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
-            }),
-          });
-          const body = (await res.json().catch(() => ({}))) as { delivery?: Status; error?: string };
-          if (res.ok && body.delivery) setStatus(body.delivery);
+            },
+          );
+          if (ok && body.delivery) setStatus(body.delivery);
           else if (body.error === "already_sent") setStatus("already_sent");
           // Открытие старше часа или код карточки с тех пор изменился.
           else if (body.error === "scan_required") setStatus("scan_required");
@@ -114,14 +125,11 @@ export function LocationButton({
     );
   }
 
-  const busy = status === "locating" || status === "sending";
   const message =
     demoMessage && status === "delivered"
       ? demoMessage
       : (labels.messages as Partial<Record<Status, string>>)[status];
-  const done = status === "delivered";
-  const recorded = status === "queued" || status === "already_sent" || status === "recorded" || status === "not_linked";
-  const isNeutralStatus = done || recorded || status === "denied";
+  const isNeutralStatus = finished || status === "denied";
 
   return (
     <div>
@@ -149,7 +157,7 @@ export function LocationButton({
         <button
           type="button"
           onClick={send}
-          disabled={busy}
+          aria-disabled={busy}
           aria-describedby={status === "idle" ? "location-hint" : undefined}
           className="sticker-btn location-action"
         >
@@ -164,8 +172,14 @@ export function LocationButton({
           {labels.hint}
         </p>
       ) : null}
+      {/* Ход отправки для экранного диктора: область есть на странице заранее. */}
+      <span role="status" className="sr-only">
+        {status === "locating" ? labels.locating : status === "sending" ? labels.sending : ""}
+      </span>
       {message ? (
         <p
+          ref={messageRef}
+          tabIndex={-1}
           role={isNeutralStatus ? "status" : "alert"}
           className={`mt-2 rounded-control border p-2 text-sm font-semibold ${
             status === "denied"

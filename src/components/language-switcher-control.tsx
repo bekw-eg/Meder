@@ -48,7 +48,7 @@ export function LanguageSwitcherControl({ locale, label, action, className = "" 
       }} onKeyDown={(e) => {
         if (e.key === "Escape") close();
       }}>
-        <summary aria-label={`${label} · ${LOCALE_NAMES[locale]}`} data-testid="language-toggle">
+        <summary aria-label={`${locale.toUpperCase()} · ${label} · ${LOCALE_NAMES[locale]}`} data-testid="language-toggle">
           <Icon name="globe" className="size-[18px]" />
           {locale.toUpperCase()}
           <Icon name="down" className="size-4" />
