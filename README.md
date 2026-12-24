@@ -166,6 +166,7 @@ npm run build
 
 - **О проекте** — [Executive Summary](docs/executive-summary.md), [Lean Canvas](docs/lean-canvas.md) и [ответы на вопросы](docs/jury-faq.md).
 - **Для сопровождения** — [выпуск и проверка на телефонах](docs/release-checklist.md), [резервное копирование](docs/backup-restore.md), [план первого релиза](docs/release-plan.md), шаблоны писем [подтверждения](supabase/templates/confirmation.html) и [восстановления](supabase/templates/recovery.html). Для локализованных писем HTML-шаблоны подключаются в облачном Supabase отдельно.
+- **Пилот** — [инструкция](docs/pilot-runbook.md) и [бланки](docs/pilot-forms.md).
 - **Перед пилотом** — проверка текстов первой помощи медиком, казахского перевода носителем, испытания физических NFC-меток и наклеек, интервью с участниками и правовая проверка обработки данных детей. [План интервью](docs/research/README.md) · [Вопросы перед пилотом](docs/legal-review.md)
 - **Архив** — [конкурсный план декабря 2026](docs/archive/contest-plan-2026-12.md)
 
