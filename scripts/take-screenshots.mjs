@@ -104,6 +104,7 @@ async function responsiveShots(page, name) {
   await page.getByRole("button", { name: "Войти" }).click();
   await page.waitForURL(/\/dashboard$/);
   await page.locator("#cards-title").waitFor();
+  await page.getByText("Проверяем связь").waitFor({ state: "hidden" });
   await shot(page, "06-dashboard");
   await responsiveShots(page, "dashboard");
 
