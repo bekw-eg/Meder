@@ -33,8 +33,8 @@ function Item({ label, value, href, done, optional }: {
   );
 }
 
-export function CheckFlow({ id, view, active, summary, code, lost }: {
-  id: string; view: View; active: boolean; summary: string; code: string; lost: boolean;
+export function CheckFlow({ id, view, active, summary, code, qr, lost }: {
+  id: string; view: View; active: boolean; summary: string; code: string; qr: string | null; lost: boolean;
 }) {
   const t = useOwnerTranslator();
   const router = useRouter();
@@ -47,8 +47,8 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
   const [access, setAccess] = useState(false);
   const { step, main, backup, emergency, linked, telegram } = view;
   const edit = `/dashboard/cards/${id}/edit#card-part-`;
-  const qr = `/dashboard/cards/${id}/qr`;
-  const settings = "/dashboard/telegram";
+  const print = `/dashboard/cards/${id}/qr`;
+  const settings = `/dashboard/telegram?check=${id}`;
   const steps = [t("Сведения"), t("Проверка QR"), t("Telegram")];
 
   function act(action: CheckAction) {
@@ -112,7 +112,7 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
             href={edit + 3} done={!!backup} optional />
           <Item label={t("Описание")} value={summary.trim() || t("Добавьте краткую инструкцию")} href={edit + 1} done={!!summary.trim()} />
           <Item label={t("Основная наклейка")} value={active ? t("QR активен") : t("Включить QR")}
-            href={view.mainDisabled ? `/dashboard/cards/${id}/ids` : qr + "#manage-title"} done={active} />
+            href={view.mainDisabled ? `/dashboard/cards/${id}/ids` : print + "#manage-title"} done={active} />
           <Item label={t("Доступ медика")} value={medic} href={edit + 5} done={view.accessReady} />
         </ul>
         {emergency && !linked && <Alert>
@@ -132,7 +132,9 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
       </>}
       {step === 2 && <>
         <Alert tone="info">{t("Предупредите близких о тесте. При открытии карточки им могут прийти настоящие уведомления.")}</Alert>
-        <p>{t("Отсканируйте основной QR другим телефоном без входа в кабинет. Найдите кнопку звонка, не нажимая её.")}</p>
+        <p>{t("Наведите камеру другого телефона на этот код или на напечатанную наклейку. На нём не должно быть входа в ваш кабинет. Найдите кнопку звонка, не нажимая её.")}</p>
+        {qr && <div role="img" aria-label={t("QR основной наклейки")} className="mx-auto w-full max-w-60 rounded-control border border-rule bg-white p-2"
+          dangerouslySetInnerHTML={{ __html: qr }} />}
         {lost && <Alert>{t("Браслет отмечен потерянным. Проверка QR не проверяет NFC.")}</Alert>}
         <div className="rounded-control bg-paper p-4" role="status">
           {view.scan ? <p className="flex items-center gap-2 font-semibold text-success"><Icon name="check" />{t("Новое открытие по QR")} · {formatAstana(view.scan)}</p> :
@@ -152,7 +154,7 @@ export function CheckFlow({ id, view, active, summary, code, lost }: {
             ? t("На втором телефоне проверьте экстренное открытие. Оно попадёт в журнал и вызовет уведомление.")
             : t("На втором телефоне откройте раздел медика с ПИН-кодом. После проверки закройте вкладку.")}</p>
           <div className="flex flex-wrap gap-x-4 text-sm font-semibold text-accent-deep underline">
-            <Link className="py-3" href={qr}>{t("QR и печать")}</Link>
+            <Link className="py-3" href={print}>{t("QR и печать")}</Link>
             <Link className="py-3" href={edit + 5}>{t("Доступ медика")}</Link>
           </div>
         </div>

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { optionalUser, requireUser } from "@/lib/auth";
 import { deleteCardPhoto, uploadCardPhoto } from "@/lib/card-photo";
 import { braceletBlockAt } from "@/lib/bracelet";
 import { generatePublicCode } from "@/lib/codes";
@@ -11,7 +11,7 @@ import { hasNotificationChats, notifyTeamBracelet } from "@/lib/notify";
 import { hashPin } from "@/lib/pin";
 import { parseCardForm, type CardFormValues, type FieldErrors } from "@/lib/validation/card";
 
-export type CardFormState = { errors?: FieldErrors };
+export type CardFormState = { errors?: FieldErrors; signedOut?: boolean };
 
 const GENERIC_ERROR = "Не удалось сохранить карточку. Попробуйте ещё раз.";
 const PIN_REQUIRED = "Для режима «Только по ПИН-коду» задайте ПИН или выберите экстренный доступ.";
@@ -72,9 +72,15 @@ function cardColumns(d: CardFormValues, photoPath: string | null) {
 }
 
 export async function createCard(_prev: CardFormState, formData: FormData): Promise<CardFormState> {
-  const { supabase, user } = await requireUser();
+  const session = await optionalUser();
+  if (!session) return { signedOut: true };
+  const { supabase, user } = session;
   const parsed = parseCardForm(formData);
-  if (!parsed.success) return { errors: parsed.errors };
+  if (!parsed.success) {
+    // Все ошибки сразу: иначе про ПИН человек узнаёт только со второй попытки.
+    const noPin = formData.get("medicAccess") === "pin" && !formData.get("pin");
+    return { errors: { ...parsed.errors, ...(noPin ? { pin: PIN_REQUIRED } : {}) } };
+  }
   const d = parsed.data;
   if (d.medicAccess === "pin" && !d.pin) return { errors: { pin: PIN_REQUIRED } };
   const bgCreateError = await breakGlassError(d.medicAccess, user.id);
@@ -120,7 +126,9 @@ export async function updateCard(
   _prev: CardFormState,
   formData: FormData,
 ): Promise<CardFormState> {
-  const { supabase, user } = await requireUser();
+  const session = await optionalUser();
+  if (!session) return { signedOut: true };
+  const { supabase, user } = session;
   const parsed = parseCardForm(formData);
   if (!parsed.success) return { errors: parsed.errors };
   const d = parsed.data;

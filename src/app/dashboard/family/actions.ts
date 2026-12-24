@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth";
+import { optionalUser, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { intervals, roles, shifts } from "@/lib/family";
 import { familyStatus } from "@/lib/family-server";
@@ -72,7 +72,9 @@ export async function checkMembership(id: string) {
 
 export async function saveFamilyCard(id: string, revision: string, version: string,
   _prev: CardFormState, formData: FormData): Promise<CardFormState> {
-  const { user } = await requireUser();
+  const session = await optionalUser();
+  if (!session) return { signedOut: true };
+  const { user } = session;
   formData.set("medicAccess", "pin");
   const result = parseCardForm(formData);
   if (!result.success) return { errors: result.errors };

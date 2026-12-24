@@ -2,6 +2,7 @@ import { getOwnerTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import type { requireUser } from "@/lib/auth";
 import { formatAstana, isoDaysAgo } from "@/lib/time";
+import { LoadError } from "./load-error";
 
 const DAYS = 7;
 
@@ -25,13 +26,14 @@ export async function UndeliveredNotice({
 }) {
   const t = await getOwnerTranslator();
   const since = isoDaysAgo(DAYS);
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("telegram_undelivered")
     .select("reason, recipient_label, created_at")
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(50);
-  if (!data || data.length === 0) return null;
+  if (error) return <LoadError>{t("Не удалось проверить, все ли уведомления дошли.")}</LoadError>;
+  if (data.length === 0) return null;
 
   const groups = new Map<string, { count: number; last: string }>();
   for (const row of data) {

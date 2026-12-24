@@ -33,7 +33,8 @@ export default async function AccountPage({ searchParams }: PageProps<"/dashboar
   const [t, { supabase, user }, { emailChange }] = await Promise.all([
     getOwnerTranslator(), requireUser(), searchParams,
   ]);
-  const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  const { data: profile, error } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  if (error) throw error;
   const name = profile?.display_name ?? "";
   const initials = name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0] ?? "").join("").toUpperCase()
     || user.email?.slice(0, 1).toUpperCase() || "M";

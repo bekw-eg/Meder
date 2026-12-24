@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DONE_MESSAGES: Record<string, string> = {
-  created: "Карточка создана. Теперь распечатайте QR и проверьте его камерой телефона.",
+  created: "Карточка создана. Проверьте её с другого телефона: печатать для этого ничего не нужно. Наклейка для печати ниже.",
   reissued: "Выпущен новый код QR. Старые наклейки больше не открывают карточку — распечатайте новые. Код браслета не изменился.",
   revoked: "Карточка отключена для всех носителей.",
   activated: "Карточка включена. Проверьте состояние отдельных кодов в Meder ID.",
@@ -98,7 +98,9 @@ export default async function QrPage({ params, searchParams }: PageProps<"/dashb
 
       {message ? (
         <div className="no-print">
-          <Alert tone={done === "revoked" || done === "braceletLost" || done === "stale" ? "info" : "success"}>{t(message)}</Alert>
+          <Alert tone={done === "revoked" || done === "braceletLost" || done === "stale" ? "info" : "success"}>{t(message)}
+            {done === "created" && <ButtonLink href={`/dashboard/cards/${card.id}/check`} className="mt-3">{t("Проверить карточку")}</ButtonLink>}
+          </Alert>
         </div>
       ) : null}
 

@@ -9,7 +9,7 @@ import { getLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema } from "@/lib/validation/password";
 
-export type AuthState = { error?: string; message?: string; email?: string; emailInUse?: boolean; retryAt?: number };
+export type AuthState = { error?: string; message?: string; email?: string; emailInUse?: boolean; unconfirmed?: boolean; retryAt?: number };
 
 const FLOW_COOKIE = "meder_flow";
 const RESEND_COOKIE = "meder_confirmation_retry";
@@ -90,7 +90,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     // Не уточняем, что именно не так: email или пароль.
-    return { error: "Неверный email или пароль, либо почта ещё не подтверждена.", email };
+    return { error: "Неверный email или пароль, либо почта ещё не подтверждена.", email, unconfirmed: true };
   }
   redirect(safeNextPath(formData.get("next")));
 }

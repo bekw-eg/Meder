@@ -30,9 +30,20 @@ function formatInternationalDigits(digits: string): string {
   return `+${parts.join(" ")}`;
 }
 
+/**
+ * Лишние цифры остаются на виду, и validatePhone() просит их убрать. Если их
+ * молча отрезать, «+7» и набранный следом «7 700 000 00 01» превращаются в
+ * правильный на вид, но чужой номер +7 (770) 000-00-00.
+ */
+function formatPlusSeven(digits: string): string {
+  return formatPlusSevenSubscriber(digits.slice(1)) + digits.slice(11, 15);
+}
+
 /** Форматирование при обычном вводе с клавиатуры. */
 export function formatPhoneInput(raw: string): string {
-  const trimmed = raw.trimStart();
+  // Поле само подставляет «+7». Если поверх набрали или подставили номер целиком
+  // («+7+7 700…», «+7+998…»), верен второй «+».
+  const trimmed = raw.trimStart().replace(/^\+7\s*(?=\+)/, "");
   if (trimmed === "") return "";
   if (trimmed === "+") return "+";
 
@@ -46,14 +57,14 @@ export function formatPhoneInput(raw: string): string {
       if (d.length === 12 && d.startsWith("78")) {
         return formatPlusSevenSubscriber(d.slice(2, 12));
       }
-      return formatPlusSevenSubscriber(d.slice(1, 11));
+      return formatPlusSeven(d);
     }
     return formatInternationalDigits(d);
   }
 
   // Ввод без «+»: 8... или 7... переводим в +7 (...)
   if (d.startsWith("8") || d.startsWith("7")) {
-    return formatPlusSevenSubscriber(d.slice(1, 11));
+    return formatPlusSeven(d);
   }
 
   return formatInternationalDigits(d);

@@ -10,6 +10,7 @@ import { createSignedCardPhotoUrl } from "@/lib/card-photo";
 import { parsePublicFields } from "@/lib/card-view";
 import { hasNotificationChats } from "@/lib/notify";
 import { isUuid } from "@/lib/owner-cards";
+import { LoadError } from "../../../load-error";
 import { ScanLog } from "../../../scan-log";
 import { updateCard } from "../../actions";
 import { CardForm, type CardFormInitial } from "../../card-form";
@@ -28,7 +29,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
   if (!isUuid(id)) notFound();
 
   const { supabase, user } = await requireUser();
-  const [{ data: card }, { data: scans }, telegramLinked] = await Promise.all([
+  const [{ data: card, error }, { data: scans, error: logError }, telegramLinked] = await Promise.all([
     supabase
       .from("cards")
       .select(
@@ -45,6 +46,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
     hasNotificationChats(user.id).catch(() => false),
   ]);
 
+  if (error) throw error;
   // RLS: чужая карточка выглядит как несуществующая.
   if (!card) notFound();
 
@@ -92,9 +94,9 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">{t("QR, печать, перевыпуск")}</ButtonLink>
-          <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">Meder ID</ButtonLink>
-          <ButtonLink href={`/dashboard/cards/${card.id}/family`} variant="secondary">Meder Family</ButtonLink>
+          <ButtonLink href={`/dashboard/cards/${card.id}/qr`} variant="secondary" className="min-h-11 px-4 text-sm">{t("QR и печать")}</ButtonLink>
+          <ButtonLink href={`/dashboard/cards/${card.id}/ids`} variant="secondary">{t("Наклейки и браслет")}</ButtonLink>
+          <ButtonLink href={`/dashboard/cards/${card.id}/family`} variant="secondary">{t("Доступ близких")}</ButtonLink>
           {mainActive(card) ? (
             <ButtonLink
               href={`/c/${card.public_code}`}
@@ -125,7 +127,7 @@ export default async function EditCardPage({ params, searchParams }: PageProps<"
       <section aria-labelledby="log-title">
         <h2 id="log-title" className="font-display text-xl text-ink">{t("Журнал открытий")}</h2>
         <div className="mt-4">
-          <ScanLog rows={scans ?? []} qrHref={`/dashboard/cards/${card.id}/qr`} />
+          {logError ? <LoadError>{t("Не удалось загрузить журнал открытий.")}</LoadError> : <ScanLog rows={scans} qrHref={`/dashboard/cards/${card.id}/qr`} />}
         </div>
       </section>
 

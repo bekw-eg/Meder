@@ -9,6 +9,7 @@ import { COMMUNICATOR_ITEMS, type CommunicatorItem } from "@/lib/communicator";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { DEFAULT_SEIZURE_MINUTES, SEIZURE_MINUTES_OPTIONS } from "@/lib/seizure";
 import type { FieldErrors } from "@/lib/validation/card";
+import { useRefreshOnReturn } from "../../use-refresh-on-return";
 
 const MEDIC_ACCESS_OPTIONS: { value: MedicAccessMode; title: string; text: string }[] = [
   {
@@ -51,6 +52,8 @@ export function MedicOptionsSection({
   onCommunicatorChange: (next: CommunicatorItem[]) => void;
 }) {
   const t = useOwnerTranslator();
+  // Telegram подключают в соседней вкладке: по возвращении предупреждение исчезает.
+  useRefreshOnReturn(medicAccess === "break_glass" && !telegramLinked);
   const labels = getDictionary(useOwnerLocale()).communicator;
   function invalid(path: string) {
     return errors[path] ? { "aria-invalid": true as const, "aria-describedby": `${id(path)}-error` } : {};
@@ -88,7 +91,7 @@ export function MedicOptionsSection({
         {errors.medicAccess ? <p className="font-bold text-danger-strong">{errors.medicAccess}</p> : null}
         {medicAccess === "break_glass" && !telegramLinked && !errors.medicAccess ? (
           <p className="rounded-2xl border-[1.5px] border-danger/40 bg-danger-soft p-3.5 text-sm font-semibold text-ink">{t("Telegram не подключён. Без уведомлений экстренный доступ не сработает: сначала")}{" "}
-            <Link href="/dashboard/telegram" className="font-extrabold underline underline-offset-4">{t("подключите Telegram")}</Link>{" "}{t("или выберите режим по ПИН-коду.")}</p>
+            <Link href="/dashboard/telegram" target="_blank" className="font-extrabold underline underline-offset-4">{t("подключите Telegram")}</Link>{" "}{t("или выберите режим по ПИН-коду.")}</p>
         ) : null}
 
         {medicAccess === "pin" ? (

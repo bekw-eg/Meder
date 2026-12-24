@@ -148,6 +148,7 @@ function SignInForm({ next, email }: { next: string; email?: string }) {
   const hasError = Boolean(state.error);
 
   return (
+    <>
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       {state.error ? <Alert id="signin-error">{t(state.error)}</Alert> : null}
@@ -185,6 +186,14 @@ function SignInForm({ next, email }: { next: string; email?: string }) {
         >{t("Забыли пароль?")}</Link>
       </p>
     </form>
+    {/* Показываем при любом отказе: сам ответ не выдаёт, есть ли такой аккаунт. */}
+    {state.unconfirmed && !pending ? (
+      <section aria-labelledby="resend-title" className="mt-4 space-y-3 border-t border-rule pt-4">
+        <h2 id="resend-title" className="font-bold">{t("Не подтвердили почту после регистрации?")}</h2>
+        <ConfirmationNotice key={state.email} initial={{ email: state.email }} />
+      </section>
+    ) : null}
+    </>
   );
 }
 

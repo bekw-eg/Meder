@@ -13,12 +13,13 @@ export function isUuid(value: string): boolean {
 export async function getOwnCardForQr(cardId: string) {
   if (!isUuid(cardId)) return null;
   const { supabase } = await requireUser();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("cards")
     .select("id, owner_id, person_name, public_code, is_active, bracelet_code, bracelet_lost_since, bracelet_notify_team, contacts (name, phone, priority), card_carriers(id, kind, label, code, enabled, revision, created_at, updated_at)")
     .order("created_at", { referencedTable: "card_carriers" })
     .eq("id", cardId)
     .maybeSingle();
+  if (error) throw error;
   return data;
 }
 
