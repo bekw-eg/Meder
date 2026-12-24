@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { currentUserIdIfSignedIn } from "@/lib/auth";
 import { buildCardView } from "@/lib/card-view";
 import { getDict } from "@/lib/i18n/server";
-import { parseScanVia } from "@/lib/nfc";
+import { cardPath, parseScanVia, UNAVAILABLE } from "@/lib/nfc";
 import { hasNotificationChats, notifyLostBraceletScan, notifyScan } from "@/lib/notify";
 import { logScan, lookupCardCode, resolveCardPhotoForLevel } from "@/lib/public-card";
 import { clientKey } from "@/lib/rate-limit";
@@ -30,10 +30,12 @@ export default async function CardPage({ params, searchParams }: PageProps<"/c/[
   const { code } = await params;
   const { src } = await searchParams;
   const requestedVia = parseScanVia(src);
-  // Не оборачивать маршрут в loading.tsx: нужен настоящий 404, а памятка
+  // Не оборачивать маршрут в loading.tsx: нужно настоящее перенаправление, а памятка
   // и телефонные ссылки должны быть видны даже без JavaScript.
   const found = await lookupCardCode(code, requestedVia);
-  if (!found) notFound();
+  // Не notFound(): отсюда он отдаёт пустой HTML, и номера 103 и 112 появляются
+  // только после загрузки всего JavaScript. По этому адресу 404 приходит готовым.
+  if (!found) redirect(cardPath(code, src, UNAVAILABLE));
 
   const requestHeaders = await headers();
   const ua = requestHeaders.get("user-agent");

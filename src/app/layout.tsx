@@ -4,10 +4,14 @@ import { siteUrl } from "@/lib/env";
 import { getDict } from "@/lib/i18n/server";
 import "./globals.css";
 
+// Без preload: шесть файлов (137 КБ) отнимали канал у стилей, и на медленной
+// сети текст карточки появлялся на секунды позже. Теперь сначала виден текст
+// системным шрифтом, а браузер загружает только нужные странице алфавиты.
 const onest = Onest({
   subsets: ["cyrillic", "cyrillic-ext", "latin"],
   weight: ["600", "700", "800"],
   variable: "--font-onest",
+  preload: false,
   display: "swap",
 });
 
@@ -15,6 +19,7 @@ const golosText = Golos_Text({
   subsets: ["cyrillic", "cyrillic-ext", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-golos-text",
+  preload: false,
   display: "swap",
 });
 

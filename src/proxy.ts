@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isValidPublicCode } from "@/lib/codes";
+import { CARD_PATH_HEADER, cardPath, UNAVAILABLE } from "@/lib/nfc";
 import { readScanSession, SCAN_SESSION_COOKIE, SCAN_SESSION_SECONDS } from "@/lib/scan-session";
 import { isLikelyBot } from "@/lib/user-agent";
 
@@ -30,6 +31,7 @@ function contentSecurityPolicy(nonce: string): string {
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  request.headers.delete(CARD_PATH_HEADER);
   const csp = contentSecurityPolicy(Buffer.from(crypto.randomUUID()).toString("base64"));
   function next() {
     const headers = new Headers(request.headers);
@@ -41,6 +43,12 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/c/")) {
     const [, , code, subpath] = pathname.split("/");
+    // Такой страницы нет намеренно: её 404 рисует app/not-found.tsx, а этот
+    // заголовок говорит ему, что искали карточку, и куда вернуться.
+    if (subpath === UNAVAILABLE) {
+      request.headers.set(CARD_PATH_HEADER, cardPath(code, request.nextUrl.searchParams.get("src") ?? undefined));
+      return next();
+    }
     if (subpath || request.method !== "GET" || !isValidPublicCode(code) || isLikelyBot(request.headers.get("user-agent"))) {
       return next();
     }

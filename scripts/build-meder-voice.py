@@ -6,6 +6,7 @@ fixed phrases below. The application never receives the synthesizer or a model.
 """
 
 import ctypes as c
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -89,7 +90,8 @@ def build():
         mp3 = enc.encode(bytes(track)) + enc.flush()
         (folder / (locale + ".mp3")).write_bytes(mp3)
         tracks[locale] = clips
-        print(locale, len(clips), "clips,", len(mp3), "bytes")
+        # Copy the hash to voiceVersions in src/lib/meder-voice.ts: browsers cache by it.
+        print(locale, len(clips), "clips,", len(mp3), "bytes,", hashlib.sha256(mp3).hexdigest()[:8])
     with (ROOT / "src/lib/voice-clips.json").open("w", encoding="utf-8", newline="\n") as out:
         json.dump(tracks, out, ensure_ascii=False, indent=2)
         out.write("\n")
