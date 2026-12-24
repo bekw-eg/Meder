@@ -25,18 +25,25 @@ export function useMederVoice(locale: Locale, dialog?: RefObject<HTMLDialogEleme
   const [manualOnTap, setManualOnTap] = useState<boolean | null>(null);
   const saved = useSyncExternalStore(noopSubscribe, readOnTap, () => true);
   const onTap = manualOnTap ?? saved;
+  const spoken = language ?? locale;
+  // On a card the communicator exists long before anyone opens it.
+  const [opened, setOpened] = useState(!dialog);
 
   useEffect(() => {
     const instance = createVoicePlayer(setCurrent);
     player.current = instance;
     const editor = dialog?.current;
+    // showModal() moves the focus inside.
+    const onOpen = () => setOpened(true);
     function onVisibility() {
       if (document.hidden) instance.stop();
     }
+    editor?.addEventListener("focusin", onOpen);
     editor?.addEventListener("close", instance.stop);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", instance.stop);
     return () => {
+      editor?.removeEventListener("focusin", onOpen);
       editor?.removeEventListener("close", instance.stop);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", instance.stop);
@@ -45,18 +52,22 @@ export function useMederVoice(locale: Locale, dialog?: RefObject<HTMLDialogEleme
     };
   }, [dialog]);
 
+  useEffect(() => {
+    if (opened && onTap) return player.current?.prepare(spoken);
+  }, [dialog, opened, onTap, spoken]);
+
   function stop() {
     player.current?.stop();
   }
 
   return {
     onTap,
-    language: language ?? locale,
+    language: spoken,
     current,
     playing: current !== null && current !== "error",
     stop,
     play(items: readonly CommunicatorItem[]) {
-      player.current?.play(language ?? locale, items);
+      player.current?.play(spoken, items);
     },
     toggle() {
       stop();

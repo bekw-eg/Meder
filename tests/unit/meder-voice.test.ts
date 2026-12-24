@@ -1,13 +1,99 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMUNICATOR_ITEMS } from "@/lib/communicator";
 import { LOCALES } from "@/lib/i18n";
-import { createVoicePlayer, localVoice, voiceClips } from "@/lib/meder-voice";
+import { createVoicePlayer, localVoice, voiceClips, voiceVersions } from "@/lib/meder-voice";
 
 const voice = (lang: string, localService = true, preferred = false) =>
   ({ lang, localService, default: preferred }) as SpeechSynthesisVoice;
 
 describe("Meder Voice", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A browser whose device voices never speak, with a recorded pack behind a slow network. */
+  function stubBrowser(voices: SpeechSynthesisVoice[], download: number) {
+    vi.useFakeTimers();
+    const speak = vi.fn();
+    const start = vi.fn();
+    const fetchPack = vi.fn((url: string, init: RequestInit) => {
+      void url;
+      void init;
+      return new Promise((resolve) => setTimeout(
+        () => resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }), download,
+      ));
+    });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {});
+    vi.stubGlobal("fetch", fetchPack);
+    vi.stubGlobal("AudioContext", class {
+      destination = {};
+      resume = async () => {};
+      close = async () => {};
+      decodeAudioData = async () => ({});
+      createBufferSource = () => ({ connect() {}, disconnect() {}, start });
+    });
+    vi.stubGlobal("window", {
+      speechSynthesis: { getVoices: () => voices, cancel: vi.fn(), speak },
+      setTimeout: (...args: Parameters<typeof setTimeout>) => setTimeout(...args),
+      clearTimeout: (id: number) => clearTimeout(id),
+    });
+    return { speak, start, fetchPack };
+  }
+
+  it("changes the address of a pack together with its content", () => {
+    for (const locale of LOCALES) {
+      const hash = createHash("sha256").update(readFileSync(`public/voice/${locale}.mp3`)).digest("hex");
+      expect(voiceVersions[locale]).toBe(hash.slice(0, 8));
+    }
+  });
+
+  it("waits for a silent device voice only once", async () => {
+    const { speak, start } = stubBrowser([voice("ru-RU")], 10);
+    const player = createVoicePlayer(vi.fn());
+    player.play("ru", ["drink"]);
+    await vi.advanceTimersByTimeAsync(2400);
+    expect(start).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(start).toHaveBeenLastCalledWith(0, voiceClips.ru.drink.start, voiceClips.ru.drink.duration);
+    player.play("ru", ["help"]);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(start).toHaveBeenLastCalledWith(0, voiceClips.ru.help.start, voiceClips.ru.help.duration);
+    expect(speak).toHaveBeenCalledTimes(1);
+    player.dispose();
+  });
+
+  it("keeps a slow download, so a retry plays without a second request", async () => {
+    const { start, fetchPack } = stubBrowser([], 12_000);
+    const update = vi.fn();
+    const player = createVoicePlayer(update);
+    player.play("kk", ["drink"]);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(update).toHaveBeenLastCalledWith("error");
+    player.play("kk", ["drink"]);
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenLastCalledWith("drink");
+    expect(fetchPack).toHaveBeenCalledTimes(1);
+    player.dispose();
+  });
+
+  it("prepares a pack only when the device has no voice for the language", async () => {
+    const { fetchPack } = stubBrowser([voice("ru-RU")], 10);
+    const player = createVoicePlayer(vi.fn());
+    player.prepare("kk")();
+    player.prepare("ru");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fetchPack).not.toHaveBeenCalled();
+    player.prepare("kk");
+    await vi.advanceTimersByTimeAsync(2000);
+    player.prepare("kk");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(fetchPack.mock.calls.map(([url]) => url)).toEqual([`/voice/kk.mp3?v=${voiceVersions.kk}`]);
+    player.dispose();
+  });
 
   it("uses local voices only and prefers the requested regional variant", () => {
     const voices = [voice("en-GB", true, true), voice("kk-KZ", false), voice("en_US"), voice("ru")];

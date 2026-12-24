@@ -39,7 +39,10 @@ test("Meder Voice работает без системных голосов, с�
   await expect(button("Озвучить")).toBeDisabled();
   await expect.poll(played).toEqual([]);
   await page.screenshot({ path: info.outputPath("voice.png") });
+  // Фонограмма языка загружается заранее, пока есть сеть.
+  await expect.poll(() => tracks).toEqual(["/voice/ru.mp3"]);
   await toggle.click();
+  tracks.length = 0;
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await button("Мама / папа").click();
@@ -74,17 +77,55 @@ test("Meder Voice работает без системных голосов, с�
   expect(tracks).toEqual(["/voice/kk.mp3", "/voice/en.mp3", "/voice/ru.mp3"]);
 });
 
+test("после открытия коммуникатора голос работает без сети и не выдаёт выбор", async ({ page, context }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", { value: undefined });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+      document.documentElement.dataset.played = String(offset);
+      start.call(this, when, offset, duration);
+    };
+  });
+  const voice: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/voice/")) voice.push(request.method() + " " + new URL(request.url()).pathname + (request.postData() ?? ""));
+  });
+  await page.goto("/demo");
+  // Пока коммуникатор закрыт, карточка звук не загружает.
+  await page.waitForTimeout(1500);
+  expect(voice).toEqual([]);
+  const loaded = page.waitForResponse(response => response.url().includes("/voice/ru.mp3?v="));
+  await page.getByRole("button", { name: "Помочь с общением" }).click();
+  await (await loaded).finished();
+
+  await context.setOffline(true);
+  const sent: string[] = [];
+  page.on("request", request => sent.push(request.url()));
+  const editor = page.getByRole("dialog");
+  for (const [name, item] of [["Хочу пить", "drink"], ["Мне страшно", "scared"]] as const) {
+    await editor.getByRole("button", { name, exact: true }).click();
+    await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.played)))
+      .toBe(voiceClips.ru[item].start);
+  }
+  await expect(editor.getByRole("alert")).toHaveCount(0);
+  expect(voice).toEqual(["GET /voice/ru.mp3"]);
+  expect(sent.filter(url => !url.includes("/_next/") && !url.includes("__nextjs") && !url.includes("/favicon"))).toEqual([]);
+  await context.setOffline(false);
+});
+
 test("при ошибке сети остаётся показ картинок и можно повторить озвучку", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "speechSynthesis", { value: undefined });
   });
-  await page.route("**/voice/ru.mp3", route => route.abort(), { times: 1 });
+  const packs = "**/voice/ru.mp3*";
+  await page.route(packs, route => route.abort());
   await page.goto("/demo");
   await page.getByRole("button", { name: "Помочь с общением" }).click();
   const editor = page.getByRole("dialog");
   await editor.getByRole("button", { name: "Мама / папа", exact: true }).click();
   await expect(editor.getByRole("alert")).toContainText("Не удалось воспроизвести");
   await expect(editor.getByRole("button", { name: "Показать" })).toBeEnabled();
+  await page.unroute(packs);
   await editor.getByRole("button", { name: "Озвучить" }).click();
   await expect(editor.getByRole("button", { name: "Стоп" })).toBeVisible();
   await page.keyboard.press("Escape");

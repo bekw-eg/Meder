@@ -1,11 +1,13 @@
 import { Container, Stack } from "@/components/layout";
 import { Card } from "@/components/ui/surfaces";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { cardErrorTexts } from "@/lib/i18n/card-error";
 import { getDict } from "@/lib/i18n/server";
 import { EmergencyNumbers } from "./emergency-numbers";
 
-export default async function CardNotFound() {
-  const { dict } = await getDict();
+/** Одинаковый экран для неверного, отключённого и удалённого кода. */
+export async function CardUnavailable({ retryHref }: { retryHref: string }) {
+  const { locale, dict } = await getDict();
 
   return (
     <Container as="main" id="main" size="small" className="flex-1 py-6">
@@ -18,6 +20,9 @@ export default async function CardNotFound() {
           <p className="mt-3 text-lg font-medium text-ink-2">{dict.notFound.text}</p>
         </Card>
         <EmergencyNumbers />
+        <a href={retryHref} className="sticker-btn sticker-btn-secondary min-h-12 w-full px-5">
+          {cardErrorTexts(locale).retry}
+        </a>
       </Stack>
     </Container>
   );

@@ -50,7 +50,14 @@ const nextConfig: NextConfig = {
     return legacyRedirect;
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Адрес фонограммы содержит её версию (src/lib/meder-voice.ts).
+      {
+        source: "/voice/:file",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
   },
 };
 

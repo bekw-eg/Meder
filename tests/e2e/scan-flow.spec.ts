@@ -262,6 +262,34 @@ test("переход в Telegram на ноутбуке и настройка я�
   }
 });
 
+test("без JavaScript видны и карточка, и экран отключённого QR с номерами помощи", async ({ browser }, info) => {
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL, javaScriptEnabled: false, locale: "ru-RU",
+    userAgent: info.project.use.userAgent, viewport: { width: 320, height: 740 },
+  });
+  const page = await context.newPage();
+  const heading = page.getByRole("heading", { level: 1 });
+  await resetDemoState({ active: false });
+  try {
+    for (const path of ["/c/doesNotExist12345", "/c/short", `/c/${DEMO.code}?src=qr`]) {
+      expect((await page.goto(path))?.status()).toBe(404);
+      await expect(heading).toContainText("не найдена");
+      await expect(page.locator('a[href="tel:103"]')).toBeVisible();
+      await expect(page.locator('a[href="tel:112"]')).toBeVisible();
+    }
+    // Владелец снова включил карточку: повтор открывает её с той же пометкой.
+    await resetDemoState();
+    await page.getByRole("link", { name: "Попробовать снова" }).click();
+    await expect(page).toHaveURL(new RegExp(`/c/${DEMO.code}\\?src=qr$`));
+    await expect(heading).toContainText("Арман");
+    // Шрифты не должны отнимать канал у текста карточки.
+    await expect(page.locator('link[rel="preload"][as="font"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+    await resetDemoState();
+  }
+});
+
 test("отозванная карточка и несуществующий код выглядят одинаково", async ({ page, request }) => {
   const missingPath = "/c/doesNotExist12345";
   const missing = await page.goto(missingPath);
